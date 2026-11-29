@@ -92,7 +92,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '26/11/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '29/11/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2398,9 +2398,31 @@ const toCatFrame = (f, deptShifts) => {
 const fmtN = n => `${+(+n).toFixed(3)}`;
 const comboText = list => { const c = {}; list.forEach(s => { c[s] = (c[s] || 0) + 1; }); return Object.entries(c).map(([s, n]) => n > 1 ? `${s}×${n}` : s).join(' · '); };
 
-function ReportView({ role, user, records, setRecords, employees, schedules, setSchedules, sendToGoogleSheet, settings, setSettings, swaps = [], reload: reload0 = async () => {}, start = null }) {
+function ReportView({ role, user, records, setRecords, employees, schedules: schedulesRaw, setSchedules, sendToGoogleSheet, settings, setSettings, swaps = [], reload: reload0 = async () => {}, start = null }) {
   const reload = async () => { busyAdd(1); try { return await reload0(); } finally { busyAdd(-1); } };   // โหลดข้อมูลใหม่หลังบันทึก ก็ขึ้นวงกลมหมุนด้วย
   const now = new Date(), todayStr = fmtInput(now), defMonth = todayStr.slice(0, 7);
+  // ---------- แก้ตารางเวรหลายช่อง แล้วกด "บันทึกฉบับร่าง" ทีเดียว (ยังไม่ส่งขึ้นชีตทีละช่อง) ----------
+  const PKEY = `rt_pend_${user.id}`;
+  const [pending, setPending] = useState(() => { try { return JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e) { return {}; } });   // `${date}|${empId}` -> { date, empId, shifts, expect }
+  const pendN = Object.keys(pending).length;
+  useEffect(() => { try { pendN ? localStorage.setItem(PKEY, JSON.stringify(pending)) : localStorage.removeItem(PKEY); } catch (e) {} }, [pending]);   // กันหายถ้าปิดหน้าโดยไม่ตั้งใจ
+  useEffect(() => {   // ช่องที่ในชีตเป็นค่าเดียวกับที่แก้แล้ว (บันทึกจากเครื่องอื่น) ไม่ต้องค้าง
+    if (!pendN) return;
+    const keep = Object.fromEntries(Object.entries(pending).filter(([, q]) => (schedulesRaw[q.date]?.[q.empId]?.shifts || []).filter(Boolean).join(',') !== q.shifts.join(',')));
+    if (Object.keys(keep).length !== pendN) setPending(keep);
+  }, [schedulesRaw]);
+  useEffect(() => {
+    if (!pendN) return;
+    const h = e => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h);
+  }, [pendN > 0]);
+  // ตารางที่แสดง = ข้อมูลในชีต + ช่องที่แก้แต่ยังไม่บันทึก
+  const schedules = useMemo(() => {
+    const ps = Object.values(pending); if (!ps.length) return schedulesRaw;
+    const o = { ...schedulesRaw };
+    ps.forEach(q => { o[q.date] = { ...(o[q.date] || {}), [q.empId]: { ...(o[q.date]?.[q.empId] || {}), shifts: q.shifts, _pending: true } }; });
+    return o;
+  }, [schedulesRaw, pending]);
   const [adminTab, setAdminTab] = useState(start?.tab || (role === 'supervisor' ? 'summary' : 'logs'));
   const [startDate, setStartDate] = useState(''), [endDate, setEndDate] = useState(''), [matrixMonth, setMatrixMonth] = useState(start?.month || defMonth);
   const [filterDept, setFilterDept] = useState(role === 'supervisor' ? user.dept : (start?.dept || '')), [filterEmp, setFilterEmp] = useState('');
@@ -2504,7 +2526,7 @@ function ReportView({ role, user, records, setRecords, employees, schedules, set
     sch[date][empId] = { shifts, isEdited, editedBy: user.id };
   };
   const editor = { editorId: user.id, editorName: `${user.fname} ${user.lname}` };
-  const cellNow = (date, empId) => (schedules[date]?.[empId]?.shifts || []).filter(Boolean).join(',');   // ค่าที่เห็นตอนเปิดตาราง (ใช้กันบันทึกทับ)
+  const cellNow = (date, empId) => (schedulesRaw[date]?.[empId]?.shifts || []).filter(Boolean).join(',');   // ค่าที่เห็นตอนเปิดตาราง (ใช้กันบันทึกทับ)
   // บันทึกตารางเวร: ถ้ามีคนอื่นแก้ช่องเดียวกันหลังเราเปิดตาราง ระบบถามก่อนบันทึกทับ
   const saveSched = async (action, payload) => {
     const res = await sendToGoogleSheet(action, payload);
@@ -2557,7 +2579,8 @@ function ReportView({ role, user, records, setRecords, employees, schedules, set
     const f = b.f; if (!f.shifts.length) f.shifts = getSortedShiftKeys(filterDept);
     return { f, label: b.ok ? b.label : '' };
   };
-  const openAuto = () => {
+  const openAuto = async () => {
+    if (!(await flushPending('จัดเวรออโต้'))) return;
     setAutoEmps(matrixEmployees); setPlan(null); setFrameTab('wd');
     const saved = settings?.frames?.[filterDept];
     if (saved) { setFrame(toCatFrame(saved, getSortedShiftKeys(filterDept))); setFrameFrom('กรอบที่บันทึกไว้ของแผนก'); }
@@ -2606,6 +2629,7 @@ function ReportView({ role, user, records, setRecords, employees, schedules, set
   const pub = pubInfo(settings, filterDept, matrixMonth), locked = pub.st === 'published';
   const canPub = role === 'admin' || (role === 'supervisor' && filterDept === user.dept);
   const publish = async () => {
+    if (!(await flushPending('ส่งตารางเวร'))) return;
     const ids = Object.keys(employees).filter(id => employees[id].dept === filterDept);
     const empty = ids.reduce((a, id) => a + daysArray.filter(d => !(schedules[dayStr(d)]?.[id]?.shifts || []).length).length, 0);
     const c = await Swal.fire({ icon: 'question', title: `ส่งตารางเวร ${ymTh(matrixMonth)}?`,
@@ -2624,10 +2648,45 @@ function ReportView({ role, user, records, setRecords, employees, schedules, set
   };
   const openCell = (empId, ds, o) => locked ? setAdjCell({ empId, ds }) : setCellData({ empId, dateStr: ds, shifts: [...(o?.shifts || [])] });
 
-  const saveCell = async () => {
-    const { empId, dateStr, shifts } = cellData, f = shifts.filter(s => s !== ''), sch = { ...schedules }, expect = cellNow(dateStr, empId);
-    withEdit(sch, dateStr, empId, f); setSchedules(sch); setCellData(null);
-    await saveSched('saveSchedule', { date: dateStr, empId, shifts: f, expect, ...editor });
+  // แตะ "ตกลง" ในช่อง = จำไว้ในเครื่องก่อน (เร็ว) · กด "บันทึกฉบับร่าง" แล้วจึงส่งทุกช่องขึ้นชีตทีเดียว
+  const saveCell = () => {
+    const { empId, dateStr, shifts } = cellData, f = shifts.filter(s => s !== ''), k = `${dateStr}|${empId}`;
+    setPending(p => { const orig = p[k] ? p[k].expect : cellNow(dateStr, empId), n = { ...p }; if (f.join(',') === orig) delete n[k]; else n[k] = { date: dateStr, empId, shifts: f, expect: orig }; return n; });
+    setCellData(null);
+  };
+  const savePending = async () => {
+    const list = Object.values(pending); if (!list.length) return true;
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    setSaving(true);
+    let send = list.map(({ date, empId, shifts, expect }) => ({ date, empId, shifts, expect })), skip = new Set();
+    let res = await sendToGoogleSheet('saveScheduleBulk', { updates: send, ...editor });
+    if (res?.status === 'conflict') {
+      const cs = res.conflicts || [], ck = new Set(cs.map(c => `${c.date}|${String(c.empId).toUpperCase()}`));
+      const lines = cs.slice(0, 6).map(c => `<li style="margin:4px 0"><b>${esc(c.empName)}</b> ${esc(formatDisplayDate(c.date))}: ตอนนี้เป็น <b>${esc(c.current || 'ว่าง')}</b> (เดิมที่คุณเห็น ${esc(c.expect || 'ว่าง')})<br><span style="color:#64748b;font-size:.9em">แก้โดย ${esc(c.byName)} ${esc(c.at)}</span></li>`).join('');
+      const r = await Swal.fire({ icon: 'warning', title: 'มีคนแก้ตารางเวรก่อนคุณ', html: `<ul style="text-align:left;padding-left:18px;font-size:.95em">${lines}</ul>${cs.length > 6 ? `<p style="color:#64748b">และอีก ${cs.length - 6} ช่อง</p>` : ''}<p style="font-size:.9em">${cs.length} ช่องนี้จะบันทึกทับค่าของคนอื่น หรือข้ามไป (ใช้ค่าล่าสุดในชีต)?</p>`,
+        showCancelButton: true, showDenyButton: true, confirmButtonText: 'บันทึกทับ', denyButtonText: `ข้าม ${cs.length} ช่องนี้`, cancelButtonText: 'ยังไม่บันทึก', confirmButtonColor: themeHex('s'), reverseButtons: true });
+      if (r.isConfirmed) res = await sendToGoogleSheet('saveScheduleBulk', { updates: send, ...editor, force: true });
+      else if (r.isDenied) { skip = ck; send = send.filter(u => !ck.has(`${u.date}|${String(u.empId).toUpperCase()}`)); res = send.length ? await sendToGoogleSheet('saveScheduleBulk', { updates: send, ...editor }) : { status: 'success' }; if (res?.status === 'success') await reload(); }
+      else { setSaving(false); return false; }
+    }
+    if (res?.status === 'success') {
+      const sch = { ...schedulesRaw };
+      send.forEach(u => { sch[u.date] = { ...(sch[u.date] || {}) }; withEdit(sch, u.date, u.empId, u.shifts); });
+      setSchedules(sch); setPending({});
+      info(`บันทึกฉบับร่างแล้ว ${send.length} ช่อง${skip.size ? ` · ข้าม ${skip.size} ช่อง` : ''}`);
+      setSaving(false); return true;
+    }
+    setSaving(false); return false;
+  };
+  const discardPending = async () => {
+    const c = await Swal.fire({ icon: 'warning', title: `ยกเลิกการแก้ไข ${pendN} ช่อง?`, text: 'ช่องที่แก้แต่ยังไม่บันทึกจะกลับเป็นค่าเดิม', showCancelButton: true, confirmButtonText: 'ยกเลิกการแก้ไข', cancelButtonText: 'กลับไปแก้ต่อ', confirmButtonColor: themeHex('s'), reverseButtons: true });
+    if (c.isConfirmed) setPending({});
+  };
+  // ก่อนจัดเวรออโต้ / ส่งตาราง ต้องบันทึกช่องที่แก้ค้างไว้ก่อน
+  const flushPending = async what => {
+    if (!pendN) return true;
+    const c = await Swal.fire({ icon: 'info', title: 'บันทึกฉบับร่างก่อน', text: `มีช่องที่แก้แต่ยังไม่บันทึก ${pendN} ช่อง ระบบจะบันทึกให้ก่อน${what}`, showCancelButton: true, confirmButtonText: 'บันทึกแล้วไปต่อ', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p'), reverseButtons: true });
+    return c.isConfirmed ? savePending() : false;
   };
 
   // ---------- Export ----------
@@ -2697,6 +2756,15 @@ function ReportView({ role, user, records, setRecords, employees, schedules, set
   return (
     <div className="mt-2 pb-12">
       <BusySpinner />
+      {pendN > 0 && (
+        <div className="fixed inset-x-0 z-[60] flex justify-center px-3 print-hide" style={{ bottom: 'calc(84px + env(safe-area-inset-bottom))' }} role="status">
+          <div className="w-full max-w-xl flex items-center gap-2 bg-slate-900 text-white rounded-2xl shadow-2xl px-3 py-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true"></span>
+            <p className="flex-1 min-w-0 text-sm font-semibold leading-tight">แก้แล้ว {pendN} ช่อง <span className="text-slate-300 font-normal">ยังไม่บันทึก</span></p>
+            <button onClick={discardPending} disabled={saving} className="h-10 px-3 rounded-xl text-sm font-bold text-slate-200 hover:bg-white/10 disabled:opacity-50">ยกเลิก</button>
+            <button onClick={savePending} disabled={saving} className="h-10 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-sm font-bold disabled:opacity-60"><i className="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>{saving ? 'กำลังบันทึก...' : 'บันทึกฉบับร่าง'}</button>
+          </div>
+        </div>)}
       {isMatrix && filterDept && <SchedPrintSheet mode={adminTab} showLate={adminTab === 'summary' && showLate} rows={summaryMatrix} types={types} daysArray={daysArray} dayStr={dayStr} schedules={schedules} getDaily={getDaily} my={my} mm={mm} dept={filterDept} matrixMonth={matrixMonth} workDays={localWorkDays} pub={pub} user={user} />}
       <div className={`hidden ${isMatrix && filterDept ? '' : 'print-show'} text-center mb-6`}>
         <h2 className="text-2xl font-bold text-black mb-1">{title}</h2>
@@ -2752,7 +2820,8 @@ function ReportView({ role, user, records, setRecords, employees, schedules, set
           ))}
         </div>
         <button onClick={() => setCellData({ ...cellData, shifts: [...cellData.shifts, ''] })} className="w-full p-2.5 border-2 border-dashed border-slate-300 text-slate-500 font-bold rounded-xl text-sm mb-4 hover:bg-slate-50 transition-colors">+ เพิ่มกะ</button>
-        <Actions onCancel={() => setCellData(null)} onOk={saveCell} okText="บันทึก" />
+        <p className="text-xs font-semibold text-slate-500 mb-3"><i className="fa-solid fa-circle-info mr-1"></i>กดตกลงแล้วแก้ช่องอื่นต่อได้เลย เสร็จแล้วกด "บันทึกฉบับร่าง" ครั้งเดียว</p>
+        <Actions onCancel={() => setCellData(null)} onOk={saveCell} okText="ตกลง" />
       </div></Modal>}
 
       {autoOpen && <Modal wide><div className="p-6 max-h-[88vh] overflow-y-auto"><h3 className="font-bold text-slate-800 mb-3">จัดเวรอัตโนมัติ <span className="text-xs font-semibold text-slate-400 ml-1">{filterDept}</span></h3><div className="space-y-3 text-sm">
@@ -2929,7 +2998,7 @@ function ReportView({ role, user, records, setRecords, employees, schedules, set
             <p className="font-head font-semibold text-base flex items-center gap-2"><i className={`fa-solid ${locked ? 'fa-lock' : 'fa-pen-to-square'}`} aria-hidden="true"></i>{locked ? 'ส่งตารางเวรแล้ว' : pub.st === 'reopened' ? 'ปลดล็อกกลับมาแก้ไข (ฉบับร่าง)' : 'ฉบับร่าง · พนักงานยังไม่เห็น'}</p>
             {locked ? <p>ส่งเมื่อ {formatDisplayDate(pub.at?.slice(0, 10))} {pub.at?.slice(11, 16)} น. โดย {pub.name || pub.by} · แตะช่องเพื่อเพิ่ม / แก้เวร (เก็บประวัติในคำขอเปลี่ยนเวร)</p>
               : pub.st === 'reopened' ? <p>แอดมินปลดล็อกเมื่อ {formatDisplayDate(pub.at?.slice(0, 10))}{pub.reason ? ` · ${pub.reason}` : ''} · แก้เสร็จแล้วกดส่งใหม่</p>
-              : <p>แก้ไขและบันทึกได้เรื่อย ๆ ช่องที่แก้ยังไม่ติดจุดส้ม · ตรวจครบแล้วกด "ส่งยืนยันตารางเวร"</p>}
+              : <p>แตะแก้ได้หลายช่อง (กรอบเหลือง = ยังไม่บันทึก) แล้วกด "บันทึกฉบับร่าง" · ตรวจครบแล้วกด "ส่งยืนยันตารางเวร"</p>}
           </div>
           {!locked && canPub && <button onClick={publish} className="shrink-0 h-11 px-5 rounded-full bg-primary hover:opacity-90 text-white text-sm font-bold shadow-sm"><i className="fa-solid fa-paper-plane mr-1.5"></i>ส่งยืนยันตารางเวร</button>}
           {locked && role === 'admin' && <button onClick={unlock} className="shrink-0 h-11 px-5 rounded-full bg-white border border-emerald-300 text-emerald-900 text-sm font-bold"><i className="fa-solid fa-lock-open mr-1.5"></i>ปลดล็อกกลับเป็นร่าง</button>}
@@ -2965,7 +3034,7 @@ function ReportView({ role, user, records, setRecords, employees, schedules, set
                     const wk = [0, 6].includes(new Date(my, mm - 1, d).getDay());
                     if (adminTab === 'schedules') {
                       const ds = dayStr(d), o = schedules[ds]?.[row.empId];
-                      return <td key={d} onClick={() => openCell(row.empId, ds, o)} className={`day-col px-0.5 py-2 text-center cursor-pointer border-r border-slate-50 hover:bg-slate-100 transition-colors relative ${wk ? 'bg-rose-50/30' : ''}`}>
+                      return <td key={d} onClick={() => openCell(row.empId, ds, o)} title={o?._pending ? 'แก้แล้ว ยังไม่บันทึก' : undefined} className={`day-col px-0.5 py-2 text-center cursor-pointer border-r border-slate-50 hover:bg-slate-100 transition-colors relative ${o?._pending ? 'bg-amber-50 ring-2 ring-inset ring-amber-400' : wk ? 'bg-rose-50/30' : ''}`}>
                         {swapDone.has(ds + '_' + row.empId) ? <div className="absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full print-hide" title="เปลี่ยนเวรจากคำขอที่อนุมัติแล้ว"></div>
                           : o?.isEdited && <div className="absolute top-1 right-1 w-1.5 h-1.5 bg-orange-400 rounded-full print-hide" title="แก้ไขจากค่าเดิม"></div>}
                         {swapCells.has(ds + '_' + row.empId) && <div className="absolute top-1 left-1 w-2 h-2 bg-sky-500 rounded-full print-hide" title="มีคำขอสลับเวรรออยู่"></div>}
