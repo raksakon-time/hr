@@ -92,7 +92,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '30/11/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '30/11/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1846,10 +1846,10 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
   const info = [['แผนก', dept], ['เดือน', `${ymTh(matrixMonth)} (${daysArray.length} วัน)`], ['จำนวนพนักงาน', `${rows.length} คน`], ['วันทำการมาตรฐาน', `${workDays} วัน`],
     !sum && pub.st === 'published' ? ['ส่งตารางโดย', `${pub.name || pub.by} · ${dt(pub.at)}`] : ['ผู้พิมพ์', `${user.fname} ${user.lname}`],
     ['วันเวลาที่พิมพ์', `${now.getDate()} ${TH_MON_S[now.getMonth()]} ${now.getFullYear() + 543} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`]];
-  const OFF_BG = '#E9EDF2';   // ช่อง Off = พื้นเทาเรียบ ไม่มีตัวอักษร (อ่านง่ายกว่าตัว Off สีจาง)
+  const OFF_BG = '#E9EDF2';   // ช่อง Off = พื้นเทา + ตัว Off สีแดง
   const offOnly = list => list.length > 0 && list.every(s => s === 'Off');
   const shiftCell = (s, i) => {
-    if (s === 'Off') return null;
+    if (s === 'Off') return <div key={i} style={{ color: '#DC2626', fontSize: '7pt', fontWeight: 700 }}>Off</div>;
     if (!SHIFT_TYPES[s]) return <div key={i} style={{ display: 'inline-block', fontSize: prSize(prTxt(s)), fontWeight: 700, color: '#92400E', background: '#FEF3C7', borderRadius: 3, padding: '0 2px', lineHeight: 1.2 }}>{prTxt(s)}</div>;
     return <div key={i} style={{ fontWeight: 700, fontSize: prSize(s), letterSpacing: prLen(s) > 2 ? '-0.2px' : 0, color: /ด/.test(s) ? '#3730A3' : /บ/.test(s) ? '#9D174D' : '#0F172A' }}>{s}</div>;
   };
@@ -1908,7 +1908,7 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
             </tr>))}
         </tbody>
       </table>
-      {used.length > 0 && <div style={{ marginTop: 4, fontSize: '7.5pt', color: '#475569' }}><b style={{ color: '#0F172A' }}>สัญลักษณ์:</b> {used.map(s => `${s} ${SHIFT_TYPES[s].start.replace(':', '.')}-${SHIFT_TYPES[s].end.replace(':', '.')}`).join(' · ')}{usedLeave.map(s => ` · ${PR_ABBR[s]} = ${s === 'Vac' ? 'พักร้อน' : s}`).join('')} · <span style={{ display: 'inline-block', width: 14, height: 9, background: OFF_BG, border: '1px solid #CBD5E1', verticalAlign: 'middle' }}></span> = Off (วันหยุด) · ช่องสีชมพู = เสาร์-อาทิตย์ · ตัวเลขเศษ เช่น 2<span style={{ fontSize: '5.6pt', fontWeight: 700 }}>5/8</span> = 2.625{sum && <> · <b style={{ color: '#DC2626', textDecoration: 'line-through' }}>ตัวแดงขีดฆ่า</b> = ขาดงาน · <span style={{ color: '#94A3B8' }}>สีเทา</span> = กะล่วงหน้า (ยังไม่ถึงวัน)</>}</div>}
+      {used.length > 0 && <div style={{ marginTop: 4, fontSize: '7.5pt', color: '#475569' }}><b style={{ color: '#0F172A' }}>สัญลักษณ์:</b> {used.map(s => `${s} ${SHIFT_TYPES[s].start.replace(':', '.')}-${SHIFT_TYPES[s].end.replace(':', '.')}`).join(' · ')}{usedLeave.map(s => ` · ${PR_ABBR[s]} = ${s === 'Vac' ? 'พักร้อน' : s}`).join('')} · <span style={{ display: 'inline-block', padding: '0 3px', background: OFF_BG, border: '1px solid #CBD5E1', color: '#DC2626', fontWeight: 700, fontSize: '6.5pt', verticalAlign: 'middle' }}>Off</span> = วันหยุด · ช่องสีชมพู = เสาร์-อาทิตย์ · ตัวเลขเศษ เช่น 2<span style={{ fontSize: '5.6pt', fontWeight: 700 }}>5/8</span> = 2.625{sum && <> · <b style={{ color: '#DC2626', textDecoration: 'line-through' }}>ตัวแดงขีดฆ่า</b> = ขาดงาน · <span style={{ color: '#94A3B8' }}>สีเทา</span> = กะล่วงหน้า (ยังไม่ถึงวัน)</>}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 36, marginTop: 26, padding: '0 24px', textAlign: 'center', fontSize: '9pt', pageBreakInside: 'avoid' }}>
         {[sum ? 'ผู้รับรอง (หัวหน้าแผนก)' : 'ผู้จัดตาราง (หัวหน้าแผนก)', 'ผู้ตรวจสอบ (ฝ่ายบุคคล)', 'ผู้อนุมัติ'].map(t => <div key={t}><div style={{ borderBottom: '1.5px dotted #64748B', height: 22 }}></div><div style={{ marginTop: 3, fontWeight: 700 }}>{t}</div><div style={{ color: '#475569' }}>(..................................................)</div><div style={{ color: '#475569' }}>วันที่ ......../......../........</div></div>)}
       </div>
