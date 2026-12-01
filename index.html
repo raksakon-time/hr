@@ -92,7 +92,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '30/11/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '1/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1553,30 +1553,6 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
           </div>
         )) : <p className="text-sm font-semibold text-slate-500 py-2">ไม่มีเวรในวันนี้</p>}
       </div>
-      <SoftPanel>
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-head font-semibold text-slate-800">เครดิตเวรสะสม {THAI_MONTHS[m].slice(0, 3)}.{mode !== 'month' ? '' : ` ${y + 543}`}</p>
-          <span className="text-xs text-slate-500">เป้า {workDays} วัน</span>
-        </div>
-        <div className="relative h-[140px] mt-2" role="img" aria-label={`เครดิตสะสม ${f3(toDate)} วัน คาดว่าสิ้นเดือน ${f3(endVal)} วัน`}>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full" aria-hidden="true">
-            <path d={`M0 ${py(workDays)}H${W}`} stroke="rgb(var(--p300))" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
-            {tIdx < cum.length - 1 && <polyline fill="none" stroke="rgb(var(--p300))" strokeWidth="2.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" points={tIdx < 0 ? linePts : cum.slice(tIdx).map((v, i) => `${px(i + tIdx).toFixed(1)},${py(v).toFixed(1)}`).join(' ')} />}
-            {tIdx >= 0 && <polyline fill="none" stroke="rgb(var(--primary))" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" points={cum.slice(0, tIdx + 1).map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ')} />}
-          </svg>
-          {tIdx >= 0 && <>
-            <span className="absolute w-3 h-3 rounded-full bg-secondary -translate-x-1/2 -translate-y-1/2" style={{ left: `${px(tIdx) / W * 100}%`, top: `${py(toDate) / H * 100}%` }}></span>
-            <span className="absolute -translate-x-1/2 text-xs font-bold text-white bg-secondary rounded-lg px-2 py-0.5" style={{ left: `${Math.min(85, Math.max(12, px(tIdx) / W * 100))}%`, top: `${Math.max(0, py(toDate) / H * 100 - 24)}%` }}>{f3(toDate)}</span>
-          </>}
-          <span className="absolute right-0 text-xs font-semibold text-pink-800" style={{ top: `${Math.max(0, py(workDays) / H * 100 - 14)}%` }}>เป้า {workDays}</span>
-        </div>
-        <div className="flex justify-between text-xs text-slate-500 px-0.5"><span>1</span><span>10</span><span>20</span><span>{cum.length}</span></div>
-        <div className="flex items-end justify-between mt-3">
-          <div><p className="text-[13px] text-slate-500">สะสมถึงวันนี้</p><p className="text-2xl font-bold text-slate-900">{f3(toDate)} วัน</p></div>
-          <div className="text-right"><p className="text-[13px] text-slate-500">คาดว่าสิ้นเดือน</p><p className="text-2xl font-bold text-pink-700">{f3(endVal)} วัน</p></div>
-        </div>
-        <p className="text-xs text-slate-500 mt-1">วันที่ผ่านมาใช้เครดิตจากการลงเวลาจริง ส่วนที่เหลือคิดจากเวรในตาราง · เส้นประ = ที่คาดไว้</p>
-      </SoftPanel>
       <MySwaps user={user} employees={employees} schedules={schedules} records={records} settings={settings} swaps={swaps} reload={reload} />
       <p className="text-xs text-slate-500 pb-2">ช เวรปกติ · Off วันหยุด · <span className="text-amber-800 font-bold">พักร้อน/ลา</span> · แตะวันเพื่อดูรายละเอียด</p>
       </Sheet>
@@ -1610,26 +1586,6 @@ function MyHistoryView({ user, records, schedules, settings, now }) {
     <div className="max-w-md mx-auto space-y-3">
       <PageTitle sub={`แผนก${user.dept}`} title="ประวัติของฉัน" right={<input type="month" aria-label="เลือกเดือน" value={month} onChange={e => setMonth(e.target.value)} className="h-11 rounded-full bg-pink-50 text-pink-800 text-sm font-bold px-3 outline-none focus:ring-2 focus:ring-pink-300" />} />
       <Sheet>
-      <SoftPanel>
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-head font-semibold text-slate-800 flex items-center gap-2"><span className="w-8 h-8 rounded-[10px] bg-white text-primary flex items-center justify-center" aria-hidden="true"><i className="fa-regular fa-clock"></i></span>ชั่วโมงทำงาน {THAI_MONTHS[m - 1].slice(0, 3)}.</p>
-          <p className="text-xl font-bold text-slate-900">{f(totalH)} ชม.</p>
-        </div>
-        <div className="mt-4 h-[130px] flex items-end gap-[3px]" role="img" aria-label={`ชั่วโมงทำงานรวม ${f(totalH)} ชั่วโมง`}>
-          {hrs.map((h, i) => (
-            <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0" title={`${i + 1}: ${f(h)} ชม.`}>
-              <span className={`block w-full max-w-[12px] rounded-[4px] ${!h ? 'bg-slate-200' : i + 1 === todayD ? 'bg-secondary' : h >= 16 ? 'bg-primary' : 'bg-pink-200'}`} style={{ height: h ? Math.max(6, h / maxH * 108) : 5 }}></span>
-              <span className={`text-xs leading-none ${i + 1 === todayD ? 'font-bold text-pink-800' : 'text-slate-500'}`}>{(i + 1) % 5 === 0 || i === 0 ? i + 1 : ''}</span>
-            </div>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-          <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-[3px] bg-pink-200"></i>8 ชม.</span>
-          <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-[3px] bg-primary"></i>16 ชม.ขึ้นไป</span>
-          <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-[3px] bg-secondary"></i>วันนี้</span>
-          <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-[3px] bg-slate-200"></i>ไม่มีบันทึก</span>
-        </div>
-      </SoftPanel>
       <h3 className="font-head text-[17px] font-semibold text-slate-800 pt-1">สรุปเดือนนี้</h3>
       <div className="grid grid-cols-2 gap-3">
         <StatCard icon="fa-circle-check" tone="text-emerald-700" title="มาตรงเวลา" value={`${onTimeDays} วัน`} sub={`จาก ${daysWorked} วันที่ลงเวลา`} />
@@ -2443,6 +2399,7 @@ function ReportView({ role, user, records, setRecords, employees, schedules: sch
   const [filterDept, setFilterDept] = useState(role === 'supervisor' ? user.dept : (start?.dept || '')), [filterEmp, setFilterEmp] = useState('');
   const [adjCell, setAdjCell] = useState(null);   // ช่องในตารางที่ส่งแล้ว -> เปิดหน้าต่างเพิ่ม / แก้เวร
   const [otOpen, setOtOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);   // เมนูสามจุด: ส่งออก / พิมพ์ / PDF / รายงาน
   const [diffOpen, setDiffOpen] = useState(!!start?.diff);   // ส่วนต่างหลังปิดรอบจ่าย OT     // แบบขออนุมัติ OT ('ot') / สรุปเวรรายวัน ('temp')
   const [exclByMonth, setExclByMonth] = useState(() => { try { return JSON.parse(localStorage.getItem('excludedEmpIdsByMonth_' + user.id)) || {}; } catch (e) { return {}; } });
   useEffect(() => { localStorage.setItem('excludedEmpIdsByMonth_' + user.id, JSON.stringify(exclByMonth)); }, [exclByMonth, user.id]);
@@ -2919,14 +2876,28 @@ function ReportView({ role, user, records, setRecords, employees, schedules: sch
       <div className="bg-white p-4 sm:p-5 rounded-[28px] shadow-sm border border-slate-100 mb-4 print-hide">
         <div className="flex flex-col lg:flex-row gap-4 lg:items-center justify-between mb-4 border-b border-slate-100 pb-4">
           <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="เมนูจัดการ">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}</div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 justify-end items-center">
             {adminTab === 'logs' && role === 'admin' && <button onClick={() => setAddData({ empId: '', date: '', shiftId: '', timeIn: '', timeOut: '' })} className="h-10 px-4 bg-primary hover:opacity-90 text-white rounded-full text-xs font-bold transition-colors shadow-sm"><i className="fa-solid fa-plus mr-1.5"></i>เพิ่มย้อนหลัง</button>}
             {adminTab === 'schedules' && <button onClick={openAuto} disabled={!filterDept || locked} title={locked ? 'ตารางเวรส่งแล้ว' : ''} className="h-10 px-4 bg-pink-50 hover:bg-pink-100 text-primary border border-pink-200 rounded-full text-xs font-bold disabled:opacity-50 transition-colors shadow-sm"><i className="fa-solid fa-wand-magic-sparkles mr-1.5"></i>จัดเวรออโต้</button>}
-            {exportBtn({ logs: exportLogs, exceptions: exportEx, summary: exportSummary, schedules: exportSchedule }[adminTab], adminTab === 'schedules' ? 'fa-file-excel' : 'fa-file-csv')}
-            <button onClick={() => window.print()} className={BTN}><i className="fa-solid fa-print mr-1.5 text-slate-400"></i>พิมพ์</button>
-            {isMatrix && <button onClick={exportPdf} className={BTN}><i className="fa-solid fa-file-pdf mr-1.5 text-red-500"></i>PDF</button>}
-            <button onClick={() => setOtOpen('ot')} className={BTN}><i className="fa-solid fa-file-signature mr-1.5 text-slate-400"></i>ขออนุมัติ OT</button>
-            <button onClick={() => setOtOpen('temp')} className={BTN}><i className="fa-solid fa-user-clock mr-1.5 text-slate-400"></i>สรุปเวรรายวัน</button>
+            <div className="relative">
+              <button onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMoreOpen(o => o ? false : { right: Math.max(8, window.innerWidth - r.right), ...(window.innerHeight - r.bottom > 320 ? { top: r.bottom + 8 } : { bottom: window.innerHeight - r.top + 8 }) }); }} aria-label="เมนูเพิ่มเติม: ส่งออก พิมพ์ PDF รายงาน" aria-haspopup="menu" aria-expanded={!!moreOpen} title="ส่งออก / พิมพ์ / รายงาน"
+                className={`h-10 w-10 rounded-full border text-slate-600 shadow-sm transition-colors ${moreOpen ? 'bg-slate-100 border-slate-300' : 'bg-white border-slate-200 hover:bg-slate-50'}`}><i className="fa-solid fa-ellipsis-vertical text-base" aria-hidden="true"></i></button>
+              {moreOpen && <ToBody>
+                <div className="fixed inset-0 z-[240] print-hide" onClick={() => setMoreOpen(false)} onWheel={() => setMoreOpen(false)} onTouchMove={() => setMoreOpen(false)}></div>
+                <div role="menu" style={moreOpen} className="fixed z-[245] w-60 max-w-[calc(100vw-16px)] print-hide bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5 text-sm" onKeyDown={e => e.key === 'Escape' && setMoreOpen(false)}>
+                  {[
+                    ['fa-file-excel', 'text-emerald-600', adminTab === 'schedules' ? 'ส่งออก Excel' : 'ส่งออก CSV', { logs: exportLogs, exceptions: exportEx, summary: exportSummary, schedules: exportSchedule }[adminTab]],
+                    ['fa-print', 'text-slate-500', 'พิมพ์', () => setTimeout(() => window.print(), 50)],
+                    isMatrix && ['fa-file-pdf', 'text-red-500', 'บันทึก PDF', exportPdf],
+                    '-',
+                    ['fa-file-signature', 'text-primary', 'ขออนุมัติ OT', () => setOtOpen('ot')],
+                    ['fa-user-clock', 'text-primary', 'สรุปเวรรายวัน', () => setOtOpen('temp')],
+                  ].filter(Boolean).map((it, i) => it === '-' ? <div key={i} className="my-1 border-t border-slate-100" role="separator"></div> :
+                    <button key={it[2]} role="menuitem" onClick={() => { setMoreOpen(false); it[3](); }} className="w-full h-11 px-3 flex items-center gap-3 rounded-xl text-left font-semibold text-slate-700 hover:bg-slate-50 focus:bg-slate-50 outline-none">
+                      <i className={`fa-solid ${it[0]} w-4 text-center ${it[1]}`} aria-hidden="true"></i>{it[2]}</button>)}
+                </div>
+              </ToBody>}
+            </div>
           </div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
