@@ -92,7 +92,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '1/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '1/12/69-ซ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -591,7 +591,7 @@ const swAddDays = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d
 const swWork = l => (l || []).filter(s => SHIFT_TYPES[s]);
 const swCredit = l => (l || []).reduce((a, s) => a + (SHIFT_TYPES[s] ? SHIFT_TYPES[s].credit : 0), 0);
 const swShow = l => (l && l.length ? l.join(', ') : '-');
-const swDates = (schedules, empId) => Array.from({ length: 45 }, (_, i) => swAddDays(fmtInput(new Date()), i + 1)).filter(d => swWork(shiftsOf(schedules, d, empId)).length);
+const swDates = (schedules, empId) => Array.from({ length: 46 }, (_, i) => swAddDays(fmtInput(new Date()), i)).filter(d => swWork(shiftsOf(schedules, d, empId)).length);
 const swPendingCount = (swaps, employees, role, user) => (swaps || []).filter(s => s.status === 'pending' && (role === 'admin' || employees[s.empId]?.dept === user.dept) && s.empId !== user.id && s.friendId !== user.id).length;
 
 // a ให้เวรวัน dA แก่ b และรับเวรของ b วัน dB (dA = dB คือสลับเวรกันในวันเดียวกัน) — กติกาเดียวกับ Code.gs
@@ -640,7 +640,10 @@ const swMovePlan = (schedules, a, dA, dB) => {
 };
 // ยกเวรให้เพื่อน: ทั้งกะ หรือแยกจากกะควบ (ชบ -> ยก บ เหลือ ช) — กติกาเดียวกับ Code.gs
 const SHIFT_SPLIT = { 'ชบ': ['ช', 'บ'], 'ชบ7': ['ช7', 'บ15'] };
-const GIVE_MIN_HOURS = 2;
+const SWAP_MIN_HOURS = 8;   // สลับเวร / ย้ายวันหยุด: ขอก่อนเวลาเริ่มกะอย่างน้อยกี่ชั่วโมง (ต้องตรงกับ Code.gs)
+const GIVE_MIN_HOURS = 2;   // ยกเวรให้เพื่อน (ต้องตรงกับ Code.gs)
+// เวลาที่เหลือก่อนเริ่มกะแรกของวันนั้น · ไม่มีกะทำงาน = นับจาก 08:00
+const swLead = (d, lists) => { const st = lists.flat().filter(x => SHIFT_TYPES[x]).map(x => swStartTs(d, x)); return (st.length ? Math.min(...st) : new Date(d + 'T08:00:00').getTime()) - Date.now(); };
 const swMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 const swSpan = (code, off) => { const t = SHIFT_TYPES[code]; if (!t) return null; const a = swMin(t.start); let b = swMin(t.end); if (b <= a) b += 1440; return [a + off * 1440, b + off * 1440]; };
 const swStartTs = (d, code) => new Date(d + 'T' + SHIFT_TYPES[code].start + ':00').getTime();
@@ -666,7 +669,7 @@ const swGivePlan = (schedules, a, b, d, part, nameOf) => {
   const re = swRun(schedules, [changes[1]]);
   return re ? { err: re, changes } : { changes, sa, sb, w: opt.w, rest: opt.rest };
 };
-const swOffDates = (schedules, empId) => Array.from({ length: 45 }, (_, i) => swAddDays(fmtInput(new Date()), i + 1)).filter(d => { const l = shiftsOf(schedules, d, empId); return l.length > 0 && l.every(s => s === 'Off'); });
+const swOffDates = (schedules, empId) => Array.from({ length: 46 }, (_, i) => swAddDays(fmtInput(new Date()), i)).filter(d => { const l = shiftsOf(schedules, d, empId); return l.length > 0 && l.every(s => s === 'Off'); });
 
 // ---------- ฉบับร่าง / ส่งตารางเวร (กติกาเดียวกับ Code.gs: เริ่มใช้ตั้งแต่เดือน draftFrom) ----------
 const ymTh = ym => `${THAI_MONTHS[+ym.slice(5, 7) - 1]} ${+ym.slice(0, 4) + 543}`;
@@ -781,7 +784,7 @@ const swAdjChecks = (schedules, records, e, d, type, val, forApproval, onBehalf)
   const atTs = hm => new Date(`${d}T${hm}:00`).getTime();
   if (cst) { if (!forApproval && !onBehalf) items.push(atTs(val.slice(0, 5)) > now ? { ok: true, t: 'ก่อนเวลาเริ่ม OT' } : { ok: false, t: 'ต้องขอก่อนเวลาเริ่ม OT' }); }
   else if (forApproval) items.push(type === 'add' && SHIFT_TYPES[val] ? (swStartTs(d, val) > now ? { ok: true, t: 'ยังไม่ถึงเวลาเริ่มกะ' } : { ok: false, t: 'เลยเวลาเริ่มกะแล้ว' }) : new Date(d + 'T08:00:00').getTime() > now ? { ok: true, t: 'ยังไม่ถึงวันที่ขอ' } : { ok: false, t: 'เลยวันที่ขอแล้ว' });
-  else if (!onBehalf) items.push(type === 'add' ? (SHIFT_TYPES[val] && swStartTs(d, val) > now ? { ok: true, t: 'ก่อนเวลาเริ่มกะ' } : { ok: false, t: 'ต้องขอก่อนเวลาเริ่มกะ' }) : new Date(d + 'T08:00:00').getTime() - now >= 24 * 36e5 ? { ok: true, t: 'ล่วงหน้าเกิน 24 ชม.' } : { ok: false, t: 'ต้องขอล่วงหน้าอย่างน้อย 24 ชม.' });
+  else if (!onBehalf) items.push(type === 'add' ? (SHIFT_TYPES[val] && swStartTs(d, val) > now ? { ok: true, t: 'ก่อนเวลาเริ่มกะ' } : { ok: false, t: 'ต้องขอก่อนเวลาเริ่มกะ' }) : new Date(d + 'T08:00:00').getTime() - now >= 24 * 36e5 ? { ok: true, t: 'ล่วงหน้าเกิน 24 ชม.' } : { ok: false, t: 'เลยกำหนด (ต้องขอล่วงหน้า 24 ชม.) · ติดต่อหัวหน้า' });
   if (plan.to) { const lost = records.filter(r => r.empId === e && r.date === d && !plan.to.includes(r.shiftId)).map(r => r.shiftId); items.push(lost.length ? { ok: false, t: `ลงเวลากะ ${lost.join(',')} ไปแล้ว` } : { ok: true, t: 'ไม่กระทบเวลาที่ลงไว้' }); }
   items.push(plan.err ? { ok: false, t: plan.err } : { ok: true, t: 'ไม่มีลา เวลาไม่ชนกัน' });
   if (cst && plan.to) items.push({ ok: null, t: `OT ${+otHours(val).toFixed(2)} ชม. (ไม่เปลี่ยนช่องในตารางเวร)` });
@@ -877,7 +880,7 @@ const swChecks = (schedules, records, a, b, dA, dB, forApproval, type, part) => 
   if (type === 'give') {
     const plan = swGivePlan(schedules, a, b, dA, part), items = [], left = SHIFT_TYPES[part] ? swStartTs(dA, part) - Date.now() : -1;
     if (forApproval) items.push(left > 0 ? { ok: true, t: 'ยังไม่ถึงเวลาเริ่มกะ' } : { ok: false, t: 'เลยเวลาเริ่มกะแล้ว' });
-    else items.push(left >= GIVE_MIN_HOURS * 36e5 ? { ok: true, t: `ก่อนเริ่มกะเกิน ${GIVE_MIN_HOURS} ชม.` } : { ok: false, t: `ต้องขอก่อนเริ่มกะอย่างน้อย ${GIVE_MIN_HOURS} ชม.` });
+    else items.push(left >= GIVE_MIN_HOURS * 36e5 ? { ok: true, t: `ก่อนเริ่มกะเกิน ${GIVE_MIN_HOURS} ชม.` } : { ok: false, t: `เลยกำหนด (ต้องขอก่อนเริ่มกะ ${GIVE_MIN_HOURS} ชม.) · ติดต่อหัวหน้า` });
     const done = records.some(r => r.date === dA && (r.empId === a || r.empId === b) && r.shiftId === part);
     items.push(done ? { ok: false, t: `ลงเวลากะ ${part} ไปแล้ว` } : { ok: true, t: 'ยังไม่ได้ลงเวลากะนี้' });
     if (plan.w && plan.w !== part && records.some(r => r.date === dA && r.empId === a && r.shiftId === plan.w)) items.push({ ok: null, t: `ลงเวลาเข้า ${plan.w} ไว้แล้ว อนุมัติแล้วระบบปรับเป็น ${plan.rest.join(',')}` });
@@ -887,7 +890,8 @@ const swChecks = (schedules, records, a, b, dA, dB, forApproval, type, part) => 
   }
   const mv = type === 'move', plan = mv ? swMovePlan(schedules, a, dA, dB) : swPlan(schedules, a, b, dA, dB), items = [], now = Date.now(), at8 = d => new Date(d + 'T08:00:00').getTime();
   if (forApproval) items.push(at8(dA) > now && at8(dB) > now ? { ok: true, t: 'ยังไม่ถึงวันที่ขอ' } : { ok: false, t: 'เลยวันที่ขอแล้ว' });
-  else items.push(at8(dA) - now >= 24 * 36e5 && at8(dB) - now >= 24 * 36e5 ? { ok: true, t: 'ล่วงหน้าเกิน 24 ชม.' } : { ok: false, t: 'ต้องขอล่วงหน้าอย่างน้อย 24 ชม.' });
+  else { const sA = shiftsOf(schedules, dA, a), lA = swLead(dA, [sA]), lB = mv ? swLead(dB, [sA]) : swLead(dB, [shiftsOf(schedules, dB, b)]);
+    items.push(lA >= SWAP_MIN_HOURS * 36e5 && lB >= SWAP_MIN_HOURS * 36e5 ? { ok: true, t: `ก่อนเริ่มกะเกิน ${SWAP_MIN_HOURS} ชม.` } : { ok: false, t: `เลยกำหนด (ต้องขอก่อนเริ่มกะ ${SWAP_MIN_HOURS} ชม.) · ติดต่อหัวหน้า` }); }
   const cells = mv ? [[a, dA], [a, dB]] : [[a, dA], [a, dB], [b, dA], [b, dB]];
   const hasRec = records.some(r => cells.some(([e, d]) => r.empId === e && r.date === d));
   items.push(hasRec ? { ok: false, t: 'มีบันทึกลงเวลาในวันนั้นแล้ว' } : { ok: true, t: 'ยังไม่มีบันทึกลงเวลา' });
