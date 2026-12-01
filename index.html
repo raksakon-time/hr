@@ -92,7 +92,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '1/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '1/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -438,15 +438,91 @@ const HEAD_PAL = {
 };
 const HEADS = [
   { key: 'city', name: 'ตึกโรงพยาบาลและเมือง', desc: 'ภาพอาคารโรงพยาบาลและตึกในเมือง' },
-  { key: 'staff', name: 'พนักงานกับบัตรประจำตัว', desc: 'ภาพพนักงานและบัตรลอย' }
+  { key: 'staff', name: 'พนักงานกับบัตรประจำตัว', desc: 'ภาพพนักงานและบัตรลอย' },
+  { key: 'cityicons', name: 'ตึกโรงพยาบาล + ไอคอนการแพทย์', desc: 'ตึกโรงพยาบาลกับไอคอนการแพทย์ลอยบนฟ้า' },
+  { key: 'team', name: 'ทีมแพทย์และพยาบาล', desc: 'คุณหมอกับพยาบาลยืนต้อนรับ' },
+  { key: 'pulse', name: 'ชีพจร', desc: 'เส้นคลื่นหัวใจเหนือเมือง' },
+  { key: 'ambulance', name: 'รถพยาบาล', desc: 'รถพยาบาลหน้าอาคารโรงพยาบาล' },
+  { key: 'icons', name: 'ไอคอนการแพทย์', desc: 'หูฟังแพทย์ ยา หัวใจ กากบาท แบบเรียบ' }
 ];
+// ภาพหัวแบบใหม่ วาดในกรอบ 390×268 (ส่วนล่างตั้งแต่ราว y 212 อยู่หลังพื้นขาว · กลางล่างเป็นรูปโปรไฟล์)
+const MED_ICON = {
+  cross: <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" />,
+  heart: <path d="M12 20s-7-4.4-9.2-8.8A4.8 4.8 0 0112 6.4a4.8 4.8 0 019.2 4.8C19 15.6 12 20 12 20z" />,
+  pill: <><rect x="2.5" y="8" width="19" height="8" rx="4" /><path d="M12 8v8" /></>,
+  steth: <><path d="M6 3v6a6 6 0 0012 0V3" /><path d="M12 15v1.5a4 4 0 008 0V13" /><circle cx="20" cy="11" r="2" /></>,
+  clip: <><rect x="5" y="4" width="14" height="17" rx="2" /><rect x="9" y="2" width="6" height="4" rx="1" /><path d="M9 11h6M9 15h4" /></>,
+  thermo: <path d="M10 14V5a2 2 0 014 0v9a4 4 0 11-4 0z" />,
+};
+const SkyMedIcons = () => [['cross', 116, 20, 1.15, 0.4], ['heart', 172, 44, 1.25, 0.45], ['pill', 228, 16, 1.2, 0.35], ['thermo', 262, 60, 1.05, 0.3], ['steth', 196, 82, 1, 0.25], ['clip', 132, 72, 0.95, 0.25], ['cross', 236, 104, 0.8, 0.25]]
+  .map(([k, x, y, sc, op], i) => <g key={i} transform={`translate(${x} ${y}) scale(${sc})`} stroke="#fff" strokeWidth={2 / sc + 0.4} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={op}>{MED_ICON[k]}</g>);
+const HeaderArtMore = ({ kind, c }) => {
+  const sky = <><ellipse cx="300" cy="44" rx="40" ry="10" fill="#fff" opacity="0.08" /><ellipse cx="110" cy="34" rx="34" ry="9" fill="#fff" opacity="0.07" /></>;
+  const skin = '#F2C9A5';
+  if (kind === 'team') return (<>
+    {sky}
+    {[[150, 60], [238, 38], [196, 92]].map(([x, y], i) => <path key={i} d={`M${x - 3} ${y - 9}h6v6h6v6h-6v6h-6v-6h-6v-6h6z`} fill="#fff" opacity={0.18 + i * 0.05} />)}
+    {[[0, 150, 60], [52, 168, 44], [262, 160, 48], [340, 140, 50]].map(([x, y, w]) => <rect key={x} x={x} y={y} width={w} height={268 - y} fill={c.far} opacity="0.55" />)}
+    <g>{/* คุณหมอ */}
+      <rect x="22" y="150" width="96" height="150" rx="40" fill="#fff" />
+      <path d="M58 150l12 26 12-26z" fill={c.p1} /><path d="M58 150l-6 40M82 150l6 40" stroke="#CBD5E1" strokeWidth="2" />
+      <path d="M52 154q-4 40 18 46q22-6 18-46" stroke={c.legs} strokeWidth="3" fill="none" /><circle cx="70" cy="200" r="5" fill={c.legs} />
+      <rect x="92" y="176" width="16" height="9" rx="2" fill={c.acc} />
+      <rect x="62" y="134" width="16" height="20" rx="6" fill={skin} /><circle cx="70" cy="116" r="22" fill={skin} />
+      <path d="M48 112a22 22 0 0144 0q-22-15-44 0z" fill="#1F2937" /><circle cx="62" cy="118" r="2" fill="#1F2937" /><circle cx="78" cy="118" r="2" fill="#1F2937" /><path d="M64 127q6 5 12 0" stroke="#B4664A" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </g>
+    <g>{/* พยาบาล */}
+      <rect x="282" y="158" width="84" height="150" rx="36" fill={c.p2} /><path d="M310 158l14 22 14-22z" fill="#fff" />
+      <rect x="316" y="142" width="16" height="20" rx="6" fill={skin} /><circle cx="324" cy="124" r="21" fill={skin} />
+      <path d="M303 124a21 21 0 0142 0q-4-12-21-12t-21 12z" fill="#4B3621" /><circle cx="345" cy="118" r="8" fill="#4B3621" />
+      <rect x="306" y="96" width="36" height="13" rx="4" fill="#fff" /><path d="M324 98v9M319.5 102.5h9" stroke={c.acc} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="316" cy="126" r="2" fill="#1F2937" /><circle cx="332" cy="126" r="2" fill="#1F2937" /><path d="M318 134q6 5 12 0" stroke="#B4664A" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </g>
+  </>);
+  if (kind === 'pulse') return (<>
+    {sky}
+    {[[0, 176, 40], [44, 158, 34], [82, 184, 30], [282, 166, 36], [322, 150, 30], [356, 178, 34]].map(([x, y, w]) => <rect key={x} x={x} y={y} width={w} height={268 - y} fill={c.far} opacity="0.7" />)}
+    {[[8, 190], [56, 172], [292, 180], [330, 164]].flatMap(([x, y]) => [0, 1, 2].map(k => <rect key={`${x}-${k}`} x={x + 6} y={y + k * 14} width="6" height="7" rx="1" fill={c.win} opacity="0.5" />))}
+    <polyline points="0,122 60,122 74,122 84,100 96,150 108,72 120,138 130,122 262,122 272,122 282,100 292,148 304,76 316,134 326,122 390,122" fill="none" stroke="#fff" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />
+    <polyline points="0,122 60,122 74,122 84,100 96,150 108,72 120,138 130,122 262,122 272,122 282,100 292,148 304,76 316,134 326,122 390,122" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" opacity="0.95" />
+    <circle cx="326" cy="122" r="5" fill={c.acc} /><circle cx="326" cy="122" r="11" fill={c.acc} opacity="0.25" />
+    <path d="M44 66s-12-7.5-15.6-15A8 8 0 0144 42a8 8 0 0115.6 9C56 58.5 44 66 44 66z" fill={c.acc} />
+    {[[196, 48], [250, 70]].map(([x, y], i) => <path key={i} d={`M${x - 3} ${y - 9}h6v6h6v6h-6v6h-6v-6h-6v-6h6z`} fill="#fff" opacity="0.25" />)}
+  </>);
+  if (kind === 'ambulance') return (<>
+    {sky}
+    {[[140, 130, 30], [176, 150, 26]].map(([x, y, w]) => <rect key={x} x={x} y={y} width={w} height={268 - y} fill={c.far} opacity="0.6" />)}
+    <rect x="262" y="104" width="128" height="164" fill={c.body} /><rect x="232" y="134" width="34" height="134" fill={c.wing} />
+    <rect x="304" y="78" width="44" height="30" rx="5" fill={c.body} /><path d="M326 84v18M317 93h18" stroke={c.acc} strokeWidth="5" strokeLinecap="round" />
+    {[274, 294, 314, 334, 354, 372].flatMap(x => [118, 140, 162, 184].map(y => <rect key={`${x}-${y}`} x={x} y={y} width="10" height="12" rx="1.5" fill={c.win} opacity="0.9" />))}
+    {[240, 252].flatMap(x => [146, 166, 186].map(y => <rect key={`w${x}-${y}`} x={x} y={y} width="7" height="10" rx="1.5" fill={c.win} opacity="0.7" />))}
+    <rect x="0" y="207" width="390" height="61" fill={c.far} opacity="0.5" />
+    <g>{/* รถพยาบาล */}
+      <rect x="44" y="132" width="16" height="9" rx="3" fill={c.acc} /><circle cx="52" cy="136" r="12" fill={c.acc} opacity="0.25" />
+      <rect x="10" y="140" width="82" height="58" rx="8" fill="#fff" /><path d="M92 158h14a8 8 0 016 3l6 10v19a8 8 0 01-8 8H92z" fill="#fff" />
+      <path d="M96 164h10a4 4 0 013 2l4 8H96z" fill={c.win} />
+      <rect x="10" y="178" width="108" height="6" fill={c.acc} /><path d="M44 152v18M35 161h18" stroke={c.acc} strokeWidth="5" strokeLinecap="round" />
+      <circle cx="30" cy="200" r="10" fill="#1F2937" /><circle cx="30" cy="200" r="4" fill={c.win} /><circle cx="100" cy="200" r="10" fill="#1F2937" /><circle cx="100" cy="200" r="4" fill={c.win} />
+    </g>
+  </>);
+  if (kind === 'icons') {
+    const at = [['cross', 30, 40, 1.7, 0.35], ['pill', 112, 22, 1.5, 0.3], ['heart', 196, 30, 1.6, 0.4], ['thermo', 258, 84, 1.4, 0.25], ['steth', 28, 128, 2.2, 0.4], ['clip', 316, 112, 2, 0.35], ['pill', 340, 186, 1.4, 0.25], ['cross', 150, 92, 1.1, 0.25], ['heart', 70, 200, 1.2, 0.25]];
+    return (<>
+      <circle cx="40" cy="190" r="70" fill="#fff" opacity="0.05" /><circle cx="360" cy="30" r="60" fill="#fff" opacity="0.06" />
+      {at.map(([k, x, y, sc, op], i) => <g key={i} transform={`translate(${x} ${y}) scale(${sc})`} stroke="#fff" strokeWidth={2 / sc + 0.4} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={op}>{MED_ICON[k]}</g>)}
+    </>);
+  }
+  return null;
+};
 const HeaderArt = ({ kind, theme }) => {
   const c = HEAD_PAL[theme] || HEAD_PAL.pink;
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      <div className="art-fade absolute top-0 left-1/2 -translate-x-1/2 w-[390px] h-[192px]">
-        {kind === 'staff' ? (
-          <svg aria-hidden="true" width="390" height="192" viewBox="0 0 390 192">
+      <div className="art-fade absolute inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px]">
+        {['team', 'pulse', 'ambulance', 'icons'].includes(kind) ? (
+          <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 390 268" preserveAspectRatio="xMidYMax slice"><HeaderArtMore kind={kind} c={c} /></svg>
+        ) : kind === 'staff' ? (
+          <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 390 268" preserveAspectRatio="xMidYMax slice"><g transform="translate(-20 16) scale(1.1)">
             <circle cx="36" cy="28" r="28" fill="#fff" opacity="0.07" /><circle cx="336" cy="18" r="36" fill="#fff" opacity="0.07" /><circle cx="378" cy="150" r="20" fill="#fff" opacity="0.07" /><circle cx="150" cy="150" r="14" fill="#fff" opacity="0.06" />
             <path d="M150 36v12M144 42h12" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.4" /><path d="M236 24v10M231 29h10" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.35" /><path d="M40 118v10M35 123h10" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.3" />
             <g transform="translate(300 80) rotate(10)"><rect x="-52" y="-36" width="104" height="72" rx="10" fill="#fff" opacity="0.35" /></g>
@@ -455,18 +531,18 @@ const HeaderArt = ({ kind, theme }) => {
               <rect x="-19" y="36" width="38" height="64" rx="14" fill={c.coat} /><rect x="14" y="44" width="30" height="10" rx="5" fill={c.coat} transform="rotate(-28 14 49)" /><circle cx="40" cy="31" r="5" fill="#F2C9A5" />
               <path d="M-4 36v14M4 36v14" stroke="#fff" strokeWidth="2" /><rect x="-7" y="50" width="14" height="18" rx="3" fill="#fff" /><circle cx="0" cy="56" r="3" fill={c.acc} />
               <circle cx="0" cy="22" r="15" fill="#F2C9A5" /><path d="M-15 20a15 15 0 0130 0q-15-9-30 0z" fill="#1F2937" /></g>
-          </svg>
+          </g></svg>
         ) : (
-          <svg aria-hidden="true" width="390" height="192" viewBox="0 0 390 192">
+          <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 390 268" preserveAspectRatio="xMidYMax slice"><g transform="translate(-20 16) scale(1.1)">
             <ellipse cx="300" cy="40" rx="40" ry="10" fill="#fff" opacity="0.1" /><ellipse cx="334" cy="52" rx="28" ry="8" fill="#fff" opacity="0.1" /><ellipse cx="120" cy="30" rx="34" ry="9" fill="#fff" opacity="0.08" />
-            {[[158, 88, 28], [188, 70, 24], [216, 94, 32], [254, 80, 26], [286, 98, 34], [328, 72, 28], [356, 92, 34]].map(([x, y, w]) => <rect key={x} x={x} y={y} width={w} height={192 - y} fill={c.far} opacity="0.9" />)}
-            <rect x="14" y="60" width="96" height="132" fill={c.body} /><rect x="0" y="94" width="20" height="98" fill={c.wing} /><rect x="106" y="86" width="36" height="106" fill={c.wing} />
+            {[[158, 88, 28], [188, 70, 24], [216, 94, 32], [254, 80, 26], [286, 98, 34], [328, 72, 28], [356, 92, 34]].map(([x, y, w]) => <rect key={x} x={x} y={y} width={w} height={192 - y + 90} fill={c.far} opacity="0.9" />)}
+            <rect x="14" y="60" width="96" height="222" fill={c.body} /><rect x="0" y="94" width="20" height="188" fill={c.wing} /><rect x="106" y="86" width="36" height="196" fill={c.wing} />
             <rect x="48" y="36" width="28" height="26" rx="4" fill={c.body} /><path d="M62 41v16M54 49h16" stroke={c.acc} strokeWidth="4.5" strokeLinecap="round" />
-            {[24, 42, 60, 78, 94].flatMap(x => [74, 92, 110, 128].map(y => <rect key={`${x}-${y}`} x={x} y={y} width="9" height="10" rx="1.5" fill={c.win} opacity="0.9" />))}
-            {[122, 134].flatMap(x => [100, 118, 136].map(y => <rect key={`r${x}-${y}`} x={x} y={y} width="7" height="9" rx="1.5" fill={c.win} opacity="0.75" />))}
-            <circle cx="306" cy="100" r="9" fill="#F2C9A5" /><rect x="296" y="110" width="20" height="46" rx="10" fill={c.p1} /><path d="M297 96a9 9 0 0118 0q-9-6-18 0z" fill="#1F2937" />
-            <circle cx="340" cy="108" r="8" fill="#F2C9A5" /><rect x="332" y="117" width="16" height="40" rx="8" fill={c.p2} /><path d="M332 106a8 8 0 0116 0q-8-5-16 0z" fill="#4B3621" />
-          </svg>
+            {[24, 42, 60, 78, 94].flatMap(x => [74, 92, 110, 128, 146, 164].map(y => <rect key={`${x}-${y}`} x={x} y={y} width="9" height="10" rx="1.5" fill={c.win} opacity="0.9" />))}
+            {[122, 134].flatMap(x => [100, 118, 136, 154, 172].map(y => <rect key={`r${x}-${y}`} x={x} y={y} width="7" height="9" rx="1.5" fill={c.win} opacity="0.75" />))}
+            <circle cx="306" cy="138" r="10" fill="#F2C9A5" /><rect x="294" y="150" width="24" height="70" rx="11" fill={c.p1} /><path d="M296 134a10 10 0 0120 0q-10-7-20 0z" fill="#1F2937" />
+            <circle cx="342" cy="146" r="9" fill="#F2C9A5" /><rect x="331" y="157" width="22" height="64" rx="10" fill={c.p2} /><path d="M333 143a9 9 0 0118 0q-9-6-18 0z" fill="#4B3621" />
+          </g>{kind === 'cityicons' && <SkyMedIcons />}</svg>
         )}
       </div>
     </div>
@@ -979,7 +1055,7 @@ function MySwapView({ user, employees, schedules, records, settings, swaps, relo
   const pend = isManager ? swPendingCount(swaps, employees, user.dept === 'ADMIN' ? 'admin' : 'supervisor', user) : 0;
   return (
     <div className="max-w-md mx-auto space-y-3">
-      <PageTitle sub={`แผนก${user.dept}`} title="เปลี่ยนเวร" />
+      <PageTitle sub={`แผนก ${user.dept}`} title="เปลี่ยนเวร" />
       <Sheet>
       {pend > 0 && <button onClick={onManage} className="w-full flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 p-3 text-left">
         <i className="fa-solid fa-inbox text-lg" aria-hidden="true"></i>
@@ -1021,7 +1097,7 @@ const SwapCard = ({ sw, employees, schedules, records, settings, user, reload })
     <div className={`${CARD} p-4 space-y-3`}>
       <div>
         <p className="font-bold text-slate-800">{isAdj ? swAdjTitle(sw, nameOf) : sw.type === 'move' ? <>{nameOf(sw.empId)} ขอย้ายวันหยุด</> : sw.type === 'give' ? <>{nameOf(sw.empId)} <span className="text-secondary">→</span> ยกกะ {sw.part} ให้ {nameOf(sw.friendId)}</> : <>{nameOf(sw.empId)} <span className="text-secondary">⇄</span> {nameOf(sw.friendId)}</>}</p>
-        <p className="text-xs text-slate-500">ส่งเมื่อ {sw.createdAt.slice(8, 10)}/{sw.createdAt.slice(5, 7)} {sw.createdAt.slice(11, 16)} น. · แผนก{sw.dept}</p>
+        <p className="text-xs text-slate-500">ส่งเมื่อ {sw.createdAt.slice(8, 10)}/{sw.createdAt.slice(5, 7)} {sw.createdAt.slice(11, 16)} น. · แผนก {sw.dept}</p>
       </div>
       {chk.plan.changes?.length > 0 && !chk.plan.err ? <SwChanges changes={chk.plan.changes} nameOf={nameOf} />
         : isAdj ? <p className="text-sm text-slate-600">{swAdjDetail(sw)}</p>
@@ -1070,7 +1146,7 @@ const SwapApprovals = ({ role, user, employees, schedules, records, settings, sw
 // ================= App =================
 function App() {
   const [user, setUser] = useState(null), [tab, setTab] = useState('home'), [imgErr, setImgErr] = useState(false), [formOpen, setFormOpen] = useState(false);
-  const [now, setNow] = useState(new Date()), [loading, setLoading] = useState(true), [syncedAt, setSyncedAt] = useState(null), [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink'), [themeOpen, setThemeOpen] = useState(false), [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'city'; } catch (e) { return 'city'; } });
+  const [now, setNow] = useState(new Date()), [loading, setLoading] = useState(true), [syncedAt, setSyncedAt] = useState(null), [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink'), [themeOpen, setThemeOpen] = useState(false), [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
   const [records, setRecords] = useState([]), [employees, setEmployees] = useState({}), [schedules, setSchedules] = useState({}), [swaps, setSwaps] = useState([]);
   const [settings, setSettings] = useState({ standardWorkDays: {} });
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
@@ -1157,7 +1233,7 @@ function App() {
 
   return (
     <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-20 font-sans text-slate-900 relative`}>
-      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-48'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ background: compact ? 'rgb(var(--p900))' : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
+      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
       </div>}
@@ -1177,7 +1253,7 @@ function App() {
           {tab === 'swap' && <MySwapView user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} />}
           {tab === 'manager' && isManager && (<div className="space-y-3">
-            <PageTitle sub={role === 'admin' ? 'แอดมิน · ทุกแผนก' : `หัวหน้า · แผนก${user.dept}`} title="จัดการ" />
+            <PageTitle sub={role === 'admin' ? 'แอดมิน · ทุกแผนก' : `หัวหน้า · แผนก ${user.dept}`} title="จัดการ" />
             <Sheet wide>{typeof ReportView !== 'undefined'
             ? <ReportView key={mgrStart?.k || 0} start={mgrStart} role={role} user={user} records={records} setRecords={setRecords} employees={employees} schedules={schedules} setSchedules={setSchedules} sendToGoogleSheet={sendToGoogleSheet} settings={settings} setSettings={setSettings} swaps={swaps} reload={reload} />
             : <div className={`${CARD} p-8 text-center text-slate-500`}>ยังไม่ได้ติดตั้งโมดูลจัดการ (ReportView)</div>}</Sheet>
@@ -1213,7 +1289,7 @@ function LoginView({ employees, onLogin }) {
   const [remember, setRemember] = useState(() => { try { return !!localStorage.getItem('rt_emp'); } catch (e) { return false; } });
   const [password, setPassword] = useState(''), [err, setErr] = useState(''), [showPw, setShowPw] = useState(false), [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink');
-  const [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'city'; } catch (e) { return 'city'; } });
+  const [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
   const pickHead = k => { try { localStorage.setItem('rt_head', k); } catch (e) {} setHeadArt(k); };
   const pickTheme = t => { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('rt_theme', t); } catch (e) {} setTheme(t); setThemeOpen(false); };
   const emp = employees[empId.trim().toUpperCase()], hasPw = !!(emp && emp.password);
@@ -1276,7 +1352,7 @@ function LoginView({ employees, onLogin }) {
 // ================= หน้าลงเวลา =================
 function ActionPanelView({ user, now, records, setRecords, schedules, avatar, setTab, onForm, syncedAt }) {
   const [type, setType] = useState(null);
-  useEffect(() => { onForm(!!type); return () => onForm(false); }, [type]);
+  useEffect(() => { onForm(type || false); return () => onForm(false); }, [type]);   // 'in' | 'out' — หน้าออกงานใช้แถบสีแดง
   const fest = festivalFor(now);
   // ป้ายสถานะของวันนี้
   const today = fmtInput(now), yest = fmtInput(new Date(now.getTime() - 864e5));
@@ -1288,23 +1364,22 @@ function ActionPanelView({ user, now, records, setRecords, schedules, avatar, se
     : todayShifts.length ? ['amber', `วันนี้เวร ${todayShifts.join(', ')} · ยังไม่ได้ลงเวลา`] : ['slate', 'วันนี้ไม่มีเวร'];
   const CHIP_CLS = { green: 'bg-emerald-100 text-emerald-800', amber: 'bg-amber-100 text-amber-800', slate: 'bg-slate-100 text-slate-700' };
   if (!type) return (
-    <div className="-mx-4 sm:mx-auto sm:max-w-md mt-[52px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-8 min-h-[calc(100dvh-13.5rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
-      <div className="relative -mt-14 mb-3 shrink-0">
-        <div className="w-28 h-28 rounded-full border-4 border-white overflow-hidden bg-slate-100 shadow-md">
+    <div className="-mx-4 sm:mx-auto sm:max-w-md mt-[124px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-8 min-h-[calc(100dvh-18rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
+      <div className="relative -mt-[84px] mb-3 shrink-0">
+        <div className="w-[168px] h-[168px] rounded-full border-[5px] border-white overflow-hidden bg-slate-100 shadow-lg">
           <img src={avatar} alt="Profile" className="w-full h-full object-cover transform scale-x-[-1]" />
         </div>
-        {fest && <span className="absolute -bottom-1 -right-1 text-3xl drop-shadow select-none">{fest.emoji}</span>}
+        {fest && <span className="absolute bottom-1 right-1 text-4xl drop-shadow select-none">{fest.emoji}</span>}
       </div>
       <h2 className="text-xl font-bold text-slate-800">{user.fname} {user.lname}</h2>
-      <p className="text-sm text-slate-500 mb-6 font-medium">แผนก{user.dept}</p>
-      <div className="text-7xl leading-none font-medium text-primary tracking-tighter mb-2 font-mono">{formatTime24(now)}</div>
+      <p className="text-sm text-slate-500 mb-6 font-medium">แผนก {user.dept}</p>
+      <div className="text-[76px] leading-none font-bold text-primary tracking-tight tabular-nums mb-2">{formatTime24(now)}</div>
       <p className="text-sm font-semibold text-slate-500 mb-3">{formatFullThaiDate(now)}</p>
       <div className={`text-sm font-bold px-4 py-1.5 rounded-full mb-7 text-center ${CHIP_CLS[chip[0]]}`}>{chip[1]}</div>
-      <div className="flex gap-4 w-full mb-4">
+      <div className="flex gap-4 w-full mb-2">
         <button onClick={() => setType('in')} className="font-head flex-1 bg-primary text-white py-4 rounded-2xl font-bold shadow-md hover:shadow-lg hover:-translate-y-1 transition-all text-sm tracking-wide">ลงเวลาเข้า</button>
         <button onClick={() => setType('out')} className="font-head flex-1 bg-secondary text-white py-4 rounded-2xl font-bold shadow-md hover:shadow-lg hover:-translate-y-1 transition-all text-sm tracking-wide">ลงเวลาออก</button>
       </div>
-      <button onClick={() => setTab('history')} className="w-full bg-white border shadow-sm border-slate-200 text-slate-600 py-3.5 rounded-2xl font-semibold hover:bg-slate-50 transition-colors text-sm tracking-wide">ประวัติการลงเวลา</button>
       <p className="mt-4 text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
     </div>
   );
@@ -1525,7 +1600,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
   const arrow = 'w-11 h-11 rounded-full bg-pink-50 text-pink-900 hover:bg-pink-100 flex items-center justify-center transition-colors';
   return (
     <div className="max-w-md mx-auto space-y-3">
-      <PageTitle sub={`แผนก${user.dept}`} title="ตารางเวรของฉัน" />
+      <PageTitle sub={`แผนก ${user.dept}`} title="ตารางเวรของฉัน" />
       <Sheet>
       <div className="flex gap-2 overflow-x-auto" role="group" aria-label="มุมมอง">
         {[['week', 'สัปดาห์นี้'], ['next', 'สัปดาห์หน้า'], ['month', 'ทั้งเดือน']].map(([k, l]) => (
@@ -1613,7 +1688,7 @@ function MyHistoryView({ user, records, schedules, settings, now }) {
 
   return (
     <div className="max-w-md mx-auto space-y-3">
-      <PageTitle sub={`แผนก${user.dept}`} title="ประวัติของฉัน" right={<input type="month" aria-label="เลือกเดือน" value={month} onChange={e => setMonth(e.target.value)} className="h-11 rounded-full bg-pink-50 text-pink-800 text-sm font-bold px-3 outline-none focus:ring-2 focus:ring-pink-300" />} />
+      <PageTitle sub={`แผนก ${user.dept}`} title="ประวัติของฉัน" right={<input type="month" aria-label="เลือกเดือน" value={month} onChange={e => setMonth(e.target.value)} className="h-11 rounded-full bg-pink-50 text-pink-800 text-sm font-bold px-3 outline-none focus:ring-2 focus:ring-pink-300" />} />
       <Sheet>
       <h3 className="font-head text-[17px] font-semibold text-slate-800 pt-1">สรุปเดือนนี้</h3>
       <div className="grid grid-cols-2 gap-3">
@@ -2323,7 +2398,7 @@ const PayAlert = ({ user, role, settings, employees, records, schedules, onGo })
       <p className="font-head font-semibold flex items-center gap-2"><i className="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>ตรวจสอบ OT หลังปิดรอบจ่าย</p>
       {list.map(x => (
         <div key={x.ym} className="flex items-center justify-between gap-2 text-sm font-semibold flex-wrap">
-          <span className="min-w-0">OT เดือน{ymTh(x.ym)} (ตัดรอบ {thDate(x.snap.cut)}) {role === 'admin' ? '' : `แผนก${user.dept} `}มี {x.n} คนขึ้นเวรไม่ตรงกับที่จ่าย</span>
+          <span className="min-w-0">OT เดือน{ymTh(x.ym)} (ตัดรอบ {thDate(x.snap.cut)}) {role === 'admin' ? '' : `แผนก ${user.dept} `}มี {x.n} คนขึ้นเวรไม่ตรงกับที่จ่าย</span>
           <span className="flex gap-2 shrink-0">
             <button onClick={() => onGo(x)} className="h-9 px-3 rounded-full bg-white border border-current/20 text-xs font-bold">ดูส่วนต่าง</button>
             <button onClick={() => { try { localStorage.setItem(x.key, '1'); } catch (e) {} setAck(a => a + 1); }} className="h-9 px-3 rounded-full text-xs font-bold hover:bg-white/60">รับทราบ</button>
@@ -2634,14 +2709,14 @@ function ReportView({ role, user, records, setRecords, employees, schedules: sch
     const ids = Object.keys(employees).filter(id => employees[id].dept === filterDept);
     const empty = ids.reduce((a, id) => a + daysArray.filter(d => !(schedules[dayStr(d)]?.[id]?.shifts || []).length).length, 0);
     const c = await Swal.fire({ icon: 'question', title: `ส่งตารางเวร ${ymTh(matrixMonth)}?`,
-      html: `<p style="font-size:.95em">แผนก${filterDept} · พนักงาน ${ids.length} คน</p>${empty ? `<p style="color:#b45309;font-weight:700;margin-top:6px">ยังมีช่องว่าง ${empty} ช่อง</p>` : ''}<p style="font-size:.9em;margin-top:8px">ส่งแล้วพนักงานจะเห็นตารางเวรทันที และแก้ตรงในตารางไม่ได้ ต้องเพิ่ม / แก้เวรผ่านคำขอเปลี่ยนเวร</p>`,
+      html: `<p style="font-size:.95em">แผนก ${filterDept} · พนักงาน ${ids.length} คน</p>${empty ? `<p style="color:#b45309;font-weight:700;margin-top:6px">ยังมีช่องว่าง ${empty} ช่อง</p>` : ''}<p style="font-size:.9em;margin-top:8px">ส่งแล้วพนักงานจะเห็นตารางเวรทันที และแก้ตรงในตารางไม่ได้ ต้องเพิ่ม / แก้เวรผ่านคำขอเปลี่ยนเวร</p>`,
       showCancelButton: true, confirmButtonText: 'ส่งยืนยันตารางเวร', cancelButtonText: 'ยังไม่ส่ง', confirmButtonColor: themeHex('p'), reverseButtons: true });
     if (!c.isConfirmed) return;
     const r = await sendToGoogleSheet('publishSchedule', { dept: filterDept, month: matrixMonth, editorId: user.id });
     if (r?.status === 'success') { await reload(); info('ส่งตารางเวรแล้ว'); }
   };
   const unlock = async () => {
-    const c = await Swal.fire({ icon: 'warning', title: `ปลดล็อกตาราง ${ymTh(matrixMonth)}?`, text: `แผนก${filterDept} จะกลับเป็นฉบับร่าง หัวหน้าแก้ได้แล้วต้องกดส่งใหม่`, input: 'text', inputPlaceholder: 'เหตุผลที่ปลดล็อก',
+    const c = await Swal.fire({ icon: 'warning', title: `ปลดล็อกตาราง ${ymTh(matrixMonth)}?`, text: `แผนก ${filterDept} จะกลับเป็นฉบับร่าง หัวหน้าแก้ได้แล้วต้องกดส่งใหม่`, input: 'text', inputPlaceholder: 'เหตุผลที่ปลดล็อก',
       inputValidator: v => !v?.trim() && 'กรุณาระบุเหตุผล', showCancelButton: true, confirmButtonText: 'ปลดล็อก', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('s'), reverseButtons: true });
     if (!c.isConfirmed) return;
     const r = await sendToGoogleSheet('unlockSchedule', { dept: filterDept, month: matrixMonth, editorId: user.id, reason: c.value.trim() });
