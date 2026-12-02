@@ -92,7 +92,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '2/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '2/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -140,15 +140,16 @@ const resolveTarget = (now, sch, id, shift) => {
   return { date: t, shifts: shiftsOf(sch, t, id) };
 };
 
-let pendingWrites = 0, writeSeq = 0, syncing = false;
+let pendingWrites = 0, writeSeq = 0, syncing = false, lastWriteVer = null;   // lastWriteVer: เวอร์ชันข้อมูลหลังบันทึกครั้งล่าสุด (ใช้เลือกโหลดแบบเบา)
+const READ_ACTIONS = ['getInitialData', 'getRecent', 'getMonth', 'getVersion'];
 // สถานะ "กำลังประมวลผล" ให้หน้าจัดการแสดงวงกลมหมุน
 let uiBusy = 0;
 const busySubs = new Set();
 const busyAdd = n => { uiBusy = Math.max(0, uiBusy + n); busySubs.forEach(f => f(uiBusy)); };
 const sendToGoogleSheet = async (action, payload = {}, retries = 3) => {
-  const write = action !== 'getInitialData';
+  const write = !READ_ACTIONS.includes(action);
   if (write) { pendingWrites++; writeSeq++; busyAdd(1); }
-  try { return await postToSheet_(action, payload, retries); }
+  try { const r = await postToSheet_(action, payload, retries); if (write && r?._ver) lastWriteVer = r._ver; return r; }
   finally { if (write) { pendingWrites--; writeSeq++; busyAdd(-1); } }
 };
 // วงกลมหมุนกลางจอ ขึ้นเมื่อรอเกิน 0.3 วินาที และกันการกดซ้ำระหว่างรอ
@@ -1216,7 +1217,9 @@ function App() {
   const [records, setRecords] = useState([]), [employees, setEmployees] = useState({}), [schedules, setSchedules] = useState({}), [swaps, setSwaps] = useState([]);
   const [settings, setSettings] = useState({ standardWorkDays: {} });
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
-  const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings), [schedules, employees, settings]);   // ตารางที่พนักงานเห็น (ไม่รวมฉบับร่าง)
+  const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings), [schedules, employees, settings]);
+  // หัวหน้า / แอดมิน: เดือนที่ปิดรอบจ่าย OT ไว้ (ใช้เทียบส่วนต่าง) ต้องมีข้อมูลครบ
+  useEffect(() => { if (user && (user.level === 'หัวหน้า' || user.dept === 'ADMIN')) Object.keys(settings.payroll || {}).forEach(ym => ensureRange(`${ym}-01`, `${ym}-28`)); }, [settings.payroll, user]);   // ตารางที่พนักงานเห็น (ไม่รวมฉบับร่าง)
 
   // อัปเดตเฉพาะตอนนาทีเปลี่ยน (ค่าเดิม = ไม่ render ซ้ำ)
   useEffect(() => {
@@ -1224,14 +1227,43 @@ function App() {
     return () => clearInterval(t);
   }, []);
 
-  const verRef = useRef(null);
+  const verRef = useRef(null), recVerRef = useRef(null), allVerRef = useRef(null), fromRef = useRef(''), fetchedRef = useRef(new Set());
+  // ชุดเต็ม: ลงเวลา + ตารางเวร ตั้งแต่ d.from (วันที่ 1 ของเดือนก่อน) · เดือนเก่ากว่าที่ดึงมาเพิ่มไว้แล้วเก็บไว้ต่อ
   const applyData = d => {
-    setEmployees(d.employees || {}); setRecords(d.records || []); setSchedules(d.schedules || {}); setSwaps(d.swaps || []);
+    const from = d.from || '';
+    setEmployees(d.employees || {}); setSwaps(d.swaps || []);
+    setRecords(prev => from ? [...prev.filter(r => r.date < from), ...(d.records || [])] : (d.records || []));
+    setSchedules(prev => { if (!from) return d.schedules || {}; const o = {}; Object.keys(prev).forEach(k => { if (k < from) o[k] = prev[k]; }); return { ...o, ...(d.schedules || {}) }; });
     if (d.settings) setSettings(d.settings);
-    verRef.current = d.version;
+    verRef.current = d.version; fromRef.current = from;
+    if (d.ver) { recVerRef.current = d.ver.rec; allVerRef.current = d.ver.all; }
     setSyncedAt(new Date());
   };
-  const reload = async () => { const r = await sendToGoogleSheet('getInitialData'); if (r?.status === 'success') applyData(r.data); };
+  // แบบเบา: มีแค่การลงเวลาเข้า/ออกเปลี่ยน -> แทนที่เฉพาะ 3 วันล่าสุด
+  const applyRecent = r => {
+    setRecords(prev => [...prev.filter(x => x.date < r.from), ...(r.records || [])]);
+    if (r.ver) { verRef.current = r.ver.version; recVerRef.current = r.ver.rec; }
+    setSyncedAt(new Date());
+  };
+  const onlyRecChanged = v => !!(v && allVerRef.current && v.all === allVerRef.current);
+  const reload = async () => {
+    if (onlyRecChanged(lastWriteVer)) { const r = await sendToGoogleSheet('getRecent'); if (r?.status === 'success') return applyRecent(r); }
+    const r = await sendToGoogleSheet('getInitialData'); if (r?.status === 'success') applyData(r.data);
+  };
+  // ดูเดือนที่เก่ากว่าที่โหลดไว้ (ประวัติ / รายงาน / สรุป OT ย้อนหลัง) -> ดึงเฉพาะเดือนนั้นเพิ่ม
+  const ensureRange = async (a, b) => {
+    const lf = (fromRef.current || '').slice(0, 7); if (!lf || !a) return;
+    let ym = a.slice(0, 7); const end = (b || a).slice(0, 7), need = [];
+    while (ym <= end && ym < lf) { if (!fetchedRef.current.has(ym)) need.push(ym); const [y, m] = ym.split('-').map(Number); ym = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; }
+    for (const mo of need) {
+      fetchedRef.current.add(mo); busyAdd(1);
+      try {
+        const r = await postToSheet_('getMonth', { month: mo });
+        if (r?.status === 'success') { setRecords(prev => [...prev.filter(x => !x.date.startsWith(mo)), ...(r.records || [])]); setSchedules(prev => ({ ...prev, ...(r.schedules || {}) })); }
+        else fetchedRef.current.delete(mo);
+      } finally { busyAdd(-1); }
+    }
+  };
   const quiet = async action => { // เรียกแบบเงียบ ไม่เด้งแจ้งเตือนเมื่อเน็ตสะดุด
     try {
       const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, payload: {} }) });
@@ -1245,9 +1277,10 @@ function App() {
     try {
       const v = await quiet('getVersion');
       if (v?.status === 'success' && v.version !== verRef.current) {
-        const r = await quiet('getInitialData');
+        const light = onlyRecChanged(v);   // มีแค่คนลงเวลาเข้า/ออก -> ดึงแค่ 3 วันล่าสุด
+        const r = await quiet(light ? 'getRecent' : 'getInitialData');
         // ถ้ามีการบันทึกเกิดขึ้นระหว่างดึง ให้ทิ้งผลนี้ (รอบถัดไปจะดึงใหม่)
-        if (r?.status === 'success' && pendingWrites === 0 && seq === writeSeq) applyData(r.data);
+        if (r?.status === 'success' && pendingWrites === 0 && seq === writeSeq) light ? applyRecent(r) : applyData(r.data);
       } else if (v?.status === 'success') setSyncedAt(new Date());   // ข้อมูลเป็นปัจจุบันแล้ว
     } finally { syncing = false; }
   };
@@ -1317,11 +1350,11 @@ function App() {
           {tab === 'home' && <ActionPanelView user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} />}
           {tab === 'calendar' && <MyCalendarView user={user} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} />}
           {tab === 'swap' && <MySwapView user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
-          {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} />}
+          {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
           {tab === 'manager' && isManager && (<div className="space-y-3">
             <PageTitle sub={role === 'admin' ? 'แอดมิน · ทุกแผนก' : `หัวหน้า · แผนก ${user.dept}`} title="จัดการ" />
             <Sheet wide>{typeof ReportView !== 'undefined'
-            ? <ReportView key={mgrStart?.k || 0} start={mgrStart} role={role} user={user} records={records} setRecords={setRecords} employees={employees} schedules={schedules} setSchedules={setSchedules} sendToGoogleSheet={sendToGoogleSheet} settings={settings} setSettings={setSettings} swaps={swaps} reload={reload} />
+            ? <ReportView key={mgrStart?.k || 0} start={mgrStart} ensureRange={ensureRange} role={role} user={user} records={records} setRecords={setRecords} employees={employees} schedules={schedules} setSchedules={setSchedules} sendToGoogleSheet={sendToGoogleSheet} settings={settings} setSettings={setSettings} swaps={swaps} reload={reload} />
             : <div className={`${CARD} p-8 text-center text-slate-500`}>ยังไม่ได้ติดตั้งโมดูลจัดการ (ReportView)</div>}</Sheet>
           </div>)}
         </main>
@@ -1730,8 +1763,9 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
   );
 }
 
-function MyHistoryView({ user, records, schedules, settings, now }) {
+function MyHistoryView({ user, records, schedules, settings, now, ensureRange }) {
   const [month, setMonth] = useState(`${now.getFullYear()}-${pad(now.getMonth() + 1)}`);
+  useEffect(() => { ensureRange && ensureRange(`${month}-01`, `${month}-28`); }, [month]);   // เดือนเก่า: ดึงเพิ่ม
   const mine = records.filter(r => r.empId === user.id && r.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date) || b.timeIn.localeCompare(a.timeIn));
   const late = mine.filter(r => r.isLate).length, lateMin = mine.reduce((a, r) => a + (r.isLate ? Number(r.lateMinutes) || 0 : 0), 0);
 
@@ -2203,7 +2237,7 @@ const TempWorkSheet = ({ items, employees, dept, from, to }) => {
   );
 };
 // หน้าต่างเลือกแผนก + ช่วงวัน แล้วพิมพ์ / บันทึก PDF
-const OtReportModal = ({ kind = 'ot', schedules = {}, role, user, employees, swaps, records, defMonth, defDept, onClose }) => {
+const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = {}, role, user, employees, swaps, records, defMonth, defDept, onClose }) => {
   const tmp = kind === 'temp';
   const depts = [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))].sort();
   const [dept, setDept] = useState(role === 'supervisor' ? user.dept : (defDept || depts[0] || ''));
@@ -2211,6 +2245,7 @@ const OtReportModal = ({ kind = 'ot', schedules = {}, role, user, employees, swa
   const [month, setMonth] = useState(defMonth);
   const [my, mm] = month.split('-').map(Number), monthEnd = ym => `${ym}-${String(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()).padStart(2, '0')}`;
   const [from, setFrom] = useState(`${defMonth}-01`), [to, setTo] = useState(monthEnd(defMonth));
+  useEffect(() => { if (from && to && from <= to) ensureRange(from, to); }, [from, to]);
   const pickMonth = ym => { if (!ym) return; setMonth(ym); setFrom(`${ym}-01`); setTo(monthEnd(ym)); };
   const [printing, setPrinting] = useState(false);
   const cycle = () => { const c = Math.min(Math.max(+cut || 26, 1), 28); try { localStorage.setItem('rt_cutday', c); } catch (e) {} setFrom(fmtInput(new Date(my, mm - 2, c + 1))); setTo(fmtInput(new Date(my, mm - 1, c))); };
@@ -2539,7 +2574,7 @@ const toCatFrame = (f, deptShifts) => {
 const fmtN = n => `${+(+n).toFixed(3)}`;
 const comboText = list => { const c = {}; list.forEach(s => { c[s] = (c[s] || 0) + 1; }); return Object.entries(c).map(([s, n]) => n > 1 ? `${s}×${n}` : s).join(' · '); };
 
-function ReportView({ role, user, records, setRecords, employees, schedules: schedulesRaw, setSchedules, sendToGoogleSheet, settings, setSettings, swaps = [], reload: reload0 = async () => {}, start = null }) {
+function ReportView({ ensureRange = async () => {}, role, user, records, setRecords, employees, schedules: schedulesRaw, setSchedules, sendToGoogleSheet, settings, setSettings, swaps = [], reload: reload0 = async () => {}, start = null }) {
   const reload = async () => { busyAdd(1); try { return await reload0(); } finally { busyAdd(-1); } };   // โหลดข้อมูลใหม่หลังบันทึก ก็ขึ้นวงกลมหมุนด้วย
   const now = new Date(), todayStr = fmtInput(now), defMonth = todayStr.slice(0, 7);
   // ---------- แก้ตารางเวรหลายช่อง แล้วกด "บันทึกฉบับร่าง" ทีเดียว (ยังไม่ส่งขึ้นชีตทีละช่อง) ----------
@@ -2567,6 +2602,8 @@ function ReportView({ role, user, records, setRecords, employees, schedules: sch
   const [adminTab, setAdminTab] = useState(start?.tab || (role === 'supervisor' ? 'summary' : 'logs'));
   const [startDate, setStartDate] = useState(''), [endDate, setEndDate] = useState(''), [matrixMonth, setMatrixMonth] = useState(start?.month || defMonth);
   const [filterDept, setFilterDept] = useState(role === 'supervisor' ? user.dept : (start?.dept || '')), [filterEmp, setFilterEmp] = useState('');
+  useEffect(() => { ensureRange(`${matrixMonth}-01`, `${matrixMonth}-28`); }, [matrixMonth]);   // เดือนเก่ากว่าที่โหลดไว้: ดึงเพิ่ม
+  useEffect(() => { if (startDate) ensureRange(startDate, endDate || startDate); }, [startDate, endDate]);
   const [adjCell, setAdjCell] = useState(null);   // ช่องในตารางที่ส่งแล้ว -> เปิดหน้าต่างเพิ่ม / แก้เวร
   const [otOpen, setOtOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);   // เมนูสามจุด: ส่งออก / พิมพ์ / PDF / รายงาน
@@ -2948,7 +2985,7 @@ function ReportView({ role, user, records, setRecords, employees, schedules: sch
       </div></div></Modal>}
 
       {diffOpen && settings?.payroll?.[matrixMonth] && <PayDiffModal ym={matrixMonth} snap={settings.payroll[matrixMonth]} role={role} user={user} employees={employees} records={records} schedules={schedules} defDept={filterDept} onClose={() => setDiffOpen(false)} />}
-      {otOpen && <OtReportModal kind={otOpen} schedules={schedules} role={role} user={user} employees={employees} swaps={swaps} records={records} defMonth={matrixMonth} defDept={filterDept} onClose={() => setOtOpen(false)} />}
+      {otOpen && <OtReportModal ensureRange={ensureRange} kind={otOpen} schedules={schedules} role={role} user={user} employees={employees} swaps={swaps} records={records} defMonth={matrixMonth} defDept={filterDept} onClose={() => setOtOpen(false)} />}
       {adjCell && <AdjustModal user={user} employees={employees} schedules={schedules} records={records} settings={settings} targetId={adjCell.empId} fixedDate={adjCell.ds} onClose={() => setAdjCell(null)} onSent={async () => { setAdjCell(null); await reload(); }} />}
       {cellData && <Modal><div className="p-6">
         <h3 className="font-bold text-slate-800 mb-1">จัดการเวร <span className="text-slate-500 font-semibold text-sm ml-2">{formatDisplayDate(cellData.dateStr)}</span></h3>
