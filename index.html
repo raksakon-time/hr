@@ -92,7 +92,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '1/12/69-ซ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '2/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -639,7 +639,7 @@ const swMovePlan = (schedules, a, dA, dB) => {
   return re ? { err: re, changes } : { changes, sa, sb };
 };
 // ยกเวรให้เพื่อน: ทั้งกะ หรือแยกจากกะควบ (ชบ -> ยก บ เหลือ ช) — กติกาเดียวกับ Code.gs
-const SHIFT_SPLIT = { 'ชบ': ['ช', 'บ'], 'ชบ7': ['ช7', 'บ15'] };
+const SHIFT_SPLIT = { 'ชบ': ['ช', 'บ'], 'ชบ7': ['ช7', 'บ15'], 'ช9': ['ช917', 'บ4'] };   // กะยาวที่แยกยกบางช่วงได้ (ต้องตรงกับ Code.gs)
 const SWAP_MIN_HOURS = 8;   // สลับเวร / ย้ายวันหยุด: ขอก่อนเวลาเริ่มกะอย่างน้อยกี่ชั่วโมง (ต้องตรงกับ Code.gs)
 const GIVE_MIN_HOURS = 2;   // ยกเวรให้เพื่อน (ต้องตรงกับ Code.gs)
 // เวลาที่เหลือก่อนเริ่มกะแรกของวันนั้น · ไม่มีกะทำงาน = นับจาก 08:00
@@ -858,6 +858,67 @@ const AdjustForm = ({ user, employees, schedules, records, settings, mode, targe
     <div className="sticky bottom-0 z-10 -mx-5 -mb-5 px-5 pt-3 bg-white border-t border-slate-100 shadow-[0_-6px_12px_-8px_rgba(15,23,42,0.18)]" style={{ paddingBottom: 'calc(14px + env(safe-area-inset-bottom))' }}><button onClick={send} disabled={!chk || chk.blocked || sending} className="w-full h-12 rounded-xl bg-primary hover:bg-pink-700 text-white font-bold disabled:opacity-40 transition-colors">{sending ? 'กำลังส่ง...' : onBehalf ? 'บันทึกการเปลี่ยนเวร' : 'ส่งคำขอถึงหัวหน้า'}</button></div>
   </>);
 };
+// หัวหน้ายกเวรแทนพนักงาน (ทั้งกะ หรือบางช่วงของกะยาว เช่น ช9 -> ยก บ4 เหลือ ช917): มีผลทันที ไม่จำกัดเวลา
+const GiveForm = ({ user, employees, schedules, records, settings, targetId, targets, fixedDate, onSent }) => {
+  const [target, setTarget] = useState(targetId || ''), [date, setDate] = useState(fixedDate || ''), [part, setPart] = useState(''), [friend, setFriend] = useState(''), [reason, setReason] = useState(''), [sending, setSending] = useState(false);
+  const e = targetId || target, onBehalf = !!e && e !== user.id, dept = employees[e]?.dept;
+  const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
+  const dates = Array.from({ length: 46 }, (_, i) => swAddDays(fmtInput(new Date()), i)).filter(d => schedVisible(settings, dept, d.slice(0, 7)) && pubInfo(settings, dept, d.slice(0, 7)).st !== 'reopened' && swWork(shiftsOf(schedules, d, e)).length);
+  const parts = e && date ? swGiveParts(shiftsOf(schedules, date, e)) : [];
+  const friends = Object.entries(employees).filter(([id, x]) => id !== e && x.dept === dept).sort((x, y) => (x[1].fname || '').localeCompare(y[1].fname || ''));
+  const fmtPart = o => { const t = SHIFT_TYPES[o.part]; return `${o.part === o.w ? 'ทั้งกะ' : 'เฉพาะ'} ${o.part} (${t.start.replace(':', '.')}-${t.end.replace(':', '.')})${o.rest.length ? ` · เหลือ ${o.rest.join(',')}` : ''}`; };
+  const chk = e && date && part && friend ? swChecks(schedules, records, e, friend, date, date, false, 'give', part, onBehalf) : null;
+  const send = async () => {
+    if (!reason.trim()) return Swal.fire({ title: 'กรุณาระบุเหตุผล', icon: 'info', confirmButtonColor: themeHex('p') });
+    setSending(true);
+    const r = await sendToGoogleSheet('requestSwap', { type: 'give', empId: e, friendId: friend, requesterId: user.id, dateA: date, dateB: date, part, reason: reason.trim() });
+    setSending(false);
+    if (r?.status === 'success') { await Swal.fire({ title: onBehalf ? 'บันทึกแล้ว' : 'ส่งคำขอแล้ว', text: onBehalf ? 'เวรเปลี่ยนในตารางทันที และเก็บประวัติไว้' : 'รอหัวหน้าพิจารณา', icon: 'success', confirmButtonColor: themeHex('p') }); onSent(); }
+  };
+  return (<>
+    {targets && <div>
+      <label className={LABEL}>พนักงานที่ยกเวร</label>
+      <select value={target} onChange={ev => { setTarget(ev.target.value); setDate(fixedDate || ''); setPart(''); setFriend(''); }} className={`${FIELD} focus:border-primary`}>
+        <option value="">เลือกพนักงาน</option>
+        {targets.map(id => <option key={id} value={id}>{nameOf(id)}{id === user.id ? ' (ตัวเอง)' : ''}</option>)}
+      </select>
+    </div>}
+    {e && (fixedDate
+      ? <p className="text-sm font-semibold text-slate-700 bg-slate-50 rounded-xl p-3">{nameOf(e)} · {swLabel(fixedDate)} · เวรตอนนี้ {swShow(shiftsOf(schedules, fixedDate, e))}</p>
+      : <div>
+        <label className={LABEL}>วันที่</label>
+        <select value={date} onChange={ev => { setDate(ev.target.value); setPart(''); }} className={`${FIELD} focus:border-primary`}>
+          <option value="">{dates.length ? 'เลือกวัน' : 'ไม่มีเวรทำงานที่ยกได้'}</option>
+          {dates.map(d => <option key={d} value={d}>{swLabel(d)}{d === fmtInput(new Date()) ? ' (วันนี้)' : ''} · {swShow(shiftsOf(schedules, d, e))}</option>)}
+        </select>
+      </div>)}
+    {e && date && <div>
+      <label className={LABEL}>ช่วงที่จะยก</label>
+      <select value={part} onChange={ev => setPart(ev.target.value)} className={`${FIELD} focus:border-primary`}>
+        <option value="">{parts.length ? 'เลือกกะ / ช่วงเวลา' : 'วันนี้ไม่มีเวรทำงาน'}</option>
+        {parts.map(o => <option key={o.part} value={o.part}>{fmtPart(o)}</option>)}
+      </select>
+    </div>}
+    {e && date && <div>
+      <label className={LABEL}>ยกให้</label>
+      <select value={friend} onChange={ev => setFriend(ev.target.value)} className={`${FIELD} focus:border-primary`}>
+        <option value="">เลือกเพื่อนร่วมงาน</option>
+        {friends.map(([id]) => <option key={id} value={id}>{nameOf(id)} · {swShow(shiftsOf(schedules, date, id))}</option>)}
+      </select>
+    </div>}
+    {chk && <>
+      {chk.plan.changes?.length > 0 && !chk.plan.err && <SwChanges changes={chk.plan.changes} nameOf={nameOf} />}
+      {chk.plan.changes?.length > 0 && !chk.plan.err && <SwCoverage lines={swCoverage(schedules, employees, dept, settings?.frames, chk.plan.changes)} />}
+      <SwChecks items={chk.items} />
+    </>}
+    <div>
+      <label className={LABEL}>เหตุผล</label>
+      <textarea value={reason} onChange={ev => setReason(ev.target.value)} rows={2} maxLength={200} placeholder="เช่น เหตุฉุกเฉินทางบ้าน ขอกลับ 17.00" className={`${FIELD} focus:border-primary resize-none`}></textarea>
+    </div>
+    {onBehalf && <p className="text-xs font-semibold text-slate-500">หัวหน้ายื่นแทนพนักงาน: ไม่จำกัดเวลา มีผลทันที และเก็บเป็นประวัติในคำขอเปลี่ยนเวร</p>}
+    <div className="sticky bottom-0 z-10 -mx-5 -mb-5 px-5 pt-3 bg-white border-t border-slate-100 shadow-[0_-6px_12px_-8px_rgba(15,23,42,0.18)]" style={{ paddingBottom: 'calc(14px + env(safe-area-inset-bottom))' }}><button onClick={send} disabled={!chk || chk.blocked || sending} className="w-full h-12 rounded-xl bg-primary hover:bg-pink-700 text-white font-bold disabled:opacity-40 transition-colors">{sending ? 'กำลังส่ง...' : onBehalf ? 'บันทึกการยกเวร' : 'ส่งคำขอถึงหัวหน้า'}</button></div>
+  </>);
+};
 const AdjustModal = ({ user, employees, schedules, records, settings, targetId, targets, fixedDate, onClose, onSent }) => {
   const [mode, setMode] = useState('add');
   return (
@@ -865,21 +926,22 @@ const AdjustModal = ({ user, employees, schedules, records, settings, targetId, 
       <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 space-y-3" style={{ maxHeight: '92dvh' }} onClick={ev => ev.stopPropagation()}>
         <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-slate-800">เพิ่ม / แก้ไขเวร</h3><button onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark"></i></button></div>
         {fixedDate && <p className="text-xs font-semibold text-emerald-800 bg-emerald-50 rounded-xl p-2.5"><i className="fa-solid fa-lock mr-1.5"></i>ตารางเวรเดือนนี้ส่งแล้ว แก้ได้ผ่านการเพิ่ม / แก้ไขเวรที่บันทึกประวัติไว้</p>}
-        <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
-          {[['add', 'เพิ่มเวร (OT)'], ['edit', 'แก้ / ลบเวร']].map(([k, label]) => <button key={k} onClick={() => setMode(k)} className={`font-head h-11 rounded-lg text-sm font-bold transition-all ${mode === k ? 'bg-white text-primary shadow-sm' : 'text-slate-600'}`}>{label}</button>)}
+        <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+          {[['add', 'เพิ่มเวร (OT)'], ['edit', 'แก้ / ลบเวร'], ['give', 'ยกเวรให้']].map(([k, label]) => <button key={k} onClick={() => setMode(k)} className={`font-head h-11 rounded-lg text-sm font-bold transition-all ${mode === k ? 'bg-white text-primary shadow-sm' : 'text-slate-600'}`}>{label}</button>)}
         </div>
-        <AdjustForm key={mode} user={user} employees={employees} schedules={schedules} records={records} settings={settings} mode={mode} targetId={targetId} targets={targets} fixedDate={fixedDate} onSent={onSent} />
+        {mode === 'give' ? <GiveForm key="give" user={user} employees={employees} schedules={schedules} records={records} settings={settings} targetId={targetId} targets={targets} fixedDate={fixedDate} onSent={onSent} /> : <AdjustForm key={mode} user={user} employees={employees} schedules={schedules} records={records} settings={settings} mode={mode} targetId={targetId} targets={targets} fixedDate={fixedDate} onSent={onSent} />}
       </div>
     </div></ToBody>
   );
 };
 
 // ผลตรวจกติกา (ฝั่งหน้าจอ ใช้แนะนำก่อนส่ง/ก่อนอนุมัติ — เซิร์ฟเวอร์ตรวจซ้ำอีกครั้งเสมอ)
-const swChecks = (schedules, records, a, b, dA, dB, forApproval, type, part) => {
+const swChecks = (schedules, records, a, b, dA, dB, forApproval, type, part, onBehalf = false) => {
   if (type === 'add' || type === 'edit') return swAdjChecks(schedules, records, a, dA, type, part, forApproval, false);
   if (type === 'give') {
     const plan = swGivePlan(schedules, a, b, dA, part), items = [], left = SHIFT_TYPES[part] ? swStartTs(dA, part) - Date.now() : -1;
     if (forApproval) items.push(left > 0 ? { ok: true, t: 'ยังไม่ถึงเวลาเริ่มกะ' } : { ok: false, t: 'เลยเวลาเริ่มกะแล้ว' });
+    else if (onBehalf) items.push({ ok: true, t: 'หัวหน้ายื่นแทน ไม่จำกัดเวลา' });
     else items.push(left >= GIVE_MIN_HOURS * 36e5 ? { ok: true, t: `ก่อนเริ่มกะเกิน ${GIVE_MIN_HOURS} ชม.` } : { ok: false, t: `เลยกำหนด (ต้องขอก่อนเริ่มกะ ${GIVE_MIN_HOURS} ชม.) · ติดต่อหัวหน้า` });
     const done = records.some(r => r.date === dA && (r.empId === a || r.empId === b) && r.shiftId === part);
     items.push(done ? { ok: false, t: `ลงเวลากะ ${part} ไปแล้ว` } : { ok: true, t: 'ยังไม่ได้ลงเวลากะนี้' });
