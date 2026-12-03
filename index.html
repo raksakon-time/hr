@@ -92,7 +92,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '3/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '3/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -610,9 +610,8 @@ const swPlan = (schedules, a, b, dA, dB) => {
     if (sa.join() === sb.join()) return { err: 'เวรของทั้งสองคนเหมือนกัน ไม่ต้องสลับ' };
     changes = [{ emp: a, date: dA, from: sa, to: sb }, { emp: b, date: dA, from: sb, to: sa }];
   }
-  const re = swRun(schedules, changes);
-  if (re) return { err: re, changes };
-  return { changes, sa, sb };
+  const re = swRun(schedules, changes);   // ทำงานติดกันเกินกำหนด = แจ้งเตือนเท่านั้น
+  return { changes, sa, sb, warn: re };
 };
 
 const swRun = (schedules, changes) => {
@@ -624,7 +623,7 @@ const swRun = (schedules, changes) => {
     let n = 1;
     for (let k = 1; k <= 8 && swWork(at(c.emp, swAddDays(c.date, -k))).length; k++) n++;
     for (let k = 1; k <= 8 && swWork(at(c.emp, swAddDays(c.date, k))).length; k++) n++;
-    if (n > 6) return `หลังเปลี่ยนจะทำงานติดกัน ${n} วัน (เกิน 6 วัน)`;
+    if (n > 6) return `${new Set(changes.map(x => x.emp)).size > 1 ? (c.emp === changes[0].emp ? 'ผู้ขอ' : 'เพื่อน') : ''}ทำงานติดกัน ${n} วัน (เกิน 6 วัน) · หัวหน้าพิจารณา`;
   }
   return '';
 };
@@ -637,7 +636,7 @@ const swMovePlan = (schedules, a, dA, dB) => {
   if (!sb.length || sb.some(s => s !== 'Off')) return { err: `วันที่ ${swDm(dB)} ไม่ใช่วันหยุดในตารางเวร` };
   const changes = [{ emp: a, date: dA, from: sa, to: ['Off'] }, { emp: a, date: dB, from: sb, to: sa }];
   const re = swRun(schedules, changes);
-  return re ? { err: re, changes } : { changes, sa, sb };
+  return { changes, sa, sb, warn: re };
 };
 // ยกเวรให้เพื่อน: ทั้งกะ หรือแยกจากกะควบ (ชบ -> ยก บ เหลือ ช) — กติกาเดียวกับ Code.gs
 const SHIFT_SPLIT = { 'ชบ': ['ช', 'บ'], 'ชบ7': ['ช7', 'บ15'], 'ช9': ['ช917', 'บ4'] };   // กะยาวที่แยกยกบางช่วงได้ (ต้องตรงกับ Code.gs)
@@ -668,7 +667,7 @@ const swGivePlan = (schedules, a, b, d, part, nameOf) => {
   const bTo = sb.filter(x => x !== 'Off').concat(part).sort((x, y) => (swSpan(x, 0) || [0])[0] - (swSpan(y, 0) || [0])[0]);
   const changes = [{ emp: a, date: d, from: sa, to: aTo }, { emp: b, date: d, from: sb, to: bTo }];
   const re = swRun(schedules, [changes[1]]);
-  return re ? { err: re, changes } : { changes, sa, sb, w: opt.w, rest: opt.rest };
+  return { changes, sa, sb, w: opt.w, rest: opt.rest, warn: re ? re.replace(/^ทำงาน/, 'ผู้รับทำงาน') : '' };
 };
 const swOffDates = (schedules, empId) => Array.from({ length: 46 }, (_, i) => swAddDays(fmtInput(new Date()), i)).filter(d => { const l = shiftsOf(schedules, d, empId); return l.length > 0 && l.every(s => s === 'Off'); });
 
@@ -948,6 +947,7 @@ const swChecks = (schedules, records, a, b, dA, dB, forApproval, type, part, onB
     items.push(done ? { ok: false, t: `ลงเวลากะ ${part} ไปแล้ว` } : { ok: true, t: 'ยังไม่ได้ลงเวลากะนี้' });
     if (plan.w && plan.w !== part && records.some(r => r.date === dA && r.empId === a && r.shiftId === plan.w)) items.push({ ok: null, t: `ลงเวลาเข้า ${plan.w} ไว้แล้ว อนุมัติแล้วระบบปรับเป็น ${plan.rest.join(',')}` });
     items.push(plan.err ? { ok: false, t: plan.err } : { ok: true, t: 'ไม่มีลา เวลาไม่ชนกัน' });
+    if (plan.warn) items.push({ ok: null, t: plan.warn });
     if (SHIFT_TYPES[part] && !plan.err) items.push({ ok: null, t: `เครดิตผู้ยก -${SHIFT_TYPES[part].credit} / ผู้รับ +${SHIFT_TYPES[part].credit} วัน` });
     return { plan, items, blocked: items.some(x => x.ok === false) };
   }
@@ -959,6 +959,7 @@ const swChecks = (schedules, records, a, b, dA, dB, forApproval, type, part, onB
   const hasRec = records.some(r => cells.some(([e, d]) => r.empId === e && r.date === d));
   items.push(hasRec ? { ok: false, t: 'มีบันทึกลงเวลาในวันนั้นแล้ว' } : { ok: true, t: 'ยังไม่มีบันทึกลงเวลา' });
   items.push(plan.err ? { ok: false, t: plan.err } : { ok: true, t: 'ไม่มีลา ไม่ผิดกติกาจัดเวร' });
+  if (plan.warn) items.push({ ok: null, t: plan.warn });
   if (mv) { if (plan.changes && dA.slice(0, 7) !== dB.slice(0, 7)) items.push({ ok: null, t: 'ข้ามเดือน เครดิตเดือนหนึ่งลด อีกเดือนเพิ่ม' }); }
   else if (plan.sa && plan.sb) { const diff = Math.abs(swCredit(plan.sa) - swCredit(plan.sb)); items.push(diff > 0.001 ? { ok: null, t: `เครดิตต่างกัน ${+diff.toFixed(2)} วัน` } : { ok: true, t: 'เครดิตเท่ากัน' }); }
   return { plan, items, blocked: items.some(x => x.ok === false) };
