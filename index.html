@@ -48,6 +48,7 @@ html[data-theme="navy"]{--primary:42 60 118;--secondary:214 57 63;--hex-p:#2A3C7
 :is(h1,h2,h3,h4,.font-head).font-semibold { font-weight: 500; }
 html body .font-extrabold { font-weight: 700; } html body .font-bold { font-weight: 600; } html body .font-semibold { font-weight: 500; }
 .swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea { font-family: 'Prompt', 'Sarabun', sans-serif !important; }
+body.rt-pend .rt-leave-fab { display: none !important; }
 body { font-family: 'Prompt', 'Sarabun', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
 input[type=date], input[type=month], input[type=time] { min-width: 0; max-width: 100%; box-sizing: border-box; }
@@ -92,7 +93,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '3/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '4/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -141,7 +142,7 @@ const resolveTarget = (now, sch, id, shift) => {
 };
 
 let pendingWrites = 0, writeSeq = 0, syncing = false, lastWriteVer = null;   // lastWriteVer: เวอร์ชันข้อมูลหลังบันทึกครั้งล่าสุด (ใช้เลือกโหลดแบบเบา)
-const READ_ACTIONS = ['getInitialData', 'getRecent', 'getMonth', 'getVersion'];
+const READ_ACTIONS = ['getInitialData', 'getRecent', 'getSchedData', 'getMonth', 'getVersion'];
 // สถานะ "กำลังประมวลผล" ให้หน้าจัดการแสดงวงกลมหมุน
 let uiBusy = 0;
 const busySubs = new Set();
@@ -1228,7 +1229,7 @@ function App() {
     return () => clearInterval(t);
   }, []);
 
-  const verRef = useRef(null), recVerRef = useRef(null), allVerRef = useRef(null), fromRef = useRef(''), fetchedRef = useRef(new Set());
+  const verRef = useRef(null), recVerRef = useRef(null), allVerRef = useRef(null), coreVerRef = useRef(null), fromRef = useRef(''), fetchedRef = useRef(new Set());
   // ชุดเต็ม: ลงเวลา + ตารางเวร ตั้งแต่ d.from (วันที่ 1 ของเดือนก่อน) · เดือนเก่ากว่าที่ดึงมาเพิ่มไว้แล้วเก็บไว้ต่อ
   const applyData = d => {
     const from = d.from || '';
@@ -1237,19 +1238,40 @@ function App() {
     setSchedules(prev => { if (!from) return d.schedules || {}; const o = {}; Object.keys(prev).forEach(k => { if (k < from) o[k] = prev[k]; }); return { ...o, ...(d.schedules || {}) }; });
     if (d.settings) setSettings(d.settings);
     verRef.current = d.version; fromRef.current = from;
-    if (d.ver) { recVerRef.current = d.ver.rec; allVerRef.current = d.ver.all; }
+    if (d.ver) { recVerRef.current = d.ver.rec; allVerRef.current = d.ver.all; coreVerRef.current = d.ver.core; }
+    setSyncedAt(new Date());
+  };
+  // แบบกลาง: มีแค่ตารางเวร / คำขอเปลี่ยนเวรเปลี่ยน -> แทนที่ตารางเวร + คำขอ + สถานะส่งตาราง + ลงเวลา 3 วันล่าสุด
+  const applySched = r => {
+    const from = r.from || '';
+    setSwaps(r.swaps || []);
+    setSchedules(prev => { const o = {}; Object.keys(prev).forEach(k => { if (k < from) o[k] = prev[k]; }); return { ...o, ...(r.schedules || {}) }; });
+    setRecords(prev => [...prev.filter(x => x.date < r.rFrom), ...(r.records || [])]);
+    if (r.publish) setSettings(s => ({ ...s, publish: r.publish }));
+    // มีงานอื่น (core) เปลี่ยนระหว่างดึง -> ไม่ขยับเลขเวอร์ชัน รอบถัดไปจะดึงชุดเต็มเอง
+    if (r.ver && r.ver.core === coreVerRef.current) { verRef.current = r.ver.version; recVerRef.current = r.ver.rec; allVerRef.current = r.ver.all; }
     setSyncedAt(new Date());
   };
   // แบบเบา: มีแค่การลงเวลาเข้า/ออกเปลี่ยน -> แทนที่เฉพาะ 3 วันล่าสุด
   const applyRecent = r => {
     setRecords(prev => [...prev.filter(x => x.date < r.from), ...(r.records || [])]);
-    if (r.ver) { verRef.current = r.ver.version; recVerRef.current = r.ver.rec; }
+    if (r.ver && r.ver.all === allVerRef.current) { verRef.current = r.ver.version; recVerRef.current = r.ver.rec; }
     setSyncedAt(new Date());
   };
-  const onlyRecChanged = v => !!(v && allVerRef.current && v.all === allVerRef.current);
+  // ต้องดึงแค่ไหน: rec = 3 วันล่าสุด · sch = ตารางเวร + คำขอ · all = ชุดเต็ม
+  const needOf = v => {
+    if (!v || !allVerRef.current) return 'all';
+    if (v.all === allVerRef.current) return 'rec';
+    return v.core !== undefined && coreVerRef.current != null && v.core === coreVerRef.current ? 'sch' : 'all';
+  };
+  const fetchNeed = async (need, send) => {
+    const r = await send(need === 'rec' ? 'getRecent' : need === 'sch' ? 'getSchedData' : 'getInitialData');
+    return r?.status === 'success' ? r : null;
+  };
+  const applyNeed = (need, r) => need === 'rec' ? applyRecent(r) : need === 'sch' ? applySched(r) : applyData(r.data);
   const reload = async () => {
-    if (onlyRecChanged(lastWriteVer)) { const r = await sendToGoogleSheet('getRecent'); if (r?.status === 'success') return applyRecent(r); }
-    const r = await sendToGoogleSheet('getInitialData'); if (r?.status === 'success') applyData(r.data);
+    const need = needOf(lastWriteVer), r = await fetchNeed(need, a => sendToGoogleSheet(a));
+    if (r) applyNeed(need, r);
   };
   // ดูเดือนที่เก่ากว่าที่โหลดไว้ (ประวัติ / รายงาน / สรุป OT ย้อนหลัง) -> ดึงเฉพาะเดือนนั้นเพิ่ม
   const ensureRange = async (a, b) => {
@@ -1278,10 +1300,10 @@ function App() {
     try {
       const v = await quiet('getVersion');
       if (v?.status === 'success' && v.version !== verRef.current) {
-        const light = onlyRecChanged(v);   // มีแค่คนลงเวลาเข้า/ออก -> ดึงแค่ 3 วันล่าสุด
-        const r = await quiet(light ? 'getRecent' : 'getInitialData');
+        const need = needOf(v);   // ลงเวลาเข้า/ออก -> 3 วันล่าสุด · ตารางเวร / คำขอ -> getSchedData · อื่น ๆ -> ชุดเต็ม
+        const r = await fetchNeed(need, quiet);
         // ถ้ามีการบันทึกเกิดขึ้นระหว่างดึง ให้ทิ้งผลนี้ (รอบถัดไปจะดึงใหม่)
-        if (r?.status === 'success' && pendingWrites === 0 && seq === writeSeq) light ? applyRecent(r) : applyData(r.data);
+        if (r && pendingWrites === 0 && seq === writeSeq) applyNeed(need, r);
       } else if (v?.status === 'success') setSyncedAt(new Date());   // ข้อมูลเป็นปัจจุบันแล้ว
     } finally { syncing = false; }
   };
@@ -1361,7 +1383,7 @@ function App() {
         </main>
       </div>
 
-      {!compact && <a href={LEAVE_SYSTEM_URL} target="_blank" className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 bg-white text-primary border border-primary/20 px-4 py-3 rounded-full shadow-soft hover:shadow-md transition-all z-[100] flex items-center gap-2 print-hide" style={{ textDecoration: 'none' }}>
+      {!compact && <a href={LEAVE_SYSTEM_URL} target="_blank" className="rt-leave-fab fixed bottom-20 right-4 sm:bottom-6 sm:right-6 bg-white text-primary border border-primary/20 px-4 py-3 rounded-full shadow-soft hover:shadow-md transition-all z-[100] flex items-center gap-2 print-hide" style={{ textDecoration: 'none' }}>
         <i className="fa-solid fa-notes-medical"></i><span className="font-head text-sm font-medium">ลางาน</span>
       </a>}
 
@@ -2582,6 +2604,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const PKEY = `rt_pend_${user.id}`;
   const [pending, setPending] = useState(() => { try { return JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e) { return {}; } });   // `${date}|${empId}` -> { date, empId, shifts, expect }
   const pendN = Object.keys(pending).length;
+  useEffect(() => { document.body.classList.toggle('rt-pend', pendN > 0); return () => document.body.classList.remove('rt-pend'); }, [pendN]);   // ซ่อนปุ่มลางานไม่ให้ทับแถบบันทึกฉบับร่าง
   useEffect(() => { try { pendN ? localStorage.setItem(PKEY, JSON.stringify(pending)) : localStorage.removeItem(PKEY); } catch (e) {} }, [pending]);   // กันหายถ้าปิดหน้าโดยไม่ตั้งใจ
   useEffect(() => {   // ช่องที่ในชีตเป็นค่าเดียวกับที่แก้แล้ว (บันทึกจากเครื่องอื่น) ไม่ต้องค้าง
     if (!pendN) return;
