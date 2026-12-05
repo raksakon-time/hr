@@ -93,7 +93,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '5/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '5/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -648,6 +648,21 @@ const swLead = (d, lists) => { const st = lists.flat().filter(x => SHIFT_TYPES[x
 const swMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 const swSpan = (code, off) => { const t = SHIFT_TYPES[code]; if (!t) return null; const a = swMin(t.start); let b = swMin(t.end); if (b <= a) b += 1440; return [a + off * 1440, b + off * 1440]; };
 const swStartTs = (d, code) => new Date(d + 'T' + SHIFT_TYPES[code].start + ':00').getTime();
+// ช่วงเวลาจริงของกะ (กะข้ามเที่ยงคืน เลิกวันถัดไป) · ข้อความระยะเวลา · วันที่แบบเรียกง่าย
+const shWin = (d, code) => { const t = SHIFT_TYPES[code]; if (!t) return null; const s = new Date(`${d}T${t.start}:00`), e = new Date(`${d}T${t.end}:00`); if (e <= s) e.setDate(e.getDate() + 1); return { s, e }; };
+const durTxt = ms => { const m = Math.max(1, Math.round(Math.abs(ms) / 6e4)), h = Math.floor(m / 60); return h ? `${h} ชม.${m % 60 ? ` ${m % 60} นาที` : ''}` : `${m} นาที`; };
+const relDay = (d, today) => { const n = Math.round((new Date(d + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5); return n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : n === 2 ? 'มะรืนนี้' : `อีก ${n} วัน`; };
+const hm = t => t.replace(':', '.');
+// เวรที่ยังไม่ได้ลงเวลา ถัดจากเวลา after (ค้นล่วงหน้า 35 วัน)
+const nextShiftOf = (sch, id, after, recs) => {
+  for (let i = 0; i < 35; i++) {
+    const d = fmtInput(new Date(after.getFullYear(), after.getMonth(), after.getDate() + i));
+    const x = swWork(shiftsOf(sch, d, id)).map(c => ({ d, c, ...shWin(d, c) })).sort((a, b) => a.s - b.s)
+      .find(o => o.s > after && !recs.some(r => r.empId === id && r.date === d && r.shiftId === o.c));
+    if (x) return x;
+  }
+  return null;
+};
 const swGiveDates = (schedules, empId) => Array.from({ length: 46 }, (_, i) => swAddDays(fmtInput(new Date()), i)).filter(d => swWork(shiftsOf(schedules, d, empId)).length);
 // ตัวเลือกกะที่ยกได้ของวันนั้น: [{ part, w (กะเดิม), rest (ที่เหลือ) }]
 const swGiveParts = l => swWork(l).flatMap(w => [{ part: w, w, rest: [] }, ...(SHIFT_SPLIT[w] || []).map(x => ({ part: x, w, rest: SHIFT_SPLIT[w].filter(y => y !== x) }))]);
@@ -1002,8 +1017,8 @@ const SwCoverage = ({ lines }) => lines.length ? (
   </div>
 ) : null;
 
-const SwapRequestModal = ({ user, employees, schedules, records, settings, onClose, onSent }) => {
-  const [mode, setMode] = useState('swap'), [dateA, setDateA] = useState(''), [friend, setFriend] = useState(''), [dateB, setDateB] = useState(''), [reason, setReason] = useState(''), [sending, setSending] = useState(false), [part, setPart] = useState('');
+const SwapRequestModal = ({ user, employees, schedules, records, settings, onClose, onSent, initMode }) => {
+  const [mode, setMode] = useState(initMode || 'swap'), [dateA, setDateA] = useState(''), [friend, setFriend] = useState(''), [dateB, setDateB] = useState(''), [reason, setReason] = useState(''), [sending, setSending] = useState(false), [part, setPart] = useState('');
   const mv = mode === 'move', gv = mode === 'give', adj = mode === 'add' || mode === 'edit';
   const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
   const friends = Object.entries(employees).filter(([id, e]) => id !== user.id && e.dept === user.dept).sort((x, y) => (x[1].fname || '').localeCompare(y[1].fname || ''));
@@ -1074,7 +1089,60 @@ const SwapRequestModal = ({ user, employees, schedules, records, settings, onClo
 };
 
 // ส่วน "คำขอสลับเวร" ของพนักงาน (อยู่ใต้ปฏิทินในหน้าตารางเวร)
-const MySwaps = ({ user, employees, schedules, records, settings, swaps, reload, full = false }) => {
+// เส้นเวลาของคำขอ: ส่งคำขอ → หัวหน้าพิจารณา → ตารางเวรเปลี่ยน
+const swTs = t => t ? `${t.slice(8, 10)}/${t.slice(5, 7)} ${t.slice(11, 16)} น.` : '';
+const SwTimeline = ({ s, employees }) => {
+  const who = id => employees[id]?.fname || id;
+  const byHead = swByHead(s), st = s.status;
+  const steps = [
+    { t: byHead ? 'หัวหน้าบันทึก' : 'ส่งคำขอ', d: swTs(s.createdAt), k: 'ok' },
+    st === 'pending' ? { t: 'รอหัวหน้า', d: 'กำลังพิจารณา', k: 'now' }
+      : st === 'approved' ? { t: 'อนุมัติแล้ว', d: [s.decidedBy && !byHead ? who(s.decidedBy) : '', swTs(s.decidedAt)].filter(Boolean).join(' · '), k: 'ok' }
+      : st === 'cancelled' ? { t: 'ยกเลิกแล้ว', d: swTs(s.decidedAt), k: 'no' }
+      : st === 'invalid' ? { t: 'ใช้ไม่ได้', d: 'ขอใหม่ได้', k: 'no' }
+      : { t: 'ไม่อนุมัติ', d: [s.decidedBy ? who(s.decidedBy) : '', swTs(s.decidedAt)].filter(Boolean).join(' · '), k: 'no' },
+    st === 'approved' ? { t: 'ตารางเปลี่ยนแล้ว', d: '', k: 'ok' } : st === 'pending' ? { t: 'ตารางเปลี่ยน', d: 'หลังอนุมัติ', k: 'todo' } : { t: 'ตารางไม่เปลี่ยน', d: '', k: 'off' }
+  ];
+  const DOT = { ok: 'bg-emerald-500 text-white', now: 'bg-amber-400 text-white ring-4 ring-amber-100', no: 'bg-slate-400 text-white', todo: 'bg-white border-2 border-slate-300 text-slate-300', off: 'bg-slate-200 text-slate-400' };
+  const ICO = { ok: 'fa-check', now: 'fa-hourglass-half', no: 'fa-xmark', todo: '', off: 'fa-minus' };
+  const LINE = i => steps[i + 1].k === 'ok' || steps[i + 1].k === 'now' || steps[i + 1].k === 'no' ? (steps[i + 1].k === 'no' ? 'bg-slate-300' : 'bg-emerald-400') : 'bg-slate-200';
+  return (
+    <ol className="grid grid-cols-3 pt-1" aria-label="ขั้นตอนของคำขอ">
+      {steps.map((x, i) => (
+        <li key={i} className="relative flex flex-col items-center text-center px-1">
+          {i < 2 && <span className={`absolute top-[11px] left-1/2 w-full h-0.5 ${LINE(i)}`} aria-hidden="true"></span>}
+          <span className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center text-xs ${DOT[x.k]}`} aria-hidden="true">{ICO[x.k] && <i className={`fa-solid ${ICO[x.k]}`}></i>}</span>
+          <span className={`mt-1 text-xs font-bold leading-tight ${x.k === 'now' ? 'text-amber-800' : x.k === 'todo' || x.k === 'off' ? 'text-slate-400' : 'text-slate-700'}`}>{x.t}</span>
+          {x.d && <span className="text-xs text-slate-500 leading-tight">{x.d}</span>}
+        </li>))}
+    </ol>
+  );
+};
+
+// ปุ่มเริ่มคำขอ 5 แบบ (หน้าเปลี่ยนเวร)
+const SW_KINDS = [['swap', 'fa-right-left', 'สลับเวรกับเพื่อน', 'แลกวันทำงานกัน'], ['move', 'fa-calendar-day', 'ย้ายวันหยุด', 'หยุดวันทำงาน มาทำวันหยุด'], ['give', 'fa-hand-holding-heart', 'ยกเวรให้เพื่อน', 'ทั้งกะ หรือบางส่วน'], ['add', 'fa-circle-plus', 'เพิ่มเวร OT', 'ขอขึ้นเวรเพิ่ม'], ['edit', 'fa-pen-to-square', 'แก้ / ลบเวร', 'แก้กะที่ผิด หรือลบเวร']];
+// เวรของฉัน 7 วันข้างหน้า (จุดสีเหลือง = มีคำขอรออนุมัติในวันนั้น)
+const MyWeekStrip = ({ user, schedules, swaps }) => {
+  const t0 = new Date(), days = Array.from({ length: 7 }, (_, i) => fmtInput(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i)));
+  const pend = new Set((swaps || []).filter(s => s.status === 'pending' && (s.empId === user.id || s.friendId === user.id)).flatMap(s => [s.dateA, s.dateB]));
+  return (
+    <div className={`${CARD} p-3 shadow-soft`}>
+      <p className="text-[15px] font-bold text-slate-800 mb-2">เวรของฉัน 7 วันข้างหน้า</p>
+      <div className="grid grid-cols-7 gap-1">
+        {days.map((d, i) => { const l = shiftsOf(schedules, d, user.id), w = swWork(l), dt = new Date(d + 'T00:00:00');
+          return (
+            <div key={d} className={`relative rounded-xl py-2 px-0.5 text-center ${w.length ? 'bg-pink-50' : 'bg-slate-50'} ${i === 0 ? 'ring-2 ring-primary' : ''}`}>
+              {pend.has(d) && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400" aria-label="มีคำขอรออนุมัติ"></span>}
+              <p className="text-xs text-slate-500">{i === 0 ? 'วันนี้' : SW_WD[dt.getDay()]}</p>
+              <p className="text-sm font-bold text-slate-800">{dt.getDate()}</p>
+              <p className={`text-xs font-bold leading-tight break-all ${w.length ? 'text-primary' : 'text-slate-400'}`}>{w.length ? w.join(' ') : l.length && l[0] !== 'Off' ? l[0] : 'หยุด'}</p>
+            </div>); })}
+      </div>
+      {pend.size > 0 && <p className="text-xs text-slate-500 mt-2"><span className="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></span>มีคำขอรออนุมัติในวันนั้น</p>}
+    </div>
+  );
+};
+const MySwaps = ({ user, employees, schedules, records, settings, swaps, reload, full = false, noAdd = false }) => {
   const [open, setOpen] = useState(false), [flt, setFlt] = useState('all');
   if (user.dept === 'ADMIN') return null;
   const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
@@ -1090,8 +1158,8 @@ const MySwaps = ({ user, employees, schedules, records, settings, swaps, reload,
   return (
     <div className={`${CARD} p-3 space-y-2 shadow-soft`}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[15px] font-bold text-slate-800">คำขอเปลี่ยน / ยกเวร</h3>
-        <button onClick={() => setOpen(true)} className="h-11 px-4 rounded-full bg-primary hover:bg-pink-700 text-white text-sm font-bold transition-colors"><i className="fa-solid fa-plus mr-1.5"></i>ขอเปลี่ยนเวร</button>
+        <h3 className="text-[15px] font-bold text-slate-800">{noAdd ? 'คำขอของฉัน' : 'คำขอเปลี่ยน / ยกเวร'}</h3>
+        {!noAdd && <button onClick={() => setOpen(true)} className="h-11 px-4 rounded-full bg-primary hover:bg-pink-700 text-white text-sm font-bold transition-colors"><i className="fa-solid fa-plus mr-1.5"></i>ขอเปลี่ยนเวร</button>}
       </div>
       {full && all.length > 0 && <div className="flex gap-1.5 flex-wrap pt-1" role="group" aria-label="กรองสถานะคำขอ">
         {[['all', 'ทั้งหมด', all.length], ['pending', 'รอหัวหน้า', cnt('pending')], ['approved', 'อนุมัติแล้ว', cnt('approved')], ['rejected', 'ไม่อนุมัติ / ยกเลิก', cnt('rejected') + cnt('cancelled') + cnt('invalid')]].map(([k, t, n]) =>
@@ -1109,7 +1177,8 @@ const MySwaps = ({ user, employees, schedules, records, settings, swaps, reload,
               </div>
               <span className={`text-xs font-bold rounded-full px-2.5 py-1 whitespace-nowrap ${st[1]}`}>{st[0]}</span>
             </div>
-            <p className="text-xs text-slate-500">{s.status === 'approved' ? 'เวรเปลี่ยนในตารางแล้ว' : s.status === 'pending' ? `ส่งเมื่อ ${s.createdAt.slice(8, 10)}/${s.createdAt.slice(5, 7)} ${s.createdAt.slice(11, 16)} น.` : ''}{s.note ? ` · ${s.note}` : ''}</p>
+            <SwTimeline s={s} employees={employees} />
+            {s.note && <p className="text-xs text-slate-600"><b>หมายเหตุ:</b> {s.note}</p>}
             {s.status === 'pending' && iAsk && !swByHead(s) && <button onClick={() => cancel(s.id)} className="h-11 px-4 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50">ยกเลิกคำขอ</button>}
           </div>
         );
@@ -1122,6 +1191,7 @@ const MySwaps = ({ user, employees, schedules, records, settings, swaps, reload,
 // แท็บ "เปลี่ยนเวร" (เมนูล่าง): ปุ่มขอเปลี่ยนเวร + ประวัติคำขอทั้งหมดของฉัน
 function MySwapView({ user, employees, schedules, records, settings, swaps, reload, isManager, onManage }) {
   const pend = isManager ? swPendingCount(swaps, employees, user.dept === 'ADMIN' ? 'admin' : 'supervisor', user) : 0;
+  const [req, setReq] = useState(null);
   return (
     <div className="max-w-md mx-auto space-y-3">
       <PageTitle sub={`แผนก ${user.dept}`} title="เปลี่ยนเวร" />
@@ -1131,11 +1201,22 @@ function MySwapView({ user, employees, schedules, records, settings, swaps, relo
         <span className="flex-1 text-sm font-semibold">มีคำขอของพนักงานรออนุมัติ {pend} รายการ</span>
         <span className="text-xs font-bold whitespace-nowrap">ไปอนุมัติ <i className="fa-solid fa-chevron-right ml-1" aria-hidden="true"></i></span>
       </button>}
-      <div className="rounded-2xl bg-pink-50 p-3 text-sm text-slate-700 leading-relaxed">
-        <p className="font-semibold text-slate-800 mb-1">ขอได้ 5 แบบ · หัวหน้าอนุมัติแล้วตารางเปลี่ยนให้เอง</p>
-        <p>สลับเวรกับเพื่อน · ย้ายวันหยุด · ยกเวรให้เพื่อน · เพิ่มเวร OT · แก้ / ลบเวร</p>
+      {user.dept !== 'ADMIN' && <>
+      <MyWeekStrip user={user} schedules={schedules} swaps={swaps} />
+      <div>
+        <p className="text-[15px] font-bold text-slate-800 mb-0.5">ขอเปลี่ยนเวร</p>
+        <p className="text-xs text-slate-500 mb-2">เลือกแบบที่ต้องการ · หัวหน้าอนุมัติแล้วตารางเปลี่ยนให้เอง</p>
+        <div className="grid grid-cols-2 gap-2">
+          {SW_KINDS.map(([k, ico, t, d], i) => (
+            <button key={k} onClick={() => setReq(k)} className={`${i === 4 ? 'col-span-2' : ''} flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-primary hover:bg-pink-50 transition-colors min-h-[64px]`}>
+              <span className="w-10 h-10 shrink-0 rounded-full bg-pink-50 text-primary flex items-center justify-center"><i className={`fa-solid ${ico}`} aria-hidden="true"></i></span>
+              <span className="min-w-0"><span className="block text-sm font-bold text-slate-800 leading-tight">{t}</span><span className="block text-xs text-slate-500 leading-tight mt-0.5">{d}</span></span>
+            </button>))}
+        </div>
       </div>
-      <MySwaps full user={user} employees={employees} schedules={schedules} records={records} settings={settings} swaps={swaps} reload={reload} />
+      </>}
+      <MySwaps full noAdd user={user} employees={employees} schedules={schedules} records={records} settings={settings} swaps={swaps} reload={reload} />
+      {req && <SwapRequestModal initMode={req} user={user} employees={employees} schedules={schedules} records={records} settings={settings} onClose={() => setReq(null)} onSent={async () => { setReq(null); await reload(); }} />}
       <p className="text-xs text-slate-500 pb-2">ทุกคำขอเก็บประวัติไว้ ใช้ประกอบการพิจารณาเครดิต · ยกเลิกได้ระหว่างรอหัวหน้า</p>
       </Sheet>
     </div>
@@ -1215,6 +1296,88 @@ const SwapApprovals = ({ role, user, employees, schedules, records, settings, sw
             <div className="min-w-0"><p className="text-sm font-semibold text-slate-800 truncate">{s.type === 'add' || s.type === 'edit' ? swAdjTitle(s, nameOf) + (swByHead(s) ? ' (หัวหน้าบันทึก)' : '') : s.type === 'move' ? `${nameOf(s.empId)} ย้ายวันหยุด` : s.type === 'give' ? `${nameOf(s.empId)} → ${nameOf(s.friendId)} (ยกเวร)` : `${nameOf(s.empId)} ⇄ ${nameOf(s.friendId)}`}</p><p className="text-xs text-slate-500">{s.type === 'add' || s.type === 'edit' ? swAdjDetail(s) : s.type === 'move' ? `หยุด ${swDm(s.dateA)} → มาทำ ${swDm(s.dateB)}` : s.type === 'give' ? `${swDm(s.dateA)} กะ ${s.part}` : `${swDm(s.dateA)} ${s.shiftA} ⇄ ${swDm(s.dateB)} ${s.shiftB}`}{s.note ? ` · ${s.note}` : ''}</p></div>
             <span className={`text-xs font-bold rounded-full px-2.5 py-1 whitespace-nowrap ${st[1]}`}>{st[0]}</span>
           </div>); })}
+      </div>}
+    </div>
+  );
+};
+
+// ================= หน้า "วันนี้" ของหัวหน้า (บนสุดของหน้าจัดการ) =================
+const TdTile = ({ n, t, tone, onClick }) => { const C = { slate: 'bg-slate-50 text-slate-800', green: 'bg-emerald-50 text-emerald-800', rose: 'bg-rose-50 text-rose-800', amber: 'bg-amber-50 text-amber-900' }[tone];
+  const body = <><span className="block text-2xl font-bold tabular-nums leading-none">{n}</span><span className="block text-xs font-semibold mt-1.5 leading-tight">{t}</span></>;
+  return onClick ? <button onClick={onClick} className={`rounded-2xl p-3 text-left ${C} hover:brightness-95`}>{body}</button> : <div className={`rounded-2xl p-3 ${C}`}>{body}</div>; };
+const TdBox = ({ title, ico, tone, children }) => (
+  <div className="rounded-2xl border border-slate-200 p-3">
+    <p className={`text-sm font-bold mb-2 ${tone || 'text-slate-800'}`}><i className={`fa-solid ${ico} mr-1.5`} aria-hidden="true"></i>{title}</p>{children}
+  </div>);
+const TdEmpty = ({ t }) => <p className="text-sm text-slate-500">{t}</p>;
+const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps, now, onGo }) => {
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem('rt_today') !== '0'; } catch (e) { return true; } });
+  const [more, setMore] = useState(false);
+  const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem('rt_today', v ? '1' : '0'); } catch (e) {} };
+  const today = fmtInput(now), yest = fmtInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)), adm = role === 'admin';
+  const ids = Object.keys(employees).filter(id => employees[id].dept !== 'ADMIN' && (adm || employees[id].dept === user.dept));
+  const inScope = new Set(ids), nm = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
+  const rows = [];
+  ids.forEach(id => swWork(shiftsOf(schedules, today, id)).forEach(c => {
+    const w = shWin(today, c), r = records.find(x => x.empId === id && x.date === today && x.shiftId === c);
+    rows.push({ id, c, w, r, st: r ? (r.timeOut ? 'done' : 'on') : now < w.s ? 'wait' : now < w.e ? 'miss' : 'gone' });
+  }));
+  // กะข้ามคืนจากเมื่อวานที่ยังไม่หมดเวลา
+  records.filter(r => r.date === yest && !r.timeOut && inScope.has(r.empId)).forEach(r => { const w = shWin(yest, r.shiftId); if (w && w.e > now) rows.push({ id: r.empId, c: r.shiftId, w, r, st: 'on' }); });
+  const onDuty = new Set(rows.map(x => x.id)).size, working = rows.filter(x => x.st === 'on').length;
+  const missing = rows.filter(x => x.st === 'miss' || x.st === 'gone').sort((a, b) => a.w.s - b.w.s);
+  const late = records.filter(r => r.date === today && r.isLate && inScope.has(r.empId)).sort((a, b) => (Number(b.lateMinutes) || 0) - (Number(a.lateMinutes) || 0));
+  const pend = swPendingCount(swaps, employees, role, user);
+  const wkAgo = fmtInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
+  const forgot = records.filter(r => r.date < today && r.date >= wkAgo && !r.timeOut && inScope.has(r.empId)).length;
+  // รายกะวันนี้: ลงเวลาแล้ว / ทั้งหมด
+  const byShift = Object.values(rows.filter(x => !(x.r && x.r.date === yest)).reduce((m, x) => { const k = x.c; (m[k] = m[k] || { c: k, w: x.w, n: 0, in: 0 }); m[k].n++; if (x.r) m[k].in++; return m; }, {})).sort((a, b) => a.w.s - b.w.s);
+  // อัตรากำลัง 7 วันข้างหน้า ตามกรอบของแผนก
+  const depts = [...new Set(ids.map(id => employees[id].dept))].filter(d => settings?.frames?.[d]);
+  const short = [];
+  for (let i = 0; i < 7; i++) {
+    const d = fmtInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)), we = [0, 6].includes(new Date(d + 'T00:00:00').getDay());
+    depts.forEach(dp => (settings.frames[dp][we ? 'we' : 'wd'] || []).forEach(f => {
+      if (!f.count) return;
+      const have = ids.filter(id => employees[id].dept === dp && swWork(shiftsOf(schedules, d, id)).includes(f.shift)).length;
+      if (have < f.count) short.push({ d, dp, c: f.shift, have, need: f.count });
+    }));
+  }
+  const cap = more ? 99 : 5;
+  return (
+    <div className={`${CARD} p-4 mb-3`}>
+      <button onClick={toggle} aria-expanded={open} className="w-full flex items-center justify-between gap-2 text-left">
+        <span><span className="block text-xs font-semibold text-slate-500">{formatFullThaiDate(now)} · {formatTime24(now)} น.</span><span className="block text-lg font-bold text-slate-800">ภาพรวมวันนี้{adm ? ' · ทุกแผนก' : ''}</span></span>
+        <span className="flex items-center gap-2">{!open && missing.length > 0 && <span className="text-xs font-bold rounded-full px-2.5 py-1 bg-rose-100 text-rose-800">ยังไม่ลงเวลา {missing.length}</span>}<i className={`fa-solid fa-chevron-down text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true"></i></span>
+      </button>
+      {open && <div className="mt-3 space-y-3">
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
+          <TdTile n={onDuty} t="คนขึ้นเวรวันนี้" tone="slate" />
+          <TdTile n={working} t="กำลังปฏิบัติงาน" tone="green" />
+          <TdTile n={missing.length} t="ยังไม่ลงเวลาเข้า" tone={missing.length ? 'rose' : 'slate'} />
+          <TdTile n={late.length} t="มาสายวันนี้ ›" tone={late.length ? 'amber' : 'slate'} onClick={() => onGo({ tab: 'exceptions', ex: 'late' })} />
+          <TdTile n={forgot} t="ลืมลงเวลาออก 7 วัน ›" tone={forgot ? 'rose' : 'slate'} onClick={() => onGo({ tab: 'exceptions', ex: 'missing_out' })} />
+          <TdTile n={pend} t="คำขอรออนุมัติ ›" tone={pend ? 'amber' : 'slate'} onClick={() => onGo({ tab: 'swaps' })} />
+        </div>
+        <div className="grid md:grid-cols-3 gap-3">
+          <TdBox title="ยังไม่ลงเวลาเข้า" ico="fa-user-clock" tone={missing.length ? 'text-rose-800' : ''}>
+            {missing.length ? <ul className="space-y-1.5">{missing.slice(0, cap).map((x, i) => <li key={i} className="flex justify-between gap-2 text-sm"><span className="min-w-0 truncate"><b className="text-slate-800">{nm(x.id)}</b> <span className="text-slate-500">กะ {x.c}{adm ? ` · ${employees[x.id]?.dept}` : ''}</span></span><span className={`whitespace-nowrap text-xs font-bold ${x.st === 'gone' ? 'text-slate-500' : 'text-rose-700'}`}>{x.st === 'gone' ? 'หมดกะแล้ว' : `เลย ${durTxt(now - x.w.s)}`}</span></li>)}</ul>
+              : <TdEmpty t={rows.length ? 'ทุกคนที่ถึงเวลาเข้ากะ ลงเวลาแล้ว' : 'วันนี้ไม่มีเวร'} />}
+            {missing.length > 5 && <button onClick={() => setMore(!more)} className="mt-2 text-xs font-bold text-primary">{more ? 'ย่อ' : `ดูทั้งหมด ${missing.length} คน`}</button>}
+          </TdBox>
+          <TdBox title="รายกะวันนี้" ico="fa-users">
+            {byShift.length ? <ul className="space-y-2">{byShift.map(g => <li key={g.c} className="text-sm"><div className="flex justify-between gap-2"><span className="font-semibold text-slate-800">กะ {g.c} <span className="font-normal text-slate-500">{hm(SHIFT_TYPES[g.c].start)}–{hm(SHIFT_TYPES[g.c].end)}</span></span><span className="text-xs font-bold text-slate-600 tabular-nums">ลงเวลา {g.in}/{g.n}</span></div>
+              <div className="h-1.5 rounded-full bg-slate-100 mt-1 overflow-hidden"><div className={`h-full rounded-full ${g.in === g.n ? 'bg-emerald-500' : now >= g.w.s ? 'bg-rose-400' : 'bg-slate-300'}`} style={{ width: `${g.n ? Math.round(g.in / g.n * 100) : 0}%` }}></div></div></li>)}</ul>
+              : <TdEmpty t="วันนี้ไม่มีเวร" />}
+            {late.length > 0 && <p className="text-xs text-amber-800 mt-2.5 font-semibold">มาสายวันนี้ {late.length} คน: {late.slice(0, 3).map(r => `${employees[r.empId]?.fname || r.empId} ${r.lateMinutes} นาที`).join(', ')}{late.length > 3 ? ' …' : ''}</p>}
+          </TdBox>
+          <TdBox title="อัตรากำลัง 7 วันข้างหน้า" ico="fa-triangle-exclamation" tone={short.length ? 'text-amber-800' : ''}>
+            {!depts.length ? <TdEmpty t="ยังไม่ได้ตั้งกรอบอัตรากำลัง (ตั้งได้ที่แท็บ ตารางเวร)" />
+              : short.length ? <ul className="space-y-1.5">{short.slice(0, 6).map((x, i) => <li key={i} className="flex justify-between gap-2 text-sm"><span className="min-w-0 truncate"><b className="text-slate-800">{swLabel(x.d)}</b> <span className="text-slate-600">กะ {x.c}{adm ? ` · ${x.dp}` : ''}</span></span><span className="whitespace-nowrap text-xs font-bold text-amber-800">มี {x.have}/{x.need} คน</span></li>)}
+                {short.length > 6 && <li className="text-xs text-slate-500">และอีก {short.length - 6} รายการ</li>}</ul>
+              : <TdEmpty t="ครบตามกรอบทุกกะ" />}
+          </TdBox>
+        </div>
       </div>}
     </div>
   );
@@ -1384,7 +1547,7 @@ function App() {
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
           {tab === 'manager' && isManager && (<div className="space-y-3">
             <PageTitle sub={role === 'admin' ? 'แอดมิน · ทุกแผนก' : `หัวหน้า · แผนก ${user.dept}`} title="จัดการ" />
-            <Sheet wide>{typeof ReportView !== 'undefined'
+            <Sheet wide><TodayBoard role={role} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} now={now} onGo={x => setMgrStart({ ...x, k: Date.now() })} />{typeof ReportView !== 'undefined'
             ? <ReportView key={mgrStart?.k || 0} start={mgrStart} ensureRange={ensureRange} role={role} user={user} records={records} setRecords={setRecords} employees={employees} schedules={schedules} setSchedules={setSchedules} sendToGoogleSheet={sendToGoogleSheet} settings={settings} setSettings={setSettings} swaps={swaps} reload={reload} />
             : <div className={`${CARD} p-8 text-center text-slate-500`}>ยังไม่ได้ติดตั้งโมดูลจัดการ (ReportView)</div>}</Sheet>
           </div>)}
@@ -1493,23 +1656,41 @@ function ActionPanelView({ user, now, records, setRecords, schedules, avatar, se
     : last ? ['slate', `ออกงานแล้ว ${displaySafeTime(last.timeOut)}`]
     : todayShifts.length ? ['amber', `วันนี้เวร ${todayShifts.join(', ')} · ยังไม่ได้ลงเวลา`] : ['slate', 'วันนี้ไม่มีเวร'];
   const CHIP_CLS = { green: 'bg-emerald-100 text-emerald-800', amber: 'bg-amber-100 text-amber-800', slate: 'bg-slate-100 text-slate-700' };
+  // ปุ่มหลัก: ยังไม่เข้างาน = ลงเวลาเข้า · เข้างานอยู่ = ลงเวลาออก (อีกปุ่มเล็กลง ยังกดได้)
+  const main = open ? 'out' : 'in';
+  const ow = open && shWin(open.date, open.shiftId);
+  const tp = !open && todayShifts.map(c => ({ c, ...shWin(today, c) })).sort((a, b) => a.s - b.s).find(o => o.e > now && !records.some(r => r.empId === user.id && r.date === today && r.shiftId === o.c));
+  const hint = ow ? (ow.e > now ? ['text-slate-600', `อีก ${durTxt(ow.e - now)} ถึงเวลาเลิกกะ (${formatTime24(ow.e).replace(':', '.')} น.)`] : ['text-amber-700', `เลยเวลาเลิกกะ ${durTxt(now - ow.e)} · อย่าลืมลงเวลาออก`])
+    : tp ? (tp.s > now ? ['text-slate-600', `เริ่มกะ ${tp.c} เวลา ${hm(SHIFT_TYPES[tp.c].start)} น. · อีก ${durTxt(tp.s - now)}`] : ['text-rose-700', `เลยเวลาเริ่มกะ ${tp.c} มา ${durTxt(now - tp.s)}`]) : null;
+  const nx = nextShiftOf(schedules, user.id, tp ? tp.s : now, records);
   if (!type) return (
-    <div className="-mx-4 sm:mx-auto sm:max-w-md mt-[124px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-8 min-h-[calc(100dvh-18rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
-      <div className="relative -mt-[84px] mb-3 shrink-0">
-        <div className="w-[168px] h-[168px] rounded-full border-[5px] border-white overflow-hidden bg-slate-100 shadow-lg">
+    <div className="-mx-4 sm:mx-auto sm:max-w-md mt-[124px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-16 sm:pb-8 min-h-[calc(100dvh-18rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
+      <div className="relative -mt-[72px] mb-3 shrink-0">
+        <div className="w-[144px] h-[144px] rounded-full border-[5px] border-white overflow-hidden bg-slate-100 shadow-lg">
           <img src={avatar} alt="Profile" className="w-full h-full object-cover transform scale-x-[-1]" />
         </div>
         {fest && <span className="absolute bottom-1 right-1 text-4xl drop-shadow select-none">{fest.emoji}</span>}
       </div>
       <h2 className="text-xl font-bold text-slate-800">{user.fname} {user.lname}</h2>
-      <p className="text-sm text-slate-500 mb-6 font-medium">แผนก {user.dept}</p>
-      <div className="text-[76px] leading-none font-bold text-primary tracking-tight tabular-nums mb-2">{formatTime24(now)}</div>
+      <p className="text-sm text-slate-500 mb-4 font-medium">แผนก {user.dept}</p>
+      <div className="text-[64px] leading-none font-bold text-primary tracking-tight tabular-nums mb-2">{formatTime24(now)}</div>
       <p className="text-sm font-semibold text-slate-500 mb-3">{formatFullThaiDate(now)}</p>
-      <div className={`text-sm font-bold px-4 py-1.5 rounded-full mb-7 text-center ${CHIP_CLS[chip[0]]}`}>{chip[1]}</div>
-      <div className="flex gap-4 w-full mb-2">
-        <button onClick={() => setType('in')} className="font-head flex-1 bg-primary text-white py-4 rounded-2xl font-bold shadow-md hover:shadow-lg hover:-translate-y-1 transition-all text-sm tracking-wide">ลงเวลาเข้า</button>
-        <button onClick={() => setType('out')} className="font-head flex-1 bg-secondary text-white py-4 rounded-2xl font-bold shadow-md hover:shadow-lg hover:-translate-y-1 transition-all text-sm tracking-wide">ลงเวลาออก</button>
-      </div>
+      <div className={`text-sm font-bold px-4 py-1.5 rounded-full text-center ${hint ? 'mb-2' : 'mb-6'} ${CHIP_CLS[chip[0]]}`}>{chip[1]}</div>
+      {hint && <p className={`text-sm font-semibold mb-4 text-center ${hint[0]}`}>{hint[1]}</p>}
+      <button onClick={() => setType(main)} className={`font-head w-full ${main === 'out' ? 'bg-secondary' : 'bg-primary'} text-white h-16 rounded-2xl font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all text-lg tracking-wide flex items-center justify-center gap-2.5`}>
+        <i className={`fa-solid ${main === 'out' ? 'fa-right-from-bracket' : 'fa-right-to-bracket'}`} aria-hidden="true"></i>{main === 'out' ? 'ลงเวลาออก' : 'ลงเวลาเข้า'}
+      </button>
+      <button onClick={() => setType(main === 'out' ? 'in' : 'out')} className="font-head mt-2 w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors">{main === 'out' ? 'ลงเวลาเข้ากะอื่น' : 'ลงเวลาออก'}</button>
+      <button onClick={() => setTab('calendar')} className="mt-3 w-full flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-slate-100 transition-colors">
+        {nx ? <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center leading-none">
+          <span className="text-xs font-semibold text-slate-500">{SW_WD[nx.s.getDay()]}</span><span className="text-base font-bold text-slate-800">{nx.s.getDate()}</span>
+        </div> : <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400"><i className="fa-regular fa-calendar" aria-hidden="true"></i></div>}
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-semibold text-slate-500">เวรถัดไป{nx ? ` · ${relDay(nx.d, today)}` : ''}</p>
+          <p className="text-[15px] font-bold text-slate-800 truncate">{nx ? `กะ ${nx.c} · ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)} น.` : 'ยังไม่มีเวรที่ประกาศล่วงหน้า'}</p>
+        </div>
+        <span className="text-xs font-bold text-primary whitespace-nowrap">ตารางเวร <i className="fa-solid fa-chevron-right ml-0.5" aria-hidden="true"></i></span>
+      </button>
       <p className="mt-4 text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
     </div>
   );
@@ -2684,7 +2865,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   useEffect(() => { localStorage.setItem('excludedEmpIdsByMonth_' + user.id, JSON.stringify(exclByMonth)); }, [exclByMonth, user.id]);
   const excluded = exclByMonth[matrixMonth] || [];
   const setExcluded = fn => setExclByMonth(p => ({ ...p, [matrixMonth]: fn(p[matrixMonth] || []) }));
-  const [showDrop, setShowDrop] = useState(false), [exFilter, setExFilter] = useState('late');
+  const [showDrop, setShowDrop] = useState(false), [exFilter, setExFilter] = useState(start?.ex || 'late');
   const [localWorkDays, setLocalWorkDays] = useState(22);
   useEffect(() => { setLocalWorkDays(parseInt(settings?.standardWorkDays?.[matrixMonth]) || 22); }, [settings, matrixMonth]);
   const [mapRec, setMapRec] = useState(null), [photoRec, setPhotoRec] = useState(null), [editData, setEditData] = useState(null), [addData, setAddData] = useState(null);
@@ -2986,11 +3167,6 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
 
   // ---- ขอสลับเวร ----
   const pendingSw = swPendingCount(swaps, employees, role, user), swTabLabel = 'ขอเปลี่ยนเวร';
-  // การ์ดสรุปวันนี้ (ตามแผนกที่เลือก)
-  const inDept = id => !filterDept || employees[id]?.dept === filterDept;
-  const todayRecs = records.filter(r => r.date === todayStr && inDept(r.empId));
-  const wkAgo = fmtInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
-  const forgotOut = records.filter(r => r.date < todayStr && r.date >= wkAgo && !r.timeOut && inDept(r.empId)).length;
   const swapCells = new Set();
   const swapDone = new Set();   // ช่องที่เปลี่ยนจากคำขอที่อนุมัติแล้ว (จุดเขียว)
   const cellsOf = s => [[s.empId, s.dateA], [s.empId, s.dateB], ...(s.friendId ? [[s.friendId, s.dateA], [s.friendId, s.dateB]] : [])];
@@ -3145,12 +3321,6 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         </>}
       </div></div></Modal>}
 
-      <div className="bg-pink-50 rounded-[28px] p-3 sm:p-4 mb-4 grid grid-cols-2 lg:grid-cols-4 gap-3 print-hide">
-        <StatCard icon="fa-right-to-bracket" title="ลงเวลาเข้าวันนี้" value={`${new Set(todayRecs.map(r => r.empId)).size} คน`} sub={filterDept || 'ทุกแผนก'} />
-        <StatCard icon="fa-clock" tone="text-amber-700" title="มาสายวันนี้" value={`${todayRecs.filter(r => r.isLate).length} คน`} sub={`รวม ${todayRecs.reduce((a, r) => a + (r.isLate ? Number(r.lateMinutes) || 0 : 0), 0)} นาที`} />
-        <StatCard icon="fa-user-clock" tone="text-rose-700" title="ลืมลงเวลาออก" value={`${forgotOut} รายการ`} sub="7 วันที่ผ่านมา" />
-        <StatCard icon="fa-right-left" tone="text-secondary" title="คำขอเปลี่ยนเวร" value={`${pendingSw} รายการ`} sub="รออนุมัติ" />
-      </div>
 
       <div className="bg-white p-4 sm:p-5 rounded-[28px] shadow-sm border border-slate-100 mb-4 print-hide">
         <div className="flex flex-col lg:flex-row gap-4 lg:items-center justify-between mb-4 border-b border-slate-100 pb-4">
