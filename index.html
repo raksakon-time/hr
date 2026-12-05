@@ -93,7 +93,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '4/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '5/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1144,7 +1144,7 @@ function MySwapView({ user, employees, schedules, records, settings, swaps, relo
 
 // ฝั่งหัวหน้า: รายการรออนุมัติ
 const SwapCard = ({ sw, employees, schedules, records, settings, user, reload }) => {
-  const [note, setNote] = useState(''), [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(null);
   const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
   const isAdj = sw.type === 'add' || sw.type === 'edit';
   const stale = shiftsOf(schedules, sw.dateA, sw.empId).join(',') !== sw.shiftA || (!isAdj && shiftsOf(schedules, sw.dateB, sw.type === 'move' ? sw.empId : sw.friendId).join(',') !== sw.shiftB);
@@ -1159,9 +1159,17 @@ const SwapCard = ({ sw, employees, schedules, records, settings, user, reload })
     setBusy(false);
     if (r?.status === 'success') {
       if (r.invalid) await Swal.fire({ title: 'ใช้ไม่ได้', text: r.message, icon: 'warning', confirmButtonColor: themeHex('p') });
-      await reload();
+      // แสดงผลทันที ไม่ต้องรอโหลดข้อมูลใหม่ (โหลดต่อเบื้องหลัง)
+      setDone(r.invalid ? { ok: false, t: 'ใช้ไม่ได้ ปิดคำขอแล้ว' } : approve ? { ok: true, t: 'อนุมัติแล้ว เปลี่ยนเวรในตารางเรียบร้อย' } : { ok: false, t: 'ไม่อนุมัติแล้ว' });
+      reload();
     }
   };
+  if (done) return (
+    <div className={`${CARD} p-4 flex items-center gap-3`} role="status">
+      <i className={`fa-solid ${done.ok ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-500'} text-xl`} aria-hidden="true"></i>
+      <div className="min-w-0"><p className="font-bold text-slate-800 truncate">{nameOf(sw.empId)}</p><p className="text-sm text-slate-600">{done.t}</p></div>
+    </div>
+  );
   return (
     <div className={`${CARD} p-4 space-y-3`}>
       <div>
@@ -2259,6 +2267,40 @@ const TempWorkSheet = ({ items, employees, dept, from, to }) => {
     </div>
   );
 };
+// ดูรายงานเต็มจอก่อนพิมพ์: กระดาษ A4 (ย่อให้พอดีจอ หรือดูขนาดจริง)
+const ReportPreview = ({ title, sub, onPrint, onClose, children }) => {
+  const boxRef = useRef(null), [fitW, setFitW] = useState(794), [full, setFull] = useState(false);
+  useEffect(() => {
+    const m = () => setFitW(boxRef.current ? boxRef.current.clientWidth - 24 : 794);
+    m(); window.addEventListener('resize', m);
+    const k = e => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k);
+    return () => { window.removeEventListener('resize', m); window.removeEventListener('keydown', k); };
+  }, []);
+  const z = full ? 1 : Math.min(1, Math.max(0.3, fitW / 794));
+  return (
+    <ToBody><div className="fixed inset-0 z-[260] bg-slate-200 flex flex-col print-hide" role="dialog" aria-modal="true" aria-label={`ตัวอย่าง ${title}`}>
+      <div className="bg-white border-b border-slate-200 px-2 sm:px-4 py-2 flex items-center gap-2 shadow-sm" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
+        <button onClick={onClose} className="h-11 w-11 shrink-0 rounded-full hover:bg-slate-100 text-slate-700" aria-label="กลับไปหน้าเลือกช่วงวัน"><i className="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-slate-800 truncate">{title}</p>
+          <p className="text-xs text-slate-500 truncate">{sub}</p>
+        </div>
+        <button onClick={() => setFull(v => !v)} className="h-11 px-3 shrink-0 rounded-full border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50" aria-pressed={full}>
+          <i className={`fa-solid ${full ? 'fa-compress' : 'fa-magnifying-glass-plus'} sm:mr-1.5`} aria-hidden="true"></i><span className="hidden sm:inline">{full ? 'พอดีจอ' : 'ขนาดจริง'}</span><span className="sr-only sm:hidden">{full ? 'พอดีจอ' : 'ขนาดจริง'}</span>
+        </button>
+        <button onClick={onPrint} className="h-11 px-4 shrink-0 rounded-full bg-primary hover:bg-pink-700 text-white font-bold"><i className="fa-solid fa-print mr-1.5" aria-hidden="true"></i>พิมพ์ / PDF</button>
+      </div>
+      <div ref={boxRef} className="flex-1 overflow-auto p-3 sm:p-6">
+        <div style={{ width: 794 * z, margin: '0 auto' }}>
+          <div style={{ width: 794, zoom: z }}>
+            <div className="bg-white shadow-lg" style={{ width: 794, minHeight: 1123, padding: '40px 42px', boxSizing: 'border-box' }}>{children}</div>
+          </div>
+        </div>
+        <p className="text-center text-xs text-slate-500 mt-3">ตัวอย่างก่อนพิมพ์ · การแบ่งหน้าจริงดูได้ในหน้าต่างพิมพ์ · กระดาษ A4 แนวตั้ง</p>
+      </div>
+    </div></ToBody>
+  );
+};
 // หน้าต่างเลือกแผนก + ช่วงวัน แล้วพิมพ์ / บันทึก PDF
 const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = {}, role, user, employees, swaps, records, defMonth, defDept, onClose }) => {
   const tmp = kind === 'temp';
@@ -2270,7 +2312,7 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
   const [from, setFrom] = useState(`${defMonth}-01`), [to, setTo] = useState(monthEnd(defMonth));
   useEffect(() => { if (from && to && from <= to) ensureRange(from, to); }, [from, to]);
   const pickMonth = ym => { if (!ym) return; setMonth(ym); setFrom(`${ym}-01`); setTo(monthEnd(ym)); };
-  const [printing, setPrinting] = useState(false);
+  const [printing, setPrinting] = useState(false), [preview, setPreview] = useState(false);
   const cycle = () => { const c = Math.min(Math.max(+cut || 26, 1), 28); try { localStorage.setItem('rt_cutday', c); } catch (e) {} setFrom(fmtInput(new Date(my, mm - 2, c + 1))); setTo(fmtInput(new Date(my, mm - 1, c))); };
   const items = dept && from && to && from <= to ? (tmp ? tempItems(schedules, swaps, employees, records, dept, from, to) : otItems(swaps, employees, records, dept, from, to)) : [];
   useEffect(() => {
@@ -2302,10 +2344,16 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
           <button type="button" onClick={cycle} className="h-10 px-3 rounded-full bg-pink-50 text-pink-800 font-semibold">ใช้รอบ {thDate(fmtInput(new Date(my, mm - 2, Math.min(Math.max(+cut || 26, 1), 28) + 1)))} – {thDate(fmtInput(new Date(my, mm - 1, Math.min(Math.max(+cut || 26, 1), 28))))}</button>
         </div>
         <p className="text-sm font-semibold text-slate-700 bg-slate-50 rounded-xl p-3">{from > to ? 'วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด' : tmp ? `พบ ${new Set(items.map(x => x.empId)).size} คน · ${items.filter(x => !x.custom).length} เวร` : `พบ ${items.length} รายการ · รวม ${Math.round(items.reduce((t, x) => t + x.h, 0) * 100) / 100} ชม.`}</p>
-        <button onClick={() => setPrinting(true)} disabled={!dept || from > to} className="w-full h-12 rounded-xl bg-primary hover:bg-pink-700 text-white font-bold disabled:opacity-40"><i className="fa-solid fa-print mr-2"></i>พิมพ์ / บันทึก PDF</button>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => setPreview(true)} disabled={!dept || from > to} className="h-12 rounded-xl border-2 border-primary text-primary hover:bg-pink-50 font-bold disabled:opacity-40"><i className="fa-solid fa-expand mr-2" aria-hidden="true"></i>ดูรายงานเต็มจอ</button>
+          <button onClick={() => setPrinting(true)} disabled={!dept || from > to} className="h-12 rounded-xl bg-primary hover:bg-pink-700 text-white font-bold disabled:opacity-40"><i className="fa-solid fa-print mr-2" aria-hidden="true"></i>พิมพ์ / PDF</button>
+        </div>
         <p className="text-xs text-slate-500">บันทึกเป็น PDF: ในหน้าต่างพิมพ์ เลือกปลายทาง "บันทึกเป็น PDF" · กระดาษ A4 แนวตั้ง</p>
       </div>
     </div></ToBody>
+    {preview && <ReportPreview title={tmp ? 'สรุปเวรรายวัน / Parttime' : 'แบบขออนุมัติ OT / เสริมเวร'} sub={`${dept} · ${thDate(from)} – ${thDate(to)} · ${tmp ? `${new Set(items.map(x => x.empId)).size} คน` : `${items.length} รายการ`}`} onPrint={() => setPrinting(true)} onClose={() => setPreview(false)}>
+      {tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} employees={employees} dept={dept} from={from} to={to} />}
+    </ReportPreview>}
     {printing && ReactDOM.createPortal(<div className="ot-print">{tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} employees={employees} dept={dept} from={from} to={to} />}</div>, document.body)}
   </>);
 };
