@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '6/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '7/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1305,17 +1305,22 @@ const SwapApprovals = ({ role, user, employees, schedules, records, settings, sw
 };
 
 // ================= หน้า "วันนี้" ของหัวหน้า (บนสุดของหน้าจัดการ) =================
-const TdTile = ({ n, t, tone, onClick }) => { const C = { slate: 'bg-slate-50 text-slate-800', green: 'bg-emerald-50 text-emerald-800', rose: 'bg-rose-50 text-rose-800', amber: 'bg-amber-50 text-amber-900' }[tone];
-  const body = <><span className="block text-2xl font-bold tabular-nums leading-none">{n}</span><span className="block text-xs font-semibold mt-1.5 leading-tight">{t}</span></>;
-  return onClick ? <button onClick={onClick} className={`rounded-2xl p-3 text-left ${C} hover:brightness-95`}>{body}</button> : <div className={`rounded-2xl p-3 ${C}`}>{body}</div>; };
-const TdBox = ({ title, ico, tone, children }) => (
+const TdTile = ({ n, t, tone, on, onClick }) => { const C = { slate: 'bg-slate-50 text-slate-800', green: 'bg-emerald-50 text-emerald-800', rose: 'bg-rose-50 text-rose-800', amber: 'bg-amber-50 text-amber-900' }[tone];
+  return <button onClick={onClick} aria-pressed={on} className={`relative rounded-2xl p-3 text-left ${C} hover:brightness-95 transition-shadow ${on ? 'ring-2 ring-primary shadow-sm' : ''}`}>
+    <span className="block text-2xl font-bold tabular-nums leading-none">{n}</span><span className="block text-xs font-semibold mt-1.5 leading-tight pr-4">{t}</span>
+    <i className={`fa-solid fa-chevron-down absolute right-2.5 bottom-3 text-[10px] opacity-50 transition-transform ${on ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+  </button>; };
+const TdBox = ({ title, ico, tone, children, go }) => (
   <div className="rounded-2xl border border-slate-200 p-3">
-    <p className={`text-sm font-bold mb-2 ${tone || 'text-slate-800'}`}><i className={`fa-solid ${ico} mr-1.5`} aria-hidden="true"></i>{title}</p>{children}
+    <div className="flex items-center justify-between gap-2 mb-2"><p className={`text-sm font-bold ${tone || 'text-slate-800'}`}><i className={`fa-solid ${ico} mr-1.5`} aria-hidden="true"></i>{title}</p>
+      {go && <button onClick={go[1]} className="text-xs font-bold text-primary whitespace-nowrap">{go[0]} <i className="fa-solid fa-chevron-right" aria-hidden="true"></i></button>}</div>{children}
   </div>);
 const TdEmpty = ({ t }) => <p className="text-sm text-slate-500">{t}</p>;
+const TdRow = ({ l, r, rc }) => <li className="flex justify-between items-start gap-2 text-sm"><span className="min-w-0">{l}</span><span className={`whitespace-nowrap text-xs font-bold ${rc || 'text-slate-600'}`}>{r}</span></li>;
 const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps, now, onGo }) => {
   const [open, setOpen] = useState(() => { try { return localStorage.getItem('rt_today') !== '0'; } catch (e) { return true; } });
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(false), [sel, setSel] = useState(null);   // แท็บที่กดดูรายละเอียด (ไม่กด = ไม่แสดง)
+  const pick = k => { setSel(sel === k ? null : k); setMore(false); };
   const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem('rt_today', v ? '1' : '0'); } catch (e) {} };
   const today = fmtInput(now), yest = fmtInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)), adm = role === 'admin';
   const ids = Object.keys(employees).filter(id => employees[id].dept !== 'ADMIN' && (adm || employees[id].dept === user.dept));
@@ -1332,7 +1337,10 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
   const late = records.filter(r => r.date === today && r.isLate && inScope.has(r.empId)).sort((a, b) => (Number(b.lateMinutes) || 0) - (Number(a.lateMinutes) || 0));
   const pend = swPendingCount(swaps, employees, role, user);
   const wkAgo = fmtInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
-  const forgot = records.filter(r => r.date < today && r.date >= wkAgo && !r.timeOut && inScope.has(r.empId)).length;
+  const forgotL = records.filter(r => r.date < today && r.date >= wkAgo && !r.timeOut && inScope.has(r.empId)).sort((a, b) => b.date.localeCompare(a.date)), forgot = forgotL.length;
+  const pendL = (swaps || []).filter(s => s.status === 'pending' && (adm || employees[s.empId]?.dept === user.dept) && s.empId !== user.id && s.friendId !== user.id);
+  const workL = rows.filter(x => x.st === 'on').sort((a, b) => a.w.s - b.w.s);
+  const fn = id => employees[id]?.fname || id, dp = id => adm ? ` · ${employees[id]?.dept || ''}` : '';
   // รายกะวันนี้: ลงเวลาแล้ว / ทั้งหมด
   const byShift = Object.values(rows.filter(x => !(x.r && x.r.date === yest)).reduce((m, x) => { const k = x.c; (m[k] = m[k] || { c: k, w: x.w, n: 0, in: 0 }); m[k].n++; if (x.r) m[k].in++; return m; }, {})).sort((a, b) => a.w.s - b.w.s);
   // อัตรากำลัง 7 วันข้างหน้า ตามกรอบของแผนก
@@ -1355,32 +1363,43 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
       </button>
       {open && <div className="mt-3 space-y-3">
         <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
-          <TdTile n={onDuty} t="คนขึ้นเวรวันนี้" tone="slate" />
-          <TdTile n={working} t="กำลังปฏิบัติงาน" tone="green" />
-          <TdTile n={missing.length} t="ยังไม่ลงเวลาเข้า" tone={missing.length ? 'rose' : 'slate'} />
-          <TdTile n={late.length} t="มาสายวันนี้ ›" tone={late.length ? 'amber' : 'slate'} onClick={() => onGo({ tab: 'exceptions', ex: 'late' })} />
-          <TdTile n={forgot} t="ลืมลงเวลาออก 7 วัน ›" tone={forgot ? 'rose' : 'slate'} onClick={() => onGo({ tab: 'exceptions', ex: 'missing_out' })} />
-          <TdTile n={pend} t="คำขอรออนุมัติ ›" tone={pend ? 'amber' : 'slate'} onClick={() => onGo({ tab: 'swaps' })} />
+          <TdTile n={onDuty} t="คนขึ้นเวรวันนี้" tone="slate" on={sel === 'duty'} onClick={() => pick('duty')} />
+          <TdTile n={working} t="กำลังปฏิบัติงาน" tone="green" on={sel === 'on'} onClick={() => pick('on')} />
+          <TdTile n={missing.length} t="ยังไม่ลงเวลาเข้า" tone={missing.length ? 'rose' : 'slate'} on={sel === 'miss'} onClick={() => pick('miss')} />
+          <TdTile n={late.length} t="มาสายวันนี้" tone={late.length ? 'amber' : 'slate'} on={sel === 'late'} onClick={() => pick('late')} />
+          <TdTile n={forgot} t="ลืมลงเวลาออก 7 วัน" tone={forgot ? 'rose' : 'slate'} on={sel === 'forgot'} onClick={() => pick('forgot')} />
+          <TdTile n={pend} t="คำขอรออนุมัติ" tone={pend ? 'amber' : 'slate'} on={sel === 'pend'} onClick={() => pick('pend')} />
         </div>
-        <div className="grid md:grid-cols-3 gap-3">
-          <TdBox title="ยังไม่ลงเวลาเข้า" ico="fa-user-clock" tone={missing.length ? 'text-rose-800' : ''}>
-            {missing.length ? <ul className="space-y-1.5">{missing.slice(0, cap).map((x, i) => <li key={i} className="flex justify-between gap-2 text-sm"><span className="min-w-0 truncate"><b className="text-slate-800">{nm(x.id)}</b> <span className="text-slate-500">กะ {x.c}{adm ? ` · ${employees[x.id]?.dept}` : ''}</span></span><span className={`whitespace-nowrap text-xs font-bold ${x.st === 'gone' ? 'text-slate-500' : 'text-rose-700'}`}>{x.st === 'gone' ? 'หมดกะแล้ว' : `เลย ${durTxt(now - x.w.s)}`}</span></li>)}</ul>
-              : <TdEmpty t={rows.length ? 'ทุกคนที่ถึงเวลาเข้ากะ ลงเวลาแล้ว' : 'วันนี้ไม่มีเวร'} />}
-            {missing.length > 5 && <button onClick={() => setMore(!more)} className="mt-2 text-xs font-bold text-primary">{more ? 'ย่อ' : `ดูทั้งหมด ${missing.length} คน`}</button>}
-          </TdBox>
-          <TdBox title="รายกะวันนี้" ico="fa-users">
-            {byShift.length ? <ul className="space-y-2">{byShift.map(g => <li key={g.c} className="text-sm"><div className="flex justify-between gap-2"><span className="font-semibold text-slate-800">กะ {g.c} <span className="font-normal text-slate-500">{hm(SHIFT_TYPES[g.c].start)}–{hm(SHIFT_TYPES[g.c].end)}</span></span><span className="text-xs font-bold text-slate-600 tabular-nums">ลงเวลา {g.in}/{g.n}</span></div>
-              <div className="h-1.5 rounded-full bg-slate-100 mt-1 overflow-hidden"><div className={`h-full rounded-full ${g.in === g.n ? 'bg-emerald-500' : now >= g.w.s ? 'bg-rose-400' : 'bg-slate-300'}`} style={{ width: `${g.n ? Math.round(g.in / g.n * 100) : 0}%` }}></div></div></li>)}</ul>
-              : <TdEmpty t="วันนี้ไม่มีเวร" />}
-            {late.length > 0 && <p className="text-xs text-amber-800 mt-2.5 font-semibold">มาสายวันนี้ {late.length} คน: {late.slice(0, 3).map(r => `${employees[r.empId]?.fname || r.empId} ${r.lateMinutes} นาที`).join(', ')}{late.length > 3 ? ' …' : ''}</p>}
-          </TdBox>
-          <TdBox title="อัตรากำลัง 7 วันข้างหน้า" ico="fa-triangle-exclamation" tone={short.length ? 'text-amber-800' : ''}>
-            {!depts.length ? <TdEmpty t="ยังไม่ได้ตั้งกรอบอัตรากำลัง (ตั้งได้ที่แท็บ ตารางเวร)" />
-              : short.length ? <ul className="space-y-1.5">{short.slice(0, 6).map((x, i) => <li key={i} className="flex justify-between gap-2 text-sm"><span className="min-w-0 truncate"><b className="text-slate-800">{swLabel(x.d)}</b> <span className="text-slate-600">กะ {x.c}{adm ? ` · ${x.dp}` : ''}</span></span><span className="whitespace-nowrap text-xs font-bold text-amber-800">มี {x.have}/{x.need} คน</span></li>)}
-                {short.length > 6 && <li className="text-xs text-slate-500">และอีก {short.length - 6} รายการ</li>}</ul>
-              : <TdEmpty t="ครบตามกรอบทุกกะ" />}
-          </TdBox>
-        </div>
+        {!sel && <p className="text-xs text-slate-500">กดที่ช่องตัวเลขเพื่อดูรายชื่อ</p>}
+        {sel === 'duty' && <TdBox title="รายกะวันนี้" ico="fa-users">
+          {byShift.length ? <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2">{byShift.map(g => <li key={g.c} className="text-sm"><div className="flex justify-between gap-2"><span className="font-semibold text-slate-800">กะ {g.c} <span className="font-normal text-slate-500">{hm(SHIFT_TYPES[g.c].start)}–{hm(SHIFT_TYPES[g.c].end)}</span></span><span className="text-xs font-bold text-slate-600 tabular-nums">ลงเวลา {g.in}/{g.n}</span></div>
+            <div className="h-1.5 rounded-full bg-slate-100 mt-1 overflow-hidden"><div className={`h-full rounded-full ${g.in === g.n ? 'bg-emerald-500' : now >= g.w.s ? 'bg-rose-400' : 'bg-slate-300'}`} style={{ width: `${g.n ? Math.round(g.in / g.n * 100) : 0}%` }}></div></div></li>)}</ul>
+            : <TdEmpty t="วันนี้ไม่มีเวร" />}
+          {depts.length > 0 && <div className="mt-3 pt-3 border-t border-slate-100">
+            <p className={`text-sm font-bold mb-1.5 ${short.length ? 'text-amber-800' : 'text-slate-800'}`}><i className="fa-solid fa-triangle-exclamation mr-1.5" aria-hidden="true"></i>อัตรากำลัง 7 วันข้างหน้า</p>
+            {short.length ? <ul className="space-y-1.5">{short.slice(0, 6).map((x, i) => <TdRow key={i} l={<><b className="text-slate-800">{swLabel(x.d)}</b> <span className="text-slate-600">กะ {x.c}{adm ? ` · ${x.dp}` : ''}</span></>} r={`มี ${x.have}/${x.need} คน`} rc="text-amber-800" />)}
+              {short.length > 6 && <li className="text-xs text-slate-500">และอีก {short.length - 6} รายการ</li>}</ul> : <TdEmpty t="ครบตามกรอบทุกกะ" />}
+          </div>}
+        </TdBox>}
+        {sel === 'on' && <TdBox title="กำลังปฏิบัติงาน" ico="fa-user-check" tone="text-emerald-800">
+          {workL.length ? <ul className="space-y-1.5">{workL.slice(0, cap).map((x, i) => <TdRow key={i} l={<><b className="text-slate-800">{nm(x.id)}</b> <span className="text-slate-500">กะ {x.c}{dp(x.id)}</span></>} r={`เข้า ${displaySafeTime(x.r.timeIn)}${x.r.isLate ? ` · สาย ${x.r.lateMinutes} นาที` : ''}`} rc={x.r.isLate ? 'text-amber-800' : 'text-slate-600'} />)}</ul> : <TdEmpty t="ตอนนี้ยังไม่มีใครลงเวลาเข้า" />}
+        </TdBox>}
+        {sel === 'miss' && <TdBox title="ยังไม่ลงเวลาเข้า" ico="fa-user-clock" tone={missing.length ? 'text-rose-800' : ''}>
+          {missing.length ? <ul className="space-y-1.5">{missing.slice(0, cap).map((x, i) => <TdRow key={i} l={<><b className="text-slate-800">{nm(x.id)}</b> <span className="text-slate-500">กะ {x.c}{dp(x.id)}</span></>} r={x.st === 'gone' ? 'หมดกะแล้ว' : `เลย ${durTxt(now - x.w.s)}`} rc={x.st === 'gone' ? 'text-slate-500' : 'text-rose-700'} />)}</ul>
+            : <TdEmpty t={rows.length ? 'ทุกคนที่ถึงเวลาเข้ากะ ลงเวลาแล้ว' : 'วันนี้ไม่มีเวร'} />}
+        </TdBox>}
+        {sel === 'late' && <TdBox title="มาสายวันนี้" ico="fa-clock" tone="text-amber-800" go={['ดูรายงาน', () => onGo({ tab: 'exceptions', ex: 'late' })]}>
+          {late.length ? <ul className="space-y-1.5">{late.slice(0, cap).map((r, i) => <TdRow key={i} l={<><b className="text-slate-800">{nm(r.empId)}</b> <span className="text-slate-500">กะ {r.shiftId}{dp(r.empId)}</span></>} r={`เข้า ${displaySafeTime(r.timeIn)} · สาย ${r.lateMinutes} นาที`} rc="text-amber-800" />)}</ul> : <TdEmpty t="วันนี้ยังไม่มีคนมาสาย" />}
+        </TdBox>}
+        {sel === 'forgot' && <TdBox title="ลืมลงเวลาออก 7 วันที่ผ่านมา" ico="fa-right-from-bracket" tone="text-rose-800" go={['ดูรายงาน', () => onGo({ tab: 'exceptions', ex: 'missing_out' })]}>
+          {forgot ? <ul className="space-y-1.5">{forgotL.slice(0, cap).map((r, i) => <TdRow key={i} l={<><b className="text-slate-800">{nm(r.empId)}</b> <span className="text-slate-500">{swLabel(r.date)} · กะ {r.shiftId}{dp(r.empId)}</span></>} r={`เข้า ${displaySafeTime(r.timeIn)}`} />)}</ul> : <TdEmpty t="ไม่มีรายการลืมลงเวลาออก" />}
+        </TdBox>}
+        {sel === 'pend' && <TdBox title="คำขอรออนุมัติ" ico="fa-inbox" tone="text-amber-800" go={['ไปหน้าอนุมัติ', () => onGo({ tab: 'swaps' })]}>
+          {pendL.length ? <ul className="space-y-1.5">{pendL.slice(0, cap).map((s, i) => <TdRow key={i}
+            l={<><b className="text-slate-800">{s.type === 'add' || s.type === 'edit' ? swAdjTitle(s, fn) : s.type === 'move' ? `${fn(s.empId)} ย้ายวันหยุด` : s.type === 'give' ? `${fn(s.empId)} → ${fn(s.friendId)} (ยกเวร)` : `${fn(s.empId)} ⇄ ${fn(s.friendId)}`}</b> <span className="text-slate-500">{s.type === 'add' || s.type === 'edit' ? swAdjDetail(s) : s.type === 'move' ? `หยุด ${swDm(s.dateA)} → มาทำ ${swDm(s.dateB)}` : s.type === 'give' ? `${swDm(s.dateA)} กะ ${s.part}` : `${swDm(s.dateA)} ${s.shiftA} ⇄ ${swDm(s.dateB)} ${s.shiftB}`}</span></>}
+            r={swTs(s.createdAt)} rc="text-slate-500" />)}</ul> : <TdEmpty t="ไม่มีคำขอรออนุมัติ" />}
+        </TdBox>}
+        {sel && sel !== 'duty' && ({ on: workL, miss: missing, late, forgot: forgotL, pend: pendL }[sel] || []).length > 5 && <button onClick={() => setMore(!more)} className="text-xs font-bold text-primary">{more ? 'ย่อ' : 'ดูทั้งหมด'}</button>}
       </div>}
     </div>
   );
