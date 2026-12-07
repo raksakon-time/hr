@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '7/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '7/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -144,7 +144,7 @@ const resolveTarget = (now, sch, id, shift) => {
 };
 
 let pendingWrites = 0, writeSeq = 0, syncing = false, lastWriteVer = null;   // lastWriteVer: เวอร์ชันข้อมูลหลังบันทึกครั้งล่าสุด (ใช้เลือกโหลดแบบเบา)
-const READ_ACTIONS = ['getInitialData', 'getRecent', 'getSchedData', 'getMonth', 'getVersion'];
+const READ_ACTIONS = ['getInitialData', 'getRecent', 'getSchedData', 'getMonth', 'getVersion', 'getAudit'];
 // สถานะ "กำลังประมวลผล" ให้หน้าจัดการแสดงวงกลมหมุน
 let uiBusy = 0;
 const busySubs = new Set();
@@ -2848,6 +2848,140 @@ const toCatFrame = (f, deptShifts) => {
 const fmtN = n => `${+(+n).toFixed(3)}`;
 const comboText = list => { const c = {}; list.forEach(s => { c[s] = (c[s] || 0) + 1; }); return Object.entries(c).map(([s, n]) => n > 1 ? `${s}×${n}` : s).join(' · '); };
 
+// ---------- ประวัติแก้เวร (หัวหน้า / แอดมิน): การเพิ่ม / แก้ไข / ลบ ในตารางเวร แยกเดือน · แผนก · รายคน ----------
+const AUD_DRAFT_FROM = '2026-12';   // เดือนที่เริ่มใช้ระบบส่งตาราง (ก่อนหน้านี้ไม่มีช่วงฉบับร่าง)
+const AUD_KIND = { add: ['เพิ่ม', 'bg-emerald-100 text-emerald-800', 'fa-plus'], edit: ['แก้ไข', 'bg-sky-100 text-sky-800', 'fa-pen'], del: ['ลบ', 'bg-rose-100 text-rose-800', 'fa-minus'] };
+const AUD_SRC = { draft: ['จัดตาราง (ก่อนส่ง)', 'text-slate-500', 'fa-pen-ruler'], edit: ['แก้ในตารางเวร', 'text-sky-700', 'fa-table-cells'], swap: ['อนุมัติคำขอเปลี่ยนเวร', 'text-violet-700', 'fa-circle-check'], adj: ['หัวหน้าเพิ่ม / แก้รายวัน', 'text-amber-700', 'fa-user-pen'] };
+const audCells = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
+const audDay = ds => `${['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][new Date(ds + 'T00:00:00').getDay()]} ${+ds.slice(8, 10)} ${TH_MON_S[+ds.slice(5, 7) - 1]}`;
+const audWhen = ts => `${+ts.slice(8, 10)} ${TH_MON_S[+ts.slice(5, 7) - 1]} ${ts.slice(11, 16)} น.`;
+const AudCells = ({ v, old }) => { const a = audCells(v); return a.length ? a.map((x, i) => <span key={i} className={`inline-flex items-center h-7 px-2.5 rounded-lg text-sm font-bold ${old ? 'bg-slate-100 text-slate-500' : 'bg-pink-100 text-pink-800'}`}>{x}</span>) : <span className="inline-flex items-center h-7 px-2.5 rounded-lg text-sm font-semibold text-slate-400 border border-dashed border-slate-300">ว่าง</span>; };
+const AuditHistory = ({ role, user, employees, initDept = '', initMonth }) => {
+  const [month, setMonth] = useState(initMonth), [dept, setDept] = useState(role === 'supervisor' ? user.dept : initDept);
+  const [emp, setEmp] = useState(''), [kind, setKind] = useState(''), [withDraft, setWithDraft] = useState(false), [sort, setSort] = useState('ts'), [limit, setLimit] = useState(60);
+  const [data, setData] = useState(null), [loading, setLoading] = useState(false), [err, setErr] = useState(''), [tick, setTick] = useState(0);
+  const cache = useRef({});
+  useEffect(() => {
+    let on = true; setErr('');
+    if (cache.current[month]) { setData(cache.current[month]); return; }
+    setData(null); setLoading(true);
+    sendToGoogleSheet('getAudit', { month }).then(r => { if (!on) return; if (r?.status === 'success') { cache.current[month] = r; setData(r); } else setErr(r?.message || 'โหลดข้อมูลไม่สำเร็จ'); }).finally(() => on && setLoading(false));
+    return () => { on = false; };
+  }, [month, tick]);
+  useEffect(() => { setEmp(''); setLimit(60); }, [month, dept]);
+  useEffect(() => { setLimit(60); }, [emp, kind, withDraft, sort]);
+  const nm = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
+
+  // ส่งตารางครั้งแรกของแต่ละแผนก = เส้นแบ่ง "จัดตาราง" กับ "เปลี่ยนแปลงหลังส่ง"
+  const { firstPub, pubLog } = useMemo(() => {
+    const f = {}, l = {};
+    (data?.pub || []).forEach(([t, by, a, d]) => { (l[d] = l[d] || []).push({ t, by, a }); if (a === 'PUBLISH_SCHEDULE' && (!f[d] || t < f[d])) f[d] = t; });
+    return { firstPub: f, pubLog: l };
+  }, [data]);
+  const all = useMemo(() => (data?.rows || []).map(([ts, edId, edName, act, date, empId, old, nw, ref], i) => {
+    const d = employees[empId]?.dept || '', o = audCells(old), n = audCells(nw), ow = o.filter(c => c !== 'Off'), nw2 = n.filter(c => c !== 'Off');
+    if (o.join() === n.join()) return null;
+    const src = act === 'SWAP_SCHEDULE' ? 'swap' : act === 'ADJUST_SCHEDULE' ? 'adj' : firstPub[d] ? (ts >= firstPub[d] ? 'edit' : 'draft') : (month >= AUD_DRAFT_FROM ? 'draft' : 'edit');
+    return { i, ts, by: edName && edName !== 'Unknown' ? edName : nm(edId), date, empId, dept: d, old, nw, src,
+      ref: String(ref || '').replace(/\d{4}-\d{2}-\d{2}/g, x => `${+x.slice(8)} ${TH_MON_S[+x.slice(5, 7) - 1]}`).replace(/(กับ|ให้) (\S+)/g, (_, w, id) => `${w} ${employees[id] ? employees[id].fname : id}`).replace(/ -> /g, ' → '), kind: !ow.length && nw2.length ? 'add' : ow.length && !nw2.length ? 'del' : 'edit' };   // Off นับเป็นไม่มีเวร: Off -> ช = เพิ่ม, ช -> Off = ลบ
+  }).filter(Boolean), [data, employees, firstPub]);
+  const inDept = all.filter(x => !dept || x.dept === dept), draftN = inDept.filter(x => x.src === 'draft').length;
+  const base = inDept.filter(x => withDraft || x.src !== 'draft');
+  const pm = {};
+  base.forEach(x => { const p = pm[x.empId] = pm[x.empId] || { id: x.empId, add: 0, edit: 0, del: 0, n: 0 }; p[x.kind]++; p.n++; });
+  const people = Object.values(pm).sort((a, b) => b.n - a.n || nm(a.id).localeCompare(nm(b.id), 'th'));
+  const scoped = base.filter(x => !emp || x.empId === emp);
+  const cnt = k => scoped.filter(x => x.kind === k).length;
+  const list = scoped.filter(x => !kind || x.kind === kind).sort((a, b) => sort === 'ts' ? (b.ts > a.ts ? 1 : b.ts < a.ts ? -1 : b.i - a.i) : (a.date > b.date ? 1 : a.date < b.date ? -1 : a.ts > b.ts ? 1 : -1));
+  const shown = list.slice(0, limit), groups = [];
+  shown.forEach(x => { const k = sort === 'ts' ? x.ts.slice(0, 10) : x.date; if (!groups.length || groups[groups.length - 1].k !== k) groups.push({ k, items: [] }); groups[groups.length - 1].items.push(x); });
+  const pubs = dept ? (pubLog[dept] || []) : [];
+  const exportCsv = () => {
+    if (!list.length) return Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับส่งออก', 'info');
+    downloadCSV([[`ประวัติแก้เวร แผนก: ${dept || 'ทุกแผนก'}`, `เดือน: ${ymTh(month)}`, emp ? `พนักงาน: ${nm(emp)}` : ''], '',
+      'เวลาที่แก้,วันที่เวร,รหัสพนักงาน,ชื่อ-สกุล,แผนก,ประเภท,เดิม,ใหม่,ที่มา,รายละเอียด,ผู้แก้',
+      ...list.map(x => [x.ts, x.date, x.empId, nm(x.empId), x.dept, AUD_KIND[x.kind][0], x.old || '-', x.nw || '-', AUD_SRC[x.src][0], (x.ref || '').replace(/"/g, "'"), x.by])], `ประวัติแก้เวร_${dept || 'ทุกแผนก'}_${month}.csv`);
+  };
+  const Tile = ({ k, label, n, tone }) => <button onClick={() => setKind(kind === k ? '' : k)} aria-pressed={kind === k}
+    className={`rounded-2xl p-3 text-left border transition-all ${kind === k ? 'ring-2 ring-primary border-transparent bg-white shadow-sm' : 'bg-white border-slate-200 hover:bg-slate-50'}`}>
+    <span className={`block text-2xl font-bold leading-none ${tone}`}>{n}</span><span className="block text-xs font-semibold text-slate-500 mt-1.5">{label}</span></button>;
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white p-4 sm:p-5 rounded-[28px] shadow-sm border border-slate-100 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div><h2 className="font-head text-lg font-semibold text-slate-800">ประวัติแก้ไขตารางเวร</h2>
+            <p className="text-xs text-slate-500 mt-0.5">การเพิ่ม แก้ไข และลบเวร หลังส่งตารางแล้ว</p></div>
+          <div className="flex gap-2 shrink-0">
+            <button onClick={() => { delete cache.current[month]; setTick(t => t + 1); }} aria-label="โหลดใหม่" title="โหลดใหม่" className="h-10 w-10 rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><i className={`fa-solid fa-rotate-right ${loading ? 'animate-spin' : ''}`} aria-hidden="true"></i></button>
+            <button onClick={exportCsv} className={BTN}><i className="fa-solid fa-file-excel mr-1.5 text-emerald-600" aria-hidden="true"></i>ส่งออก</button>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+          <input type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} aria-label="เดือน" className={IN} />
+          <select value={dept} onChange={e => setDept(e.target.value)} disabled={role === 'supervisor'} aria-label="แผนก" className={`${IN} bg-white disabled:bg-slate-100 disabled:text-slate-500`}>{role === 'admin' && <option value="">ทุกแผนก</option>}{DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}</select>
+          <select value={emp} onChange={e => setEmp(e.target.value)} aria-label="พนักงาน" className={`col-span-2 md:col-span-1 ${IN}`}><option value="">ทุกคน ({people.length})</option>{people.map(p => <option key={p.id} value={p.id}>{nm(p.id)} ({p.n})</option>)}</select>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          {dept && (pubs.length ? pubs.map((p, i) => <span key={i} className={`px-2.5 py-1 rounded-full ${p.a === 'PUBLISH_SCHEDULE' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}><i className={`fa-solid ${p.a === 'PUBLISH_SCHEDULE' ? 'fa-paper-plane' : 'fa-lock-open'} mr-1`} aria-hidden="true"></i>{p.a === 'PUBLISH_SCHEDULE' ? 'ส่งตาราง' : 'ปลดล็อก'} {audWhen(p.t)} · {p.by}</span>)
+            : <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600"><i className="fa-solid fa-pen-ruler mr-1" aria-hidden="true"></i>ยังไม่ส่งตารางเดือนนี้</span>)}
+          {draftN > 0 && <label className="ml-auto inline-flex items-center gap-2 h-8 px-3 rounded-full bg-slate-50 border border-slate-200 text-slate-600 cursor-pointer">
+            <input type="checkbox" checked={withDraft} onChange={e => setWithDraft(e.target.checked)} className="w-4 h-4 rounded border-slate-300" />รวมช่วงจัดตารางก่อนส่ง ({draftN})</label>}
+        </div>
+      </div>
+
+      {err ? <div className="bg-white rounded-2xl border border-rose-200 p-6 text-center text-rose-700 font-semibold">{err}</div>
+        : !data ? <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center text-slate-500"><div className="w-9 h-9 mx-auto mb-3 rounded-full border-4 border-pink-100 border-t-primary animate-spin" aria-hidden="true"></div>กำลังโหลดประวัติ...</div>
+        : <div className="grid lg:grid-cols-[300px_1fr] gap-4 items-start">
+          <div className="space-y-4">
+            <div className="grid grid-cols-4 lg:grid-cols-2 gap-2">
+              <Tile k="" label="ทั้งหมด" n={scoped.length} tone="text-slate-800" />
+              <Tile k="add" label="เพิ่ม" n={cnt('add')} tone="text-emerald-600" />
+              <Tile k="edit" label="แก้ไข" n={cnt('edit')} tone="text-sky-600" />
+              <Tile k="del" label="ลบ" n={cnt('del')} tone="text-rose-600" />
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between"><h3 className="font-head font-semibold text-slate-800 text-sm">รายคน</h3><span className="text-xs text-slate-500">{people.length} คน</span></div>
+              {people.length ? <ul className="max-h-[360px] overflow-y-auto divide-y divide-slate-50">{people.map(p => (
+                <li key={p.id}><button onClick={() => setEmp(emp === p.id ? '' : p.id)} aria-pressed={emp === p.id} className={`w-full flex items-center gap-3 px-4 py-2.5 text-left ${emp === p.id ? 'bg-pink-50' : 'hover:bg-slate-50'}`}>
+                  <span className="flex-1 min-w-0"><span className="block text-sm font-semibold text-slate-800 truncate">{nm(p.id)}</span>{!dept && <span className="block text-xs text-slate-500 truncate">{employees[p.id]?.dept || '-'}</span>}</span>
+                  <span className="flex gap-1 text-xs font-bold shrink-0">{p.add > 0 && <span className="px-1.5 rounded bg-emerald-50 text-emerald-700">+{p.add}</span>}{p.edit > 0 && <span className="px-1.5 rounded bg-sky-50 text-sky-700">~{p.edit}</span>}{p.del > 0 && <span className="px-1.5 rounded bg-rose-50 text-rose-700">−{p.del}</span>}</span>
+                </button></li>))}</ul>
+                : <p className="px-4 py-6 text-center text-sm text-slate-400">ไม่มีรายการ</p>}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-head font-semibold text-slate-800 text-sm">{emp ? nm(emp) : 'รายการเปลี่ยนแปลง'} <span className="text-slate-500 font-normal">· {list.length} รายการ</span></h3>
+              <div className="flex bg-slate-100 p-1 rounded-full text-xs font-bold" role="group" aria-label="เรียงตาม">
+                {[['ts', 'วันที่แก้ไข'], ['date', 'วันที่เวร']].map(([k, l]) => <button key={k} onClick={() => setSort(k)} aria-pressed={sort === k} className={`h-8 px-3 rounded-full ${sort === k ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>{l}</button>)}
+              </div>
+            </div>
+            {!list.length ? <div className="p-10 text-center text-slate-400"><i className="fa-solid fa-clipboard-check text-3xl mb-2 block" aria-hidden="true"></i><p className="text-sm font-semibold">{all.length ? 'ไม่มีการเปลี่ยนแปลงตามที่เลือก' : 'ยังไม่มีประวัติการแก้เวรในเดือนนี้'}</p></div>
+              : <div>{groups.map(g => (
+                <section key={g.k}>
+                  <h4 className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur px-4 py-1.5 text-xs font-bold text-slate-600 border-y border-slate-100">{sort === 'ts' ? 'แก้เมื่อ ' : 'เวรวันที่ '}{audDay(g.k)} {+g.k.slice(0, 4) + 543}</h4>
+                  <ul className="divide-y divide-slate-50">{g.items.map(x => { const K = AUD_KIND[x.kind], S = AUD_SRC[x.src]; return (
+                    <li key={x.i} className="px-4 py-3 flex gap-3">
+                      <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs ${K[1]}`} aria-hidden="true"><i className={`fa-solid ${K[2]}`}></i></span>
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-semibold text-slate-800">{nm(x.empId)}</span>{!dept && <span className="text-xs text-slate-500">{x.dept}</span>}
+                          <span className="text-xs font-semibold text-slate-500">{sort === 'ts' ? `เวรวันที่ ${audDay(x.date)}` : `แก้ ${audWhen(x.ts)}`}</span></div>
+                        <div className="flex flex-wrap items-center gap-1.5"><AudCells v={x.old} old /><i className="fa-solid fa-arrow-right text-xs text-slate-400 mx-0.5" aria-label="เป็น"></i><AudCells v={x.nw} /><span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${K[1]}`}>{K[0]}</span></div>
+                        <p className="text-xs text-slate-500"><span className={`font-semibold ${S[1]}`}><i className={`fa-solid ${S[2]} mr-1`} aria-hidden="true"></i>{S[0]}</span>{x.ref && <> · {x.ref}</>}</p>
+                        <p className="text-xs text-slate-400">โดย {x.by}{sort === 'ts' ? ` · ${x.ts.slice(11, 16)} น.` : ''}</p>
+                      </div>
+                    </li>); })}</ul>
+                </section>))}
+                {list.length > limit && <div className="p-3 text-center"><button onClick={() => setLimit(l => l + 100)} className={BTN}>แสดงเพิ่ม ({list.length - limit})</button></div>}
+              </div>}
+          </div>
+        </div>}
+    </div>
+  );
+};
+
 function ReportView({ ensureRange = async () => {}, role, user, records, setRecords, employees, schedules: schedulesRaw, setSchedules, sendToGoogleSheet, settings, setSettings, swaps = [], reload: reload0 = async () => {}, start = null }) {
   const reload = async () => { busyAdd(1); try { return await reload0(); } finally { busyAdd(-1); } };   // โหลดข้อมูลใหม่หลังบันทึก ก็ขึ้นวงกลมหมุนด้วย
   const now = new Date(), todayStr = fmtInput(now), defMonth = todayStr.slice(0, 7);
@@ -3174,7 +3308,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   };
 
   // ---------- UI ----------
-  const TAB_ICON = { logs: 'fa-clock-rotate-left', summary: 'fa-bolt', schedules: 'fa-calendar-days', exceptions: 'fa-triangle-exclamation', swaps: 'fa-right-left' };
+  const TAB_ICON = { logs: 'fa-clock-rotate-left', summary: 'fa-bolt', schedules: 'fa-calendar-days', exceptions: 'fa-triangle-exclamation', swaps: 'fa-right-left', audit: 'fa-clipboard-list' };
   const tabBtn = (k, label) => <button key={k} onClick={() => setAdminTab(k)} aria-pressed={adminTab === k} className="flex flex-col items-center gap-1.5 min-w-[64px] shrink-0">
     <span className={`relative w-[52px] h-[52px] rounded-2xl flex items-center justify-center text-lg transition-all ${adminTab === k ? 'bg-primary text-white shadow-md' : 'bg-white text-pink-700 border-[1.5px] border-pink-100 hover:bg-pink-50'}`}><i className={`fa-solid ${TAB_ICON[k]}`} aria-hidden="true"></i>
       {k === 'swaps' && pendingSw > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-secondary text-white text-xs font-bold flex items-center justify-center">{pendingSw}</span>}</span>
@@ -3193,10 +3327,18 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const swapDone = new Set();   // ช่องที่เปลี่ยนจากคำขอที่อนุมัติแล้ว (จุดเขียว)
   const cellsOf = s => [[s.empId, s.dateA], [s.empId, s.dateB], ...(s.friendId ? [[s.friendId, s.dateA], [s.friendId, s.dateB]] : [])];
   swaps.forEach(s => { if (s.status === 'pending') cellsOf(s).forEach(([e, d]) => swapCells.add(d + '_' + e)); else if (s.status === 'approved') cellsOf(s).forEach(([e, d]) => swapDone.add(d + '_' + e)); });
+  if (adminTab === 'audit') return (
+    <div className="space-y-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 print-hide">
+        <div className="flex gap-2 bg-slate-100 p-1.5 rounded-xl w-fit max-w-full overflow-x-auto">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}</div>
+      </div>
+      <AuditHistory role={role} user={user} employees={employees} initDept={filterDept} initMonth={matrixMonth} />
+    </div>
+  );
   if (adminTab === 'swaps') return (
     <div className="space-y-4">
       <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 print-hide">
-        <div className="flex bg-slate-100 p-1.5 rounded-xl w-fit max-w-full overflow-x-auto">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}</div>
+        <div className="flex gap-2 bg-slate-100 p-1.5 rounded-xl w-fit max-w-full overflow-x-auto">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}</div>
       </div>
       <SwapApprovals role={role} user={user} employees={employees} schedules={schedules} records={records} settings={settings} swaps={swaps} reload={reload} />
     </div>
@@ -3346,7 +3488,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
 
       <div className="bg-white p-4 sm:p-5 rounded-[28px] shadow-sm border border-slate-100 mb-4 print-hide">
         <div className="flex flex-col lg:flex-row gap-4 lg:items-center justify-between mb-4 border-b border-slate-100 pb-4">
-          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="เมนูจัดการ">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}</div>
+          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="เมนูจัดการ">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}</div>
           <div className="flex flex-wrap gap-2 justify-end items-center">
             {adminTab === 'logs' && role === 'admin' && <button onClick={() => setAddData({ empId: '', date: '', shiftId: '', timeIn: '', timeOut: '' })} className="h-10 px-4 bg-primary hover:opacity-90 text-white rounded-full text-xs font-bold transition-colors shadow-sm"><i className="fa-solid fa-plus mr-1.5"></i>เพิ่มย้อนหลัง</button>}
             {adminTab === 'schedules' && <button onClick={openAuto} disabled={!filterDept || locked} title={locked ? 'ตารางเวรส่งแล้ว' : ''} className="h-10 px-4 bg-pink-50 hover:bg-pink-100 text-primary border border-pink-200 rounded-full text-xs font-bold disabled:opacity-50 transition-colors shadow-sm"><i className="fa-solid fa-wand-magic-sparkles mr-1.5"></i>จัดเวรออโต้</button>}
