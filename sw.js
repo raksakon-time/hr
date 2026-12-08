@@ -6,3 +6,22 @@ self.addEventListener('fetch', e => {
   if (e.request.mode !== 'navigate') return;          // ไฟล์อื่น / การเรียก Apps Script ผ่านตามปกติ
   e.respondWith(fetch(e.request).catch(() => new Response(OFFLINE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
 });
+
+// ===== แจ้งเตือนบนมือถือ (Web Push จาก Apps Script) =====
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.t || 'รักษ์สกล Time', {
+    body: d.b || 'มีการแจ้งเตือนใหม่', icon: 'icon-192.png', lang: 'th',
+    tag: d.g || undefined, renotify: !!d.g, data: { u: d.u || '' }, vibrate: [120, 60, 120]
+  }));
+});
+self.addEventListener('notificationclick', e => {   // กดแจ้งเตือน -> เปิดแอปหน้าที่เกี่ยวข้อง (แอปเปิดอยู่แล้วก็สลับไปหน้านั้น)
+  e.notification.close();
+  const u = (e.notification.data && e.notification.data.u) || '';
+  const url = new URL(u ? './?go=' + encodeURIComponent(u) : './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const c = list.find(w => w.url.indexOf(self.registration.scope) === 0);
+    if (c) { c.postMessage({ type: 'go', u }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
+});
