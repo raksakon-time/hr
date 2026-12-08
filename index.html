@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '7/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '7/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -144,7 +144,7 @@ const resolveTarget = (now, sch, id, shift) => {
 };
 
 let pendingWrites = 0, writeSeq = 0, syncing = false, lastWriteVer = null;   // lastWriteVer: เวอร์ชันข้อมูลหลังบันทึกครั้งล่าสุด (ใช้เลือกโหลดแบบเบา)
-const READ_ACTIONS = ['getInitialData', 'getRecent', 'getSchedData', 'getMonth', 'getVersion', 'getAudit'];
+const READ_ACTIONS = ['getInitialData', 'getRecent', 'getSchedData', 'getMonth', 'getVersion', 'getAudit', 'getPushKey', 'pushSubscribe', 'pushUnsubscribe', 'pushTest', 'pushFlush'];
 // สถานะ "กำลังประมวลผล" ให้หน้าจัดการแสดงวงกลมหมุน
 let uiBusy = 0;
 const busySubs = new Set();
@@ -152,7 +152,7 @@ const busyAdd = n => { uiBusy = Math.max(0, uiBusy + n); busySubs.forEach(f => f
 const sendToGoogleSheet = async (action, payload = {}, retries = 3) => {
   const write = !READ_ACTIONS.includes(action);
   if (write) { pendingWrites++; writeSeq++; busyAdd(1); }
-  try { const r = await postToSheet_(action, payload, retries); if (write && r?._ver) lastWriteVer = r._ver; return r; }
+  try { const r = await postToSheet_(action, payload, retries); if (write && r?._ver) lastWriteVer = r._ver; if (r?._push) pushQuiet('pushFlush'); return r; }
   finally { if (write) { pendingWrites--; writeSeq++; busyAdd(-1); } }
 };
 // วงกลมหมุนกลางจอ ขึ้นเมื่อรอเกิน 0.3 วินาที และกันการกดซ้ำระหว่างรอ
@@ -582,6 +582,154 @@ const ThemeModal = ({ theme, onPick, head, onHead, onClose }) => (
     </div>
   </div></ToBody>
 );
+
+// ================= แจ้งเตือนบนมือถือ (Web Push) — เด้งแม้ปิดแอป / ปิดหน้าจอ · ใช้ได้เฉพาะหน้าเว็บบน GitHub Pages หรือแอปที่ติดตั้งบนหน้าจอโฮม =================
+const PUSH_APP_URL = 'https://raksakon-time.github.io/hr/';
+const PUSH_TYPES = [   // [รหัส, ชื่อ, คำอธิบาย, ไอคอน, ใครเห็น]
+  ['req', 'คำขอของฉัน', 'อนุมัติ / ไม่อนุมัติ และเมื่อเพื่อนขอสลับเวรกับเรา', 'fa-circle-check', 'staff'],
+  ['change', 'เวรของฉันถูกเปลี่ยน', 'หัวหน้าแก้เวร หรือคำขอที่เกี่ยวกับเราได้รับอนุมัติ', 'fa-pen-to-square', 'staff'],
+  ['publish', 'ตารางเวรเดือนใหม่', 'เมื่อหัวหน้าส่งตารางเวร หรือส่งใหม่หลังแก้ไข', 'fa-calendar-check', 'staff'],
+  ['in', 'เตือนก่อนเข้าเวร 15 นาที', 'เฉพาะเมื่อยังไม่ได้ลงเวลาเข้า', 'fa-bell', 'staff'],
+  ['out', 'เตือนลืมลงเวลาออก', 'เลยเวลาเลิกเวร 30 นาทีแล้วยังไม่ลงเวลาออก', 'fa-right-from-bracket', 'staff'],
+  ['head', 'คำขอใหม่รออนุมัติ', 'รวมถึงเมื่อแอดมินปลดล็อกตารางเวรของแผนก', 'fa-inbox', 'head'],
+  ['admin', 'แผนกส่งตารางเวร', 'ทุกแผนก รวมถึงการส่งใหม่หลังปลดล็อก', 'fa-paper-plane', 'admin']
+];
+const pushTypesFor = role => PUSH_TYPES.filter(t => role === 'admin' ? t[4] === 'admin' : t[4] === 'staff' || (role === 'supervisor' && t[4] === 'head'));
+const pushIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const pushEnv = () => {
+  if (/google(usercontent)?\.com$/.test(location.hostname)) return 'gas';
+  const ios = pushIOS(), hasPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+  if (ios && !pushStandalone()) return /Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent) ? 'ios-inapp' : 'ios-install';
+  if (ios && !hasPush) return 'ios-old';
+  return hasPush ? 'ok' : 'unsupported';
+};
+const pushB64 = s => { const b = atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const pushDevice = () => { const u = navigator.userAgent;
+  return (/iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || pushIOS() ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'อื่น ๆ') + ' · ' + (/SamsungBrowser/.test(u) ? 'Samsung Internet' : /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome/.test(u) ? 'Chrome' : /Firefox|FxiOS/.test(u) ? 'Firefox' : 'Safari'); };
+const pushReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('ตัวรับแจ้งเตือนของแอปยังไม่พร้อม ลองปิดแล้วเปิดแอปใหม่')), 8000))]);
+const pushMine = () => { try { return localStorage.getItem('rt_push') || ''; } catch (e) { return ''; } };
+const pushSeen = () => { try { return !!localStorage.getItem('rt_push_seen'); } catch (e) { return true; } };
+const pushSetMine = v => { try { v ? localStorage.setItem('rt_push', v) : localStorage.removeItem('rt_push'); } catch (e) {} };
+const pushQuiet = (action, payload) => fetch(GAS_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, payload }) }).then(r => r.json()).catch(() => null);
+// สมัคร / ต่ออายุการรับแจ้งเตือนของเครื่องนี้ (off = undefined คงค่าที่ตั้งไว้เดิม)
+const pushRegister = async (user, off, quiet) => {
+  const call = quiet ? pushQuiet : postToSheet_;
+  const reg = await pushReady();
+  let s = await reg.pushManager.getSubscription();
+  const k = (await call('getPushKey', {}))?.key; if (!k) throw new Error('ติดต่อระบบไม่ได้');
+  const want = pushB64(k), cur = s?.options?.applicationServerKey;
+  if (s && cur && new Uint8Array(cur).join() !== want.join()) { await s.unsubscribe(); s = null; }   // กุญแจระบบเปลี่ยน -> สมัครใหม่
+  if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+  const j = s.toJSON();
+  const r = await call('pushSubscribe', { empId: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, device: pushDevice(), off });
+  if (r?.status !== 'success') throw new Error(r?.message || 'บันทึกไม่สำเร็จ');
+  pushSetMine(user.id);
+  return s;
+};
+
+const PushSwitch = ({ on, onChange, label, sub, ico, disabled }) => (
+  <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} className="w-full flex items-center gap-3 py-3 text-left disabled:opacity-50">
+    <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${on ? 'bg-pink-50 text-primary' : 'bg-slate-100 text-slate-400'}`} aria-hidden="true"><i className={`fa-solid ${ico}`}></i></span>
+    <span className="flex-1 min-w-0"><span className="block font-semibold text-slate-800">{label}</span><span className="block text-xs text-slate-500">{sub}</span></span>
+    <span className={`relative w-12 h-7 rounded-full shrink-0 transition-colors ${on ? 'bg-primary' : 'bg-slate-300'}`} aria-hidden="true"><span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${on ? 'left-6' : 'left-1'}`}></span></span>
+  </button>
+);
+const PushStep = ({ n, ico, children }) => (
+  <li className="flex items-start gap-3"><span className="w-7 h-7 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center shrink-0">{n}</span>
+    <span className="flex-1 text-sm text-slate-700 pt-0.5">{children}{ico && <i className={`fa-solid ${ico} text-primary ml-1.5`} aria-hidden="true"></i>}</span></li>
+);
+
+const NotifyModal = ({ user, role, employees, onClose }) => {
+  const env = useMemo(pushEnv, []);
+  const [perm, setPerm] = useState(() => (typeof Notification !== 'undefined' ? Notification.permission : 'default'));
+  const [sub, setSub] = useState(null), [srv, setSrv] = useState(undefined), [off, setOff] = useState([]), [busy, setBusy] = useState(''), [msg, setMsg] = useState(null);
+  useEffect(() => {
+    try { localStorage.setItem('rt_push_seen', '1'); } catch (e) {}
+    if (env !== 'ok') { setSrv(null); return; }
+    (async () => {
+      try {
+        const reg = await pushReady(), s = await reg.pushManager.getSubscription(); setSub(s);
+        const r = s ? await pushQuiet('getPushKey', { endpoint: s.endpoint }) : null;
+        setSrv(r?.sub || null); if (r?.sub) setOff(r.sub.off || []);
+        if (s && !r?.sub && pushMine() === user.id) pushSetMine('');
+      } catch (e) { setSrv(null); }
+    })();
+  }, []);
+  const on = !!(sub && srv && srv.emp === user.id), other = sub && srv && srv.emp !== user.id;
+  const run = async (k, f) => { setBusy(k); setMsg(null); try { await f(); } catch (e) { setMsg(['err', e.message || String(e)]); } finally { setBusy(''); } };
+  const enable = () => run('on', async () => {
+    const p = await Notification.requestPermission(); setPerm(p);
+    if (p !== 'granted') return;
+    const s = await pushRegister(user, off); setSub(s); setSrv({ emp: user.id, off });
+    setMsg(['ok', 'เปิดการแจ้งเตือนบนเครื่องนี้แล้ว ลองกด "ทดสอบ" ได้เลย']);
+  });
+  const disable = () => run('off', async () => {
+    const ep = sub?.endpoint; try { await sub?.unsubscribe(); } catch (e) {}
+    if (ep) await postToSheet_('pushUnsubscribe', { endpoint: ep });
+    pushSetMine(''); setSub(null); setSrv(null); setMsg(['ok', 'ปิดการแจ้งเตือนบนเครื่องนี้แล้ว']);
+  });
+  const test = () => run('test', async () => { const r = await postToSheet_('pushTest', { endpoint: sub.endpoint }); if (r?.status === 'success') setMsg(['ok', r.message]); });
+  const toggle = (k, v) => {
+    const next = v ? off.filter(x => x !== k) : [...new Set([...off, k])]; setOff(next);
+    const j = sub.toJSON();
+    pushQuiet('pushSubscribe', { empId: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, device: pushDevice(), off: next });
+  };
+  const otherName = other ? (employees[srv.emp] ? `${employees[srv.emp].fname} ${employees[srv.emp].lname}` : srv.emp) : '';
+
+  return (
+    <ToBody><div className="fixed inset-0 z-[300] bg-slate-900/50 flex items-end sm:items-center justify-center print-hide" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="push-title" className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between"><h3 id="push-title" className="font-head text-lg font-semibold text-slate-800">การแจ้งเตือน</h3><button onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark"></i></button></div>
+
+        {env === 'gas' && <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-3">
+          <p className="font-semibold text-amber-900">ลิงก์นี้รับแจ้งเตือนไม่ได้</p>
+          <p className="text-sm text-amber-900">หน้านี้เปิดผ่านลิงก์ของ Google ซึ่งไม่รองรับการแจ้งเตือน ให้เปิดแอปจากลิงก์ด้านล่างแทน แล้วกดปุ่มกระดิ่งอีกครั้ง</p>
+          <a href={PUSH_APP_URL} target="_blank" rel="noopener" className="flex items-center justify-center gap-2 h-12 rounded-xl bg-primary text-white font-bold" style={{ textDecoration: 'none' }}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>เปิด raksakon-time.github.io/hr</a>
+        </div>}
+
+        {(env === 'ios-install' || env === 'ios-inapp') && <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-3">
+          <p className="font-semibold text-sky-900"><i className="fa-brands fa-apple mr-1.5" aria-hidden="true"></i>iPhone ต้องติดตั้งแอปบนหน้าจอโฮมก่อน</p>
+          <ol className="space-y-2.5">
+            {env === 'ios-inapp' && <PushStep n="0">ตอนนี้เปิดอยู่ในแอปอื่น (เช่น LINE) ให้กด <b>⋯</b> แล้วเลือก <b>เปิดใน Safari</b></PushStep>}
+            <PushStep n="1" ico="fa-arrow-up-from-bracket">ใน Safari กดปุ่ม <b>แชร์</b></PushStep>
+            <PushStep n="2" ico="fa-square-plus">เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วกด <b>เพิ่ม</b></PushStep>
+            <PushStep n="3" ico="fa-mobile-screen">เปิดแอป <b>RStime</b> จากไอคอนบนหน้าจอโฮม เข้าสู่ระบบ แล้วกดปุ่มกระดิ่งอีกครั้ง</PushStep>
+          </ol>
+          <p className="text-xs text-sky-800">ต้องเป็น iOS 16.4 ขึ้นไป</p>
+        </div>}
+        {env === 'ios-old' && <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">iOS ของเครื่องนี้ยังไม่รองรับการแจ้งเตือน กรุณาอัปเดตเป็น iOS 16.4 ขึ้นไป (การตั้งค่า › ทั่วไป › รายการอัปเดตซอฟต์แวร์)</div>}
+        {env === 'unsupported' && <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน แนะนำเปิดด้วย Chrome</div>}
+
+        {env === 'ok' && <>
+          <div className={`rounded-2xl p-4 flex items-center gap-3 ${on ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-50 border border-slate-200'}`}>
+            <span className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0 ${on ? 'bg-emerald-500 text-white' : 'bg-white text-slate-400 border border-slate-200'}`} aria-hidden="true"><i className={`fa-solid ${on ? 'fa-bell' : 'fa-bell-slash'}`}></i></span>
+            <div className="flex-1 min-w-0">
+              <p className={`font-semibold ${on ? 'text-emerald-900' : 'text-slate-800'}`}>{srv === undefined ? 'กำลังตรวจสอบ...' : on ? 'เปิดอยู่บนเครื่องนี้' : other ? 'เครื่องนี้รับแจ้งเตือนของคนอื่นอยู่' : 'ยังไม่เปิดบนเครื่องนี้'}</p>
+              <p className="text-xs text-slate-600">{on ? pushDevice() + ' · เด้งแม้ปิดแอปหรือปิดหน้าจอ' : other ? `ตอนนี้ส่งถึง ${otherName}` : 'เปิดครั้งเดียว ใช้ได้จนกว่าจะปิด'}</p>
+            </div>
+          </div>
+          {perm === 'denied' ? <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-900 space-y-1.5">
+            <p className="font-semibold">เครื่องนี้ปิดการแจ้งเตือนของแอปไว้</p>
+            <p>{pushIOS() ? 'ไปที่ การตั้งค่า › การแจ้งเตือน › RStime แล้วเปิด "อนุญาตการแจ้งเตือน"' : 'แตะไอคอนหน้าช่องที่อยู่เว็บ › การอนุญาต › การแจ้งเตือน › อนุญาต (หรือ การตั้งค่าเครื่อง › แอป › Chrome › การแจ้งเตือน)'} แล้วกลับมาหน้านี้</p>
+          </div>
+            : !on ? <button onClick={enable} disabled={!!busy || srv === undefined} className="w-full h-14 rounded-2xl bg-primary hover:bg-pink-700 text-white font-bold text-lg flex items-center justify-center gap-2 disabled:opacity-60">
+              {busy === 'on' ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> : <i className="fa-solid fa-bell" aria-hidden="true"></i>}{other ? 'เปลี่ยนมารับของฉัน' : 'เปิดการแจ้งเตือน'}</button>
+            : <div className="grid grid-cols-2 gap-2">
+              <button onClick={test} disabled={!!busy} className="h-12 rounded-xl border-[1.5px] border-primary text-primary font-bold flex items-center justify-center gap-2 disabled:opacity-60">{busy === 'test' ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> : <i className="fa-solid fa-paper-plane" aria-hidden="true"></i>}ทดสอบ</button>
+              <button onClick={disable} disabled={!!busy} className="h-12 rounded-xl border-[1.5px] border-slate-200 text-slate-600 font-semibold flex items-center justify-center gap-2 disabled:opacity-60">{busy === 'off' ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> : <i className="fa-solid fa-bell-slash" aria-hidden="true"></i>}ปิดบนเครื่องนี้</button>
+            </div>}
+          {msg && <p role="status" className={`text-sm font-semibold ${msg[0] === 'ok' ? 'text-emerald-700' : 'text-rose-700'}`}>{msg[1]}</p>}
+          <div>
+            <p className="text-xs font-bold text-slate-500 tracking-wider mb-1">เลือกเรื่องที่ต้องการให้แจ้ง</p>
+            <div className="divide-y divide-slate-100">{pushTypesFor(role).map(([k, l, d, ico]) => <PushSwitch key={k} on={!off.includes(k)} onChange={v => toggle(k, v)} label={l} sub={d} ico={ico} disabled={!on} />)}</div>
+          </div>
+          <p className="text-xs text-slate-500 leading-relaxed">แจ้งเตือนเฉพาะเครื่องนี้ ถ้าใช้หลายเครื่องต้องเปิดทีละเครื่อง · ข้อความบนหน้าจอล็อกแสดงแบบสั้น · เตือนตามเวลา (ก่อนเข้าเวร / ลืมลงเวลาออก) อาจช้ากว่ากำหนดได้ไม่เกิน 5 นาที</p>
+        </>}
+      </div>
+    </div></ToBody>
+  );
+};
 
 // ================= ขอสลับเวร (พนักงานขอ -> หัวหน้าอนุมัติ -> ตารางเวรเปลี่ยนเอง) =================
 const SW_STATUS = {
@@ -1411,6 +1559,8 @@ function App() {
   const [now, setNow] = useState(new Date()), [loading, setLoading] = useState(true), [syncedAt, setSyncedAt] = useState(null), [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink'), [themeOpen, setThemeOpen] = useState(false), [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
   const [records, setRecords] = useState([]), [employees, setEmployees] = useState({}), [schedules, setSchedules] = useState({}), [swaps, setSwaps] = useState([]);
   const [settings, setSettings] = useState({ standardWorkDays: {} });
+  const [notifyOpen, setNotifyOpen] = useState(false), [pushOn, setPushOn] = useState(pushMine);
+  const [goTo, setGoTo] = useState(() => { try { const g = new URLSearchParams(location.search).get('go'); if (g) history.replaceState(null, '', location.pathname); return g || ''; } catch (e) { return ''; } });   // เปิดจากการกดแจ้งเตือน
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
   const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings), [schedules, employees, settings]);
   // หัวหน้า / แอดมิน: เดือนที่ปิดรอบจ่าย OT ไว้ (ใช้เทียบส่วนต่าง) ต้องมีข้อมูลครบ
@@ -1522,6 +1672,32 @@ function App() {
 
   useEffect(() => { loadFaceLite().catch(() => {}); }, []); // โหลดตัวตรวจใบหน้าล่วงหน้า
 
+  // แจ้งเตือน: กดแจ้งเตือนตอนแอปเปิดอยู่ -> ไปหน้าที่เกี่ยวข้อง · หลังเข้าสู่ระบบ ต่ออายุการสมัครของเครื่องนี้วันละครั้ง (เบราว์เซอร์อาจเปลี่ยนที่อยู่รับแจ้งเตือนเอง)
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const f = e => { if (e.data?.type === 'go') setGoTo(e.data.u || 'home'); };
+    navigator.serviceWorker.addEventListener('message', f);
+    return () => navigator.serviceWorker.removeEventListener('message', f);
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    setPushOn(pushMine());
+    if (pushEnv() !== 'ok' || Notification.permission !== 'granted' || pushMine() !== user.id) return;
+    const day = fmtInput(new Date()); let last = ''; try { last = localStorage.getItem('rt_push_sync') || ''; } catch (e) {}
+    if (last === day) return;
+    pushRegister(user, undefined, true).then(() => { try { localStorage.setItem('rt_push_sync', day); } catch (e) {} }).catch(() => {});
+  }, [user]);
+  useEffect(() => {
+    if (!user || !goTo) return;
+    const mgr = user.level === 'หัวหน้า' || user.dept === 'ADMIN';
+    if (goTo === 'calendar' || goTo === 'history') setTab(goTo);
+    else if (goTo === 'swap') setTab(user.dept !== 'ADMIN' ? 'swap' : 'home');
+    else if (mgr && (goTo === 'approve' || goTo === 'schedules')) { setMgrStart({ tab: goTo === 'approve' ? 'swaps' : 'schedules', k: Date.now() }); setTab('manager'); }
+    else if (mgr && goTo === 'manager') setTab('manager');
+    else setTab('home');
+    setGoTo('');
+  }, [user, goTo]);
+
   if (loading) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
       <div className="w-10 h-10 border-4 border-gray-200 border-t-primary rounded-full animate-spin mb-4"></div>
@@ -1558,6 +1734,7 @@ function App() {
         {!compact && <header className={`flex justify-between items-center px-6 pt-5 pb-2 ${plain ? 'text-slate-800' : 'text-white'} print-hide`}>
           <div className="flex flex-col">{tab !== 'home' ? <span className="font-head font-semibold tracking-wider text-primary">รักษ์สกล Time</span> : fest && <div className="leading-tight"><p className="font-bold tracking-wide">{fest.emoji} {fest.greet}</p>{fest.sub && <p className="text-xs font-semibold text-yellow-200">{fest.sub}</p>}</div>}</div>
           <div className="flex items-center gap-1">
+            <button onClick={() => setNotifyOpen(true)} aria-label={pushOn === user.id ? 'การแจ้งเตือน (เปิดอยู่)' : 'ตั้งค่าการแจ้งเตือน'} className={`relative w-11 h-11 rounded-full transition-colors ${plain ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className={`fa-${pushOn === user.id ? 'solid' : 'regular'} fa-bell text-lg`}></i>{pushOn !== user.id && !pushSeen() && <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-amber-400" aria-hidden="true"></span>}</button>
             <button onClick={() => setThemeOpen(true)} aria-label="เลือกสีของแอป" className={`w-11 h-11 rounded-full transition-colors ${plain ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-palette text-lg"></i></button>
             <button onClick={logout} aria-label="ออกจากระบบ" className={`w-11 h-11 rounded-full transition-colors ${plain ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-arrow-right-from-bracket text-lg"></i></button>
           </div>
@@ -1583,6 +1760,7 @@ function App() {
       </a>}
 
       {themeOpen && <ThemeModal theme={theme} onPick={applyTheme} head={headArt} onHead={applyHead} onClose={() => setThemeOpen(false)} />}
+      {notifyOpen && <NotifyModal user={user} role={role} employees={employees} onClose={() => { setNotifyOpen(false); setPushOn(pushMine()); }} />}
 
       <nav className="fixed bottom-0 left-0 w-full bg-white border-t border-slate-200 pb-safe print-hide bottom-nav-hide z-50">
         <div className="max-w-md mx-auto flex justify-around px-2">
