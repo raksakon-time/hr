@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '7/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '12/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -744,7 +744,10 @@ const swWork = l => (l || []).filter(s => SHIFT_TYPES[s]);
 const swCredit = l => (l || []).reduce((a, s) => a + (SHIFT_TYPES[s] ? SHIFT_TYPES[s].credit : 0), 0);
 const swShow = l => (l && l.length ? l.join(', ') : '-');
 const swDates = (schedules, empId) => Array.from({ length: 46 }, (_, i) => swAddDays(fmtInput(new Date()), i)).filter(d => swWork(shiftsOf(schedules, d, empId)).length);
-const swPendingCount = (swaps, employees, role, user) => (swaps || []).filter(s => s.status === 'pending' && (role === 'admin' || employees[s.empId]?.dept === user.dept) && s.empId !== user.id && s.friendId !== user.id).length;
+// แผนกที่ดูแลในฐานะหัวหน้า (user.mg): คอลัมน์ "แผนกที่ดูแล" ในชีต Employees มีค่า = ตามนั้น · ว่าง = ระดับหัวหน้าดูแลแผนกตัวเอง · แอดมิน = [] (ดูทุกแผนกผ่าน role)
+const mgOf = (u, employees) => { if (!u || u.dept === 'ADMIN') return []; const m = employees?.[u.id]?.manage || u.manage || []; return m.length ? m : u.level === 'หัวหน้า' ? [u.dept] : []; };
+const inMg = (user, dept) => !!dept && (user.mg || []).includes(dept);
+const swPendingCount = (swaps, employees, role, user) => (swaps || []).filter(s => s.status === 'pending' && (role === 'admin' || inMg(user, employees[s.empId]?.dept)) && s.empId !== user.id && s.friendId !== user.id).length;
 
 // a ให้เวรวัน dA แก่ b และรับเวรของ b วัน dB (dA = dB คือสลับเวรกันในวันเดียวกัน) — กติกาเดียวกับ Code.gs
 const swPlan = (schedules, a, b, dA, dB) => {
@@ -861,7 +864,7 @@ const pubAlerts = (settings, employees, depts) => {
   return out;
 };
 const PubAlert = ({ user, role, settings, employees, onGo, keep = false }) => {
-  const depts = role === 'admin' ? [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))] : [user.dept];
+  const depts = role === 'admin' ? [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))] : role === 'supervisor' ? user.mg : [user.dept];
   const list = pubAlerts(settings, employees, depts);
   if (!list.length) return null;
   const urgent = list.some(x => x.urgent);
@@ -1429,8 +1432,8 @@ const SwapCard = ({ sw, employees, schedules, records, settings, user, reload })
 };
 const SwapApprovals = ({ role, user, employees, schedules, records, settings, swaps, reload }) => {
   const [adjOpen, setAdjOpen] = useState(false);
-  const staff = Object.keys(employees).filter(id => employees[id].dept !== 'ADMIN' && (role === 'admin' || employees[id].dept === user.dept)).sort((x, y) => (employees[x].fname || '').localeCompare(employees[y].fname || ''));
-  const inScope = s => role === 'admin' || employees[s.empId]?.dept === user.dept;
+  const staff = Object.keys(employees).filter(id => employees[id].dept !== 'ADMIN' && (role === 'admin' || inMg(user, employees[id].dept))).sort((x, y) => (employees[x].fname || '').localeCompare(employees[y].fname || ''));
+  const inScope = s => role === 'admin' || inMg(user, employees[s.empId]?.dept);
   const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
   const pend = swaps.filter(s => s.status === 'pending' && inScope(s)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const done = swaps.filter(s => s.status !== 'pending' && inScope(s)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10);
@@ -1471,7 +1474,7 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
   const pick = k => { setSel(sel === k ? null : k); setMore(false); };
   const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem('rt_today', v ? '1' : '0'); } catch (e) {} };
   const today = fmtInput(now), yest = fmtInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)), adm = role === 'admin';
-  const ids = Object.keys(employees).filter(id => employees[id].dept !== 'ADMIN' && (adm || employees[id].dept === user.dept));
+  const ids = Object.keys(employees).filter(id => employees[id].dept !== 'ADMIN' && (adm || inMg(user, employees[id].dept)));
   const inScope = new Set(ids), nm = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
   const rows = [];
   ids.forEach(id => swWork(shiftsOf(schedules, today, id)).forEach(c => {
@@ -1486,9 +1489,9 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
   const pend = swPendingCount(swaps, employees, role, user);
   const wkAgo = fmtInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
   const forgotL = records.filter(r => r.date < today && r.date >= wkAgo && !r.timeOut && inScope.has(r.empId)).sort((a, b) => b.date.localeCompare(a.date)), forgot = forgotL.length;
-  const pendL = (swaps || []).filter(s => s.status === 'pending' && (adm || employees[s.empId]?.dept === user.dept) && s.empId !== user.id && s.friendId !== user.id);
+  const pendL = (swaps || []).filter(s => s.status === 'pending' && (adm || inMg(user, employees[s.empId]?.dept)) && s.empId !== user.id && s.friendId !== user.id);
   const workL = rows.filter(x => x.st === 'on').sort((a, b) => a.w.s - b.w.s);
-  const fn = id => employees[id]?.fname || id, dp = id => adm ? ` · ${employees[id]?.dept || ''}` : '';
+  const fn = id => employees[id]?.fname || id, dp = id => adm || (user.mg || []).length > 1 ? ` · ${employees[id]?.dept || ''}` : '';
   // รายกะวันนี้: ลงเวลาแล้ว / ทั้งหมด
   const byShift = Object.values(rows.filter(x => !(x.r && x.r.date === yest)).reduce((m, x) => { const k = x.c; (m[k] = m[k] || { c: k, w: x.w, n: 0, in: 0 }); m[k].n++; if (x.r) m[k].in++; return m; }, {})).sort((a, b) => a.w.s - b.w.s);
   // อัตรากำลัง 7 วันข้างหน้า ตามกรอบของแผนก
@@ -1555,16 +1558,18 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
 
 // ================= App =================
 function App() {
-  const [user, setUser] = useState(null), [tab, setTab] = useState('home'), [imgErr, setImgErr] = useState(false), [formOpen, setFormOpen] = useState(false);
+  const [authUser, setUser] = useState(null), [tab, setTab] = useState('home'), [imgErr, setImgErr] = useState(false), [formOpen, setFormOpen] = useState(false);
   const [now, setNow] = useState(new Date()), [loading, setLoading] = useState(true), [syncedAt, setSyncedAt] = useState(null), [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink'), [themeOpen, setThemeOpen] = useState(false), [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
   const [records, setRecords] = useState([]), [employees, setEmployees] = useState({}), [schedules, setSchedules] = useState({}), [swaps, setSwaps] = useState([]);
+  const mgKey = authUser ? mgOf(authUser, employees).join('|') : '';
+  const user = useMemo(() => authUser && { ...authUser, mg: mgOf(authUser, employees) }, [authUser, mgKey]);   // user.mg = แผนกที่ดูแล
   const [settings, setSettings] = useState({ standardWorkDays: {} });
   const [notifyOpen, setNotifyOpen] = useState(false), [pushOn, setPushOn] = useState(pushMine);
   const [goTo, setGoTo] = useState(() => { try { const g = new URLSearchParams(location.search).get('go'); if (g) history.replaceState(null, '', location.pathname); return g || ''; } catch (e) { return ''; } });   // เปิดจากการกดแจ้งเตือน
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
   const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings), [schedules, employees, settings]);
   // หัวหน้า / แอดมิน: เดือนที่ปิดรอบจ่าย OT ไว้ (ใช้เทียบส่วนต่าง) ต้องมีข้อมูลครบ
-  useEffect(() => { if (user && (user.level === 'หัวหน้า' || user.dept === 'ADMIN')) Object.keys(settings.payroll || {}).forEach(ym => ensureRange(`${ym}-01`, `${ym}-28`)); }, [settings.payroll, user]);   // ตารางที่พนักงานเห็น (ไม่รวมฉบับร่าง)
+  useEffect(() => { if (user && (user.mg.length || user.dept === 'ADMIN')) Object.keys(settings.payroll || {}).forEach(ym => ensureRange(`${ym}-01`, `${ym}-28`)); }, [settings.payroll, user]);   // ตารางที่พนักงานเห็น (ไม่รวมฉบับร่าง)
 
   // อัปเดตเฉพาะตอนนาทีเปลี่ยน (ค่าเดิม = ไม่ render ซ้ำ)
   useEffect(() => {
@@ -1689,7 +1694,7 @@ function App() {
   }, [user]);
   useEffect(() => {
     if (!user || !goTo) return;
-    const mgr = user.level === 'หัวหน้า' || user.dept === 'ADMIN';
+    const mgr = user.mg.length > 0 || user.dept === 'ADMIN';
     if (goTo === 'calendar' || goTo === 'history') setTab(goTo);
     else if (goTo === 'swap') setTab(user.dept !== 'ADMIN' ? 'swap' : 'home');
     else if (mgr && (goTo === 'approve' || goTo === 'schedules')) { setMgrStart({ tab: goTo === 'approve' ? 'swaps' : 'schedules', k: Date.now() }); setTab('manager'); }
@@ -1706,9 +1711,9 @@ function App() {
   );
   if (!user) return <LoginView employees={employees} onLogin={u => { setUser(u); setImgErr(false); }} />;
 
-  const isManager = user.level === 'หัวหน้า' || user.dept === 'ADMIN';
-  const role = user.dept === 'ADMIN' ? 'admin' : user.level === 'หัวหน้า' ? 'supervisor' : 'employee';
-  const swapBadge = isManager ? swPendingCount(swaps, employees, role, user) + pubAlerts(settings, employees, role === 'admin' ? [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))] : [user.dept]).length : 0;
+  const isManager = user.mg.length > 0 || user.dept === 'ADMIN';
+  const role = user.dept === 'ADMIN' ? 'admin' : user.mg.length ? 'supervisor' : 'employee';
+  const swapBadge = isManager ? swPendingCount(swaps, employees, role, user) + pubAlerts(settings, employees, role === 'admin' ? [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))] : user.mg).length : 0;
   const lastPhoto = records.reduce((b, r) => r.empId === user.id && r.photoInUrl && (!b || r.id > b.id) ? r : b, null);
   const avatar = lastPhoto && !imgErr ? driveImg(lastPhoto.photoInUrl, 'w400-h400') : `https://ui-avatars.com/api/?name=${user.fname}+${user.lname}&background=${theme === 'navy' ? 'e8ecf7' : 'fbcfe8'}&color=1e293b&size=150`;
   const compact = tab === 'home' && formOpen;
@@ -1741,13 +1746,13 @@ function App() {
         </header>}
         <main className={`group flex-grow px-4 sm:px-6 lg:px-8 ${compact ? 'mt-0' : plain ? 'plain mt-1' : 'mt-4'}`}>
           {(tab === 'home' && !compact || tab === 'calendar' || tab === 'manager') && <PubAlert key={tab === 'manager' ? 'm' : 'h'} user={user} role={role} settings={settings} employees={employees} keep={tab === 'manager'} onGo={isManager ? x => { setMgrStart({ tab: 'schedules', month: x.ym, dept: x.dept, k: Date.now() }); setTab('manager'); } : null} />}
-          {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.dept, diff: true, k: Date.now() }); setTab('manager'); }} />}
+          {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.mg[0], diff: true, k: Date.now() }); setTab('manager'); }} />}
           {tab === 'home' && <ActionPanelView user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} />}
           {tab === 'calendar' && <MyCalendarView user={user} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} />}
           {tab === 'swap' && <MySwapView user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
           {tab === 'manager' && isManager && (<div className="space-y-3">
-            <PageTitle sub={role === 'admin' ? 'แอดมิน · ทุกแผนก' : `หัวหน้า · แผนก ${user.dept}`} title="จัดการ" />
+            <PageTitle sub={role === 'admin' ? 'แอดมิน · ทุกแผนก' : `หัวหน้า · แผนก ${user.mg.join(', ')}`} title="จัดการ" />
             <Sheet wide><TodayBoard role={role} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} now={now} onGo={x => setMgrStart({ ...x, k: Date.now() })} />{typeof ReportView !== 'undefined'
             ? <ReportView key={mgrStart?.k || 0} start={mgrStart} ensureRange={ensureRange} role={role} user={user} records={records} setRecords={setRecords} employees={employees} schedules={schedules} setSchedules={setSchedules} sendToGoogleSheet={sendToGoogleSheet} settings={settings} setSettings={setSettings} swaps={swaps} reload={reload} />
             : <div className={`${CARD} p-8 text-center text-slate-500`}>ยังไม่ได้ติดตั้งโมดูลจัดการ (ReportView)</div>}</Sheet>
@@ -2686,7 +2691,7 @@ const ReportPreview = ({ title, sub, onPrint, onClose, children }) => {
 const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = {}, role, user, employees, swaps, records, defMonth, defDept, onClose }) => {
   const tmp = kind === 'temp';
   const depts = [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))].sort();
-  const [dept, setDept] = useState(role === 'supervisor' ? user.dept : (defDept || depts[0] || ''));
+  const [dept, setDept] = useState(role === 'supervisor' ? (inMg(user, defDept) ? defDept : user.mg[0]) : (defDept || depts[0] || ''));
   const [cut, setCut] = useState(() => { try { return +localStorage.getItem('rt_cutday') || 26; } catch (e) { return 26; } });
   const [month, setMonth] = useState(defMonth);
   const [my, mm] = month.split('-').map(Number), monthEnd = ym => `${ym}-${String(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()).padStart(2, '0')}`;
@@ -2711,8 +2716,8 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
         <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-slate-800">{tmp ? 'สรุปเวรรายวัน / Parttime' : 'แบบขออนุมัติ OT / เสริมเวร'}</h3><button onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark"></i></button></div>
         <p className="text-sm text-slate-500">{tmp ? 'สรุปเวรของพนักงาน Level "รายวัน" / "Parttime" ตามเวรที่ลงตารางเวร ในช่วงวันที่เลือก สำหรับคำนวณค่าจ้าง' : 'ดึงคำขอเพิ่มเวร OT / เสริมเวรที่หัวหน้าอนุมัติแล้ว ตามช่วงวันที่เลือก เพื่อพิมพ์เสนอผู้อำนวยการบริหาร'}</p>
         <div><label className={LABEL}>แผนก</label>
-          {role === 'supervisor' ? <p className="font-semibold text-slate-800">{dept}</p>
-            : <select value={dept} onChange={e => setDept(e.target.value)} className={`${FIELD} focus:border-primary`}>{depts.map(d => <option key={d} value={d}>{d}</option>)}</select>}
+          {role === 'supervisor' && user.mg.length < 2 ? <p className="font-semibold text-slate-800">{dept}</p>
+            : <select value={dept} onChange={e => setDept(e.target.value)} className={`${FIELD} focus:border-primary`}>{(role === 'supervisor' ? user.mg : depts).map(d => <option key={d} value={d}>{d}</option>)}</select>}
         </div>
         <div><label className={LABEL}>เดือนเงินเดือน</label><input type="month" value={month} onChange={e => pickMonth(e.target.value)} className={`${FIELD} focus:border-primary`} /></div>
         <div className="grid grid-cols-2 gap-3">
@@ -2858,8 +2863,8 @@ const PayDiffSheet = ({ items, employees, ym, snap, dept }) => {
 
 // หน้าต่างดูส่วนต่าง + พิมพ์ / PDF
 const PayDiffModal = ({ ym, snap, role, user, employees, records, schedules, defDept, onClose }) => {
-  const depts = role === 'supervisor' ? [user.dept] : [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))].sort();
-  const [dept, setDept] = useState(role === 'supervisor' ? user.dept : (defDept || ''));
+  const depts = role === 'supervisor' ? user.mg : [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))].sort();
+  const [dept, setDept] = useState(role === 'supervisor' ? (user.mg.length === 1 ? user.mg[0] : inMg(user, defDept) ? defDept : '') : (defDept || ''));
   const [printing, setPrinting] = useState(false);
   const today = fmtInput(new Date());
   const items = useMemo(() => payrollDiff(snap, ym, employees, records, schedules, today, dept ? [dept] : depts), [snap, ym, employees, records, schedules, dept]);
@@ -2879,8 +2884,8 @@ const PayDiffModal = ({ ym, snap, role, user, employees, records, schedules, def
       <div className="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 space-y-3" style={{ maxHeight: '92dvh' }} onClick={ev => ev.stopPropagation()}>
         <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-slate-800">ส่วนต่างหลังปิดรอบ · {ymTh(ym)}</h3><button onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark"></i></button></div>
         <p className="text-sm text-slate-500">ตัดรอบวันที่ {thDate(snap.cut, false)} · เทียบตัวเลขที่จ่ายตอนปิดรอบ กับการลงเวลาจริงตอนนี้ (หน่วย: วัน)</p>
-        {role !== 'supervisor' && <div><label className={LABEL}>แผนก</label>
-          <select value={dept} onChange={e => setDept(e.target.value)} className={`${FIELD} focus:border-primary`}><option value="">ทุกแผนก</option>{depts.map(d => <option key={d} value={d}>{d}</option>)}</select></div>}
+        {(role !== 'supervisor' || depts.length > 1) && <div><label className={LABEL}>แผนก</label>
+          <select value={dept} onChange={e => setDept(e.target.value)} className={`${FIELD} focus:border-primary`}><option value="">{role === 'supervisor' ? 'ทุกแผนกที่ดูแล' : 'ทุกแผนก'}</option>{depts.map(d => <option key={d} value={d}>{d}</option>)}</select></div>}
         <p className={`text-sm font-semibold rounded-xl p-3 ${money.length ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'}`}>{money.length ? `ยอดไม่ตรง ${money.length} คน · จ่ายเกิน ${r2(-money.filter(x => x.diff < 0).reduce((a, x) => a + x.diff, 0))} วัน · จ่ายขาด ${r2(money.filter(x => x.diff > 0).reduce((a, x) => a + x.diff, 0))} วัน` : 'ยอดตรงกับที่จ่ายทุกคน'}{items.length > money.length ? ` · เวรเปลี่ยนแต่ยอดเท่าเดิม ${items.length - money.length} คน` : ''}</p>
         <div className="space-y-2">
           {items.map(x => (
@@ -2906,7 +2911,7 @@ const PayrollBar = ({ role, user, ym, dept, employees, records, schedules, setti
   const snap = settings?.payroll?.[ym], today = fmtInput(new Date()), admin = role === 'admin';
   const [cut, setCut] = useState('');
   useEffect(() => { setCut(snap?.cut || (today.startsWith(ym) && today < `${ym}-25` ? today : `${ym}-25`)); }, [ym, snap?.cut]);
-  const depts = admin ? (dept ? [dept] : null) : [user.dept];
+  const depts = admin ? (dept ? [dept] : null) : inMg(user, dept) ? [dept] : user.mg;
   const diffs = useMemo(() => snap ? payrollDiff(snap, ym, employees, records, schedules, today, depts) : [], [snap, ym, employees, records, schedules, dept]);
   const money = payMoney(diffs);
   const close = async () => {
@@ -2943,7 +2948,7 @@ const PayAlert = ({ user, role, settings, employees, records, schedules, onGo })
   const today = fmtInput(new Date()), [ack, setAck] = useState(0);
   const list = useMemo(() => Object.entries(settings?.payroll || {}).filter(([ym]) => monthEndDs(ym) < today).map(([ym, snap]) => {
     const key = `payack_${user.id}_${ym}_${snap.at}`; let seen = false; try { seen = !!localStorage.getItem(key); } catch (e) {}
-    return seen ? null : { ym, snap, key, n: payMoney(payrollDiff(snap, ym, employees, records, schedules, today, role === 'admin' ? null : [user.dept])).length };
+    return seen ? null : { ym, snap, key, n: payMoney(payrollDiff(snap, ym, employees, records, schedules, today, role === 'admin' ? null : user.mg)).length };
   }).filter(x => x && x.n).sort((a, b) => b.ym.localeCompare(a.ym)), [settings, employees, records, schedules, ack]);
   if (!list.length) return null;
   return (
@@ -2951,7 +2956,7 @@ const PayAlert = ({ user, role, settings, employees, records, schedules, onGo })
       <p className="font-head font-semibold flex items-center gap-2"><i className="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>ตรวจสอบ OT หลังปิดรอบจ่าย</p>
       {list.map(x => (
         <div key={x.ym} className="flex items-center justify-between gap-2 text-sm font-semibold flex-wrap">
-          <span className="min-w-0">OT เดือน{ymTh(x.ym)} (ตัดรอบ {thDate(x.snap.cut)}) {role === 'admin' ? '' : `แผนก ${user.dept} `}มี {x.n} คนขึ้นเวรไม่ตรงกับที่จ่าย</span>
+          <span className="min-w-0">OT เดือน{ymTh(x.ym)} (ตัดรอบ {thDate(x.snap.cut)}) {role === 'admin' ? '' : `แผนก ${user.mg.join(', ')} `}มี {x.n} คนขึ้นเวรไม่ตรงกับที่จ่าย</span>
           <span className="flex gap-2 shrink-0">
             <button onClick={() => onGo(x)} className="h-9 px-3 rounded-full bg-white border border-current/20 text-xs font-bold">ดูส่วนต่าง</button>
             <button onClick={() => { try { localStorage.setItem(x.key, '1'); } catch (e) {} setAck(a => a + 1); }} className="h-9 px-3 rounded-full text-xs font-bold hover:bg-white/60">รับทราบ</button>
@@ -3035,7 +3040,7 @@ const audDay = ds => `${['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][
 const audWhen = ts => `${+ts.slice(8, 10)} ${TH_MON_S[+ts.slice(5, 7) - 1]} ${ts.slice(11, 16)} น.`;
 const AudCells = ({ v, old }) => { const a = audCells(v); return a.length ? a.map((x, i) => <span key={i} className={`inline-flex items-center h-7 px-2.5 rounded-lg text-sm font-bold ${old ? 'bg-slate-100 text-slate-500' : 'bg-pink-100 text-pink-800'}`}>{x}</span>) : <span className="inline-flex items-center h-7 px-2.5 rounded-lg text-sm font-semibold text-slate-400 border border-dashed border-slate-300">ว่าง</span>; };
 const AuditHistory = ({ role, user, employees, initDept = '', initMonth }) => {
-  const [month, setMonth] = useState(initMonth), [dept, setDept] = useState(role === 'supervisor' ? user.dept : initDept);
+  const [month, setMonth] = useState(initMonth), [dept, setDept] = useState(role === 'supervisor' ? (inMg(user, initDept) ? initDept : user.mg[0]) : initDept);
   const [emp, setEmp] = useState(''), [kind, setKind] = useState(''), [withDraft, setWithDraft] = useState(false), [sort, setSort] = useState('ts'), [limit, setLimit] = useState(60);
   const [data, setData] = useState(null), [loading, setLoading] = useState(false), [err, setErr] = useState(''), [tick, setTick] = useState(0);
   const cache = useRef({});
@@ -3097,7 +3102,7 @@ const AuditHistory = ({ role, user, employees, initDept = '', initMonth }) => {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
           <input type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} aria-label="เดือน" className={IN} />
-          <select value={dept} onChange={e => setDept(e.target.value)} disabled={role === 'supervisor'} aria-label="แผนก" className={`${IN} bg-white disabled:bg-slate-100 disabled:text-slate-500`}>{role === 'admin' && <option value="">ทุกแผนก</option>}{DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}</select>
+          <select value={dept} onChange={e => setDept(e.target.value)} disabled={role === 'supervisor' && user.mg.length < 2} aria-label="แผนก" className={`${IN} bg-white disabled:bg-slate-100 disabled:text-slate-500`}>{role === 'admin' && <option value="">ทุกแผนก</option>}{(role === 'supervisor' ? user.mg : DEPARTMENTS).map(d => <option key={d} value={d}>{d}</option>)}</select>
           <select value={emp} onChange={e => setEmp(e.target.value)} aria-label="พนักงาน" className={`col-span-2 md:col-span-1 ${IN}`}><option value="">ทุกคน ({people.length})</option>{people.map(p => <option key={p.id} value={p.id}>{nm(p.id)} ({p.n})</option>)}</select>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -3188,7 +3193,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   }, [schedulesRaw, pending]);
   const [adminTab, setAdminTab] = useState(start?.tab || (role === 'supervisor' ? 'summary' : 'logs'));
   const [startDate, setStartDate] = useState(''), [endDate, setEndDate] = useState(''), [matrixMonth, setMatrixMonth] = useState(start?.month || defMonth);
-  const [filterDept, setFilterDept] = useState(role === 'supervisor' ? user.dept : (start?.dept || '')), [filterEmp, setFilterEmp] = useState('');
+  const [filterDept, setFilterDept] = useState(role === 'supervisor' ? (inMg(user, start?.dept) ? start.dept : user.mg[0]) : (start?.dept || '')), [filterEmp, setFilterEmp] = useState('');
   useEffect(() => { ensureRange(`${matrixMonth}-01`, `${matrixMonth}-28`); }, [matrixMonth]);   // เดือนเก่ากว่าที่โหลดไว้: ดึงเพิ่ม
   useEffect(() => { if (startDate) ensureRange(startDate, endDate || startDate); }, [startDate, endDate]);
   const [adjCell, setAdjCell] = useState(null);   // ช่องในตารางที่ส่งแล้ว -> เปิดหน้าต่างเพิ่ม / แก้เวร
@@ -3393,7 +3398,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
 
   // ---------- ส่งตารางเวร / ปลดล็อก ----------
   const pub = pubInfo(settings, filterDept, matrixMonth), locked = pub.st === 'published';
-  const canPub = role === 'admin' || (role === 'supervisor' && filterDept === user.dept);
+  const canPub = role === 'admin' || (role === 'supervisor' && inMg(user, filterDept));
   const publish = async () => {
     if (!(await flushPending('ส่งตารางเวร'))) return;
     const ids = Object.keys(employees).filter(id => employees[id].dept === filterDept);
@@ -3699,7 +3704,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
             {logsLatest ? <><span className="px-2.5 py-1 rounded-full bg-pink-50 text-pink-800"><i className="fa-solid fa-calendar-day mr-1"></i>แสดงวันล่าสุด: {formatDisplayDate(latestDay)}{latestDay === todayStr ? ' (วันนี้)' : ''}</span>เลือกวันที่ด้านบนเพื่อดูวันอื่น</>
               : (startDate || endDate) && <><span>แสดงช่วง {startDate ? formatDisplayDate(startDate) : 'เริ่มต้น'} – {endDate ? formatDisplayDate(endDate) : 'ล่าสุด'}</span><button onClick={() => { setStartDate(''); setEndDate(''); }} className="h-8 px-3 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">กลับไปวันล่าสุด</button></>}
           </p>}
-          <select value={filterDept} onChange={e => setFilterDept(e.target.value)} disabled={role === 'supervisor'} className={`${IN} bg-white disabled:bg-slate-100 disabled:text-slate-400`}>{role === 'admin' && <option value="">ทุกแผนก</option>}{DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}</select>
+          <select value={filterDept} onChange={e => setFilterDept(e.target.value)} disabled={role === 'supervisor' && user.mg.length < 2} aria-label="แผนก" className={`${IN} bg-white disabled:bg-slate-100 disabled:text-slate-400`}>{role === 'admin' && <option value="">ทุกแผนก</option>}{(role === 'supervisor' ? user.mg : DEPARTMENTS).map(d => <option key={d} value={d}>{d}</option>)}</select>
           <input type="text" placeholder="ค้นหาชื่อ..." value={filterEmp} onChange={e => setFilterEmp(e.target.value)} className={IN} />
           {isMatrix && (
             <div className="relative col-span-2 md:col-span-1">
