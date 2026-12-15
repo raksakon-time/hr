@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '15/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '15/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1540,6 +1540,7 @@ function App() {
   const [settings, setSettings] = useState({ standardWorkDays: {} });
   const [notifyOpen, setNotifyOpen] = useState(false), [pushOn, setPushOn] = useState(pushMine);
   const [goTo, setGoTo] = useState(() => { try { const g = new URLSearchParams(location.search).get('go'); if (g) history.replaceState(null, '', location.pathname); return g || ''; } catch (e) { return ''; } });   // เปิดจากการกดแจ้งเตือน
+  const leave = useLeave(user);   // การลา: เชื่อมระบบลา (สิทธิ์คงเหลือ / ยื่น / ยกเลิกใบลา)
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
   const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings), [schedules, employees, settings]);
   // หัวหน้า / แอดมิน: เดือนที่ปิดรอบจ่าย OT ไว้ (ใช้เทียบส่วนต่าง) ต้องมีข้อมูลครบ
@@ -1669,7 +1670,7 @@ function App() {
   useEffect(() => {
     if (!user || !goTo) return;
     const mgr = user.mg.length > 0 || user.dept === 'ADMIN';
-    if (goTo === 'calendar' || goTo === 'history') setTab(goTo);
+    if (goTo === 'calendar' || goTo === 'history' || goTo === 'leave') setTab(goTo);
     else if (goTo === 'swap') setTab(user.dept !== 'ADMIN' ? 'swap' : 'home');
     else if (mgr && (goTo === 'approve' || goTo === 'schedules')) { setMgrStart({ tab: goTo === 'approve' ? 'swaps' : 'schedules', k: Date.now() }); setTab('manager'); }
     else if (mgr && goTo === 'manager') setTab('manager');
@@ -1731,9 +1732,10 @@ function App() {
         <main className={`group flex-grow px-4 sm:px-6 lg:px-8 ${compact ? 'mt-0' : plain ? 'plain mt-1' : 'mt-4'}`}>
           {(tab === 'home' && !compact || tab === 'calendar' || tab === 'manager') && <PubAlert key={tab === 'manager' ? 'm' : 'h'} user={user} role={role} settings={settings} employees={employees} keep={tab === 'manager'} onGo={isManager ? x => { setMgrStart({ tab: 'schedules', month: x.ym, dept: x.dept, k: Date.now() }); setTab('manager'); } : null} />}
           {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.mg[0], diff: true, k: Date.now() }); setTab('manager'); }} />}
-          {tab === 'home' && <ActionPanelView user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} />}
+          {tab === 'home' && <ActionPanelView leave={leave} user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} />}
           {tab === 'calendar' && <MyCalendarView user={user} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} />}
           {tab === 'swap' && <MySwapView user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
+          {tab === 'leave' && <MyLeaveView user={user} leave={leave} openFull={openLeave} />}
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
           {tab === 'manager' && isManager && (<div className="space-y-3">
             <PageTitle sub={role === 'admin' ? 'แอดมิน · ทุกแผนก' : `หัวหน้า · แผนก ${user.mg.join(', ')}`} title="จัดการ" />
@@ -1744,9 +1746,9 @@ function App() {
         </main>
       </div>
 
-      {!compact && <a href={LEAVE_SYSTEM_URL} target="_blank" onClick={openLeave} className="rt-leave-fab fixed bottom-20 right-4 sm:bottom-6 sm:right-6 bg-white text-primary border border-primary/20 px-4 py-3 rounded-full shadow-soft hover:shadow-md transition-all z-[100] flex items-center gap-2 print-hide" style={{ textDecoration: 'none' }}>
+      {!compact && tab !== 'leave' && <button onClick={() => setTab('leave')} className="rt-leave-fab fixed bottom-20 right-4 sm:bottom-6 sm:right-6 bg-white text-primary border border-primary/20 px-4 py-3 rounded-full shadow-soft hover:shadow-md transition-all z-[100] flex items-center gap-2 print-hide" style={{ textDecoration: 'none' }}>
         <i className="fa-solid fa-notes-medical"></i><span className="font-head text-sm font-medium">ลางาน</span>
-      </a>}
+      </button>}
 
       {themeOpen && <ThemeModal theme={theme} onPick={applyTheme} head={headArt} onHead={applyHead} onClose={() => setThemeOpen(false)} />}
       {notifyOpen && <NotifyModal user={user} role={role} employees={employees} onClose={() => { setNotifyOpen(false); setPushOn(pushMine()); }} />}
@@ -1762,6 +1764,211 @@ function App() {
           ))}
         </div>
       </nav>
+    </div>
+  );
+}
+
+// ================= การลา (เชื่อมระบบลา: ยื่น/ดู/ยกเลิกใบลาในแอปนี้ · หัวหน้า/HR อนุมัติในระบบลาเหมือนเดิม) =================
+// แอปขอตั๋วจากระบบลงเวลา → เข้าระบบลา (ssoLogin) ได้ token ของระบบลา แล้วเรียก API ของระบบลาโดยตรง กฎการลาทั้งหมดตรวจที่ระบบลา
+const LEAVE_API = "https://script.google.com/macros/s/AKfycbzZvLTxd5MtGo7_5BQISe8b7KU-759zTWbHeIwsnhlGXI-nte9OwWvfporBCtoeAGk3/exec";
+const LV_TYPES = [['ลาป่วย', 'sick', 'fa-briefcase-medical'], ['ลากิจ', 'personal', 'fa-user-clock'], ['ลาพักร้อน', 'vacation', 'fa-umbrella-beach'], ['ลากิจอื่นๆ', '', 'fa-ellipsis']];
+const LV_RULE = { 'ลาป่วย': 'ลาป่วย 3 วันขึ้นไปต้องแนบใบรับรองแพทย์', 'ลากิจ': 'ต้องยื่นล่วงหน้าอย่างน้อย 3 วัน', 'ลาพักร้อน': 'ต้องยื่นล่วงหน้าอย่างน้อย 30 วัน', 'ลากิจอื่นๆ': 'ไม่นับโควตา' };
+const LV_STATE = { pending: ['รอพิจารณา', 'bg-amber-100 text-amber-800'], approved: ['อนุมัติแล้ว', 'bg-emerald-100 text-emerald-800'], rejected: ['ไม่อนุมัติ', 'bg-rose-100 text-rose-700'], cancelled: ['ยกเลิกแล้ว', 'bg-slate-100 text-slate-600'] };
+const lvN = n => String(Math.round((+n || 0) * 100) / 100);
+const lvDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const lvTm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const lvPost = body => fetch(LEAVE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
+const lvWhen = l => {
+  const hrs = l.start_time && l.end_time;
+  if (hrs) return `${thDate(l.start_date)} · ${l.start_time}–${l.end_time} น.`;
+  return l.end_date && l.end_date !== l.start_date ? `${thDate(l.start_date)} – ${thDate(l.end_date)}` : thDate(l.start_date);
+};
+const lvAmt = l => l.start_time && l.end_time ? `${lvN(l.days * 8)} ชม.` : `${lvN(l.days)} วัน`;
+const lvFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ fileBase64: String(r.result).split(',')[1], fileName: f.name, mimeType: f.type }); r.onerror = () => no(new Error('อ่านไฟล์ไม่สำเร็จ')); r.readAsDataURL(f); });
+
+function useLeave(user) {
+  const [st, setSt] = useState({ status: 'off' });
+  const tok = useRef(''), uRef = useRef(user);
+  uRef.current = user;
+  const sso = async () => {
+    const u = uRef.current;
+    if (!u?.st) throw new Error('กรุณาออกจากระบบแล้วเข้าใหม่อีกครั้ง');
+    const t = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'leaveTicket', payload: { token: u.st } }) }).then(r => r.json());
+    if (t?.status !== 'success') throw new Error(t?.message === 'SESSION_EXPIRED' ? 'หมดเวลาการใช้งาน กรุณาออกจากระบบแล้วเข้าใหม่' : (t?.message || 'ขอสิทธิ์เข้าระบบลาไม่สำเร็จ'));
+    const r = await lvPost({ fn: 'ssoLogin', args: [t.ticket || t.data?.ticket] });
+    if (!r?.success) { const e = new Error(r?.message || 'เข้าระบบลาไม่สำเร็จ'); e.noUser = /ไม่พบรหัสพนักงาน/.test(r?.message || ''); throw e; }
+    tok.current = r.token;
+    return r;
+  };
+  const apply = r => setSt({ status: 'ok', user: r.user, history: r.history || [], years: r.years || [] });
+  const load = async () => {
+    if (!uRef.current?.st) return setSt({ status: 'off' });
+    setSt(s => s.user ? s : { status: 'loading' });
+    try { apply(await sso()); } catch (e) { setSt({ status: e.noUser ? 'none' : 'error', msg: e.message }); }
+  };
+  useEffect(() => { tok.current = ''; if (user?.st) load(); else setSt({ status: 'off' }); }, [user?.id, user?.st]);
+  // เรียก API ระบบลาด้วย token ของระบบลา (หมดอายุ = เข้าใหม่อัตโนมัติ 1 ครั้ง) · สำเร็จแล้วอัปเดตสิทธิ์/ใบลาให้ทันที
+  const call = async (fn, args) => {
+    if (!tok.current) await sso();
+    let r = await lvPost({ fn, args: [tok.current, ...args] });
+    if (r?.expired) { await sso(); r = await lvPost({ fn, args: [tok.current, ...args] }); }
+    if (!r?.success) throw new Error(r?.message || 'ไม่สำเร็จ กรุณาลองใหม่');
+    apply(r);
+    return r;
+  };
+  return { ...st, reload: load, call };
+}
+
+// การ์ดวันลาคงเหลือในหน้าหลัก
+function LeaveMini({ leave, onOpen }) {
+  if (leave.status === 'off') return null;
+  const q = leave.user?.quotas, pend = (leave.history || []).filter(l => l.state === 'pending').length;
+  return (
+    <button onClick={onOpen} className="mt-2 w-full flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-slate-100 transition-colors">
+      <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-primary"><i className="fa-solid fa-notes-medical" aria-hidden="true"></i></div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-semibold text-slate-500">วันลาคงเหลือ{leave.user ? ` ปี ${leave.user.year + 543}` : ''}{pend ? ` · รอพิจารณา ${pend} ใบ` : ''}</p>
+        {leave.status === 'ok' && q ? <p className="text-[15px] font-bold text-slate-800 truncate">ป่วย {lvN(q.sick.total - q.sick.used)} · กิจ {lvN(q.personal.total - q.personal.used)} · พักร้อน {lvN(q.vacation.total - q.vacation.used)} วัน</p>
+          : <p className="text-[15px] font-bold text-slate-500 truncate">{leave.status === 'loading' ? 'กำลังโหลด…' : leave.status === 'none' ? 'ยังไม่มีบัญชีในระบบลา' : 'แตะเพื่อดูการลา'}</p>}
+      </div>
+      <span className="text-xs font-bold text-primary whitespace-nowrap">ยื่นลา <i className="fa-solid fa-chevron-right ml-0.5" aria-hidden="true"></i></span>
+    </button>
+  );
+}
+
+function LeaveForm({ leave, onDone }) {
+  const [type, setType] = useState(''), [hourly, setHourly] = useState(false), [start, setStart] = useState(''), [end, setEnd] = useState('');
+  const [from, setFrom] = useState(''), [to, setTo] = useState(''), [reason, setReason] = useState(''), [file, setFile] = useState(null), [busy, setBusy] = useState(false);
+  const days = !start ? 0 : hourly ? (from && to && lvTm(to) > lvTm(from) && lvTm(to) - lvTm(from) <= 480 ? Math.round((lvTm(to) - lvTm(from)) / 60 / 8 * 10000) / 10000 : 0) : (end && end >= start ? lvDiff(start, end) + 1 : 0);
+  const k = (LV_TYPES.find(t => t[0] === type) || [])[1], u = leave.user;
+  const pend = k ? (leave.history || []).filter(l => l.state === 'pending' && l.type === type).reduce((a, l) => a + (+l.days || 0), 0) : 0;
+  const left = k && u && days && +start.slice(0, 4) === u.year ? Math.round((u.quotas[k].total - u.quotas[k].used - pend - days) * 1000) / 1000 : null;
+  const warn = text => Swal.fire({ title: 'ข้อมูลไม่ครบถ้วน', text, icon: 'info', confirmButtonColor: themeHex('p') });
+  const submit = async () => {
+    if (busy) return;
+    if (!type) return warn('โปรดเลือกประเภทการลา');
+    if (!start) return warn('กรุณาระบุวันที่ลา');
+    if (hourly) { if (!from || !to) return warn('กรุณาระบุเวลาเริ่มและเวลาสิ้นสุด'); if (!days) return warn('เวลาสิ้นสุดต้องหลังเวลาเริ่ม และลาไม่เกิน 8 ชั่วโมง'); }
+    else { if (!end) return warn('กรุณาระบุวันที่สิ้นสุด'); if (end < start) return warn('วันที่สิ้นสุดต้องไม่ก่อนวันเริ่มลา'); }
+    if (!reason.trim()) return warn('กรุณาระบุเหตุผล');
+    const lead = lvDiff(fmtInput(new Date()), start);
+    if (type === 'ลากิจ' && lead < 3) return warn('ลากิจต้องยื่นล่วงหน้าอย่างน้อย 3 วัน');
+    if (type === 'ลาพักร้อน' && lead < 30) return warn('ลาพักร้อนต้องยื่นล่วงหน้าอย่างน้อย 30 วัน');
+    const cert = type === 'ลาป่วย' ? file : null;
+    if (type === 'ลาป่วย' && days >= 3 && !cert) return warn('ลาป่วย 3 วันขึ้นไป กรุณาแนบใบรับรองแพทย์');
+    if (cert && cert.size > 5 * 1024 * 1024) return warn('ขนาดไฟล์ต้องไม่เกิน 5MB');
+    const h = hourly ? (lvTm(to) - lvTm(from)) / 60 : 0;
+    const p = { type, start_date: start, end_date: hourly ? start : end, days, reason: reason.trim() + (hourly ? ` (ลา ${from}-${to} น. ${h} ชม.)` : ''), ...(hourly ? { start_time: from, end_time: to } : {}) };
+    const c = await Swal.fire({ title: 'ยืนยันยื่นใบลา?', html: `${type} · ${hourly ? `${thDate(start)} ${from}–${to} น. (${lvN(h)} ชม.)` : `${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`} (${days} วัน)`}`, icon: 'question', showCancelButton: true, confirmButtonText: 'ยื่นใบลา', cancelButtonText: 'กลับไปแก้', confirmButtonColor: themeHex('p') });
+    if (!c.isConfirmed) return;
+    setBusy(true);
+    try {
+      if (cert) Object.assign(p, await lvFile(cert));
+      await leave.call('submitLeave', [p, leave.user.year]);
+      await Swal.fire({ title: 'ยื่นใบลาแล้ว', text: 'รอหัวหน้าพิจารณา', icon: 'success', confirmButtonColor: themeHex('p') });
+      onDone();
+    } catch (e) { Swal.fire({ title: 'ยื่นใบลาไม่สำเร็จ', text: e.message, icon: 'warning', confirmButtonColor: themeHex('p') }); }
+    setBusy(false);
+  };
+  const inp = 'w-full h-12 rounded-xl border border-slate-200 bg-white px-3 text-[15px] focus:outline-none focus:border-primary';
+  const lab = 'block text-xs font-semibold text-slate-600 mb-1';
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+      <div>
+        <p className={lab}>ประเภทการลา</p>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ประเภทการลา">
+          {LV_TYPES.map(([t, , ico]) => <button key={t} type="button" role="radio" aria-checked={type === t} onClick={() => setType(t)} className={`h-12 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${type === t ? 'border-primary bg-pink-50 text-primary' : 'border-slate-200 text-slate-700 hover:border-primary'}`}><i className={`fa-solid ${ico}`} aria-hidden="true"></i>{t}</button>)}
+        </div>
+        {type && <p className="text-xs text-slate-500 mt-1.5">{LV_RULE[type]}</p>}
+      </div>
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100" role="radiogroup" aria-label="รูปแบบการลา">
+        {[[false, 'เต็มวัน'], [true, 'รายชั่วโมง']].map(([v, t]) => <button key={t} type="button" role="radio" aria-checked={hourly === v} onClick={() => setHourly(v)} className={`h-9 rounded-lg text-sm font-semibold ${hourly === v ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>{t}</button>)}
+      </div>
+      {hourly ? <div className="space-y-2">
+        <label className="block"><span className={lab}>วันที่ลา</span><input type="date" className={inp} value={start} onChange={e => setStart(e.target.value)} /></label>
+        <div className="grid grid-cols-2 gap-2">
+          <label><span className={lab}>ตั้งแต่เวลา</span><input type="time" className={inp} value={from} onChange={e => setFrom(e.target.value)} /></label>
+          <label><span className={lab}>ถึงเวลา</span><input type="time" className={inp} value={to} onChange={e => setTo(e.target.value)} /></label>
+        </div>
+      </div> : <div className="grid grid-cols-2 gap-2">
+        <label><span className={lab}>ตั้งแต่วันที่</span><input type="date" className={inp} value={start} onChange={e => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} /></label>
+        <label><span className={lab}>ถึงวันที่</span><input type="date" className={inp} value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} /></label>
+      </div>}
+      <label className="block"><span className={lab}>เหตุผล</span><textarea rows="2" className={`${inp} h-auto py-2`} value={reason} onChange={e => setReason(e.target.value)} placeholder="เช่น ไข้หวัด, ธุระครอบครัว"></textarea></label>
+      {type === 'ลาป่วย' && <label className="block"><span className={lab}>ใบรับรองแพทย์ {days >= 3 ? '(จำเป็น)' : '(ถ้ามี)'} · รูปภาพหรือ PDF ไม่เกิน 5MB</span><input type="file" accept="image/*,application/pdf" onChange={e => setFile(e.target.files[0] || null)} className="block w-full text-sm text-slate-600 file:mr-3 file:h-10 file:px-4 file:rounded-lg file:border-0 file:bg-pink-50 file:text-primary file:font-semibold" /></label>}
+      <div className={`rounded-xl px-3 py-2 text-sm ${left !== null && left < 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-50 text-slate-700'}`}>
+        {!days ? 'เลือกวันที่และเวลาเพื่อดูจำนวนวันลา'
+          : <>ลา <b>{hourly ? `${lvN(days * 8)} ชม.` : `${days} วัน`}</b>{left !== null ? <> · สิทธิ์{type.replace('ลา', '')}คงเหลือหลังยื่น <b>{lvN(Math.max(0, left))} วัน</b>{left < 0 ? ` (เกินสิทธิ์ ${lvN(-left)} วัน)` : ''}</> : null}</>}
+      </div>
+      <button type="button" onClick={submit} disabled={busy} className="w-full h-12 rounded-xl bg-primary text-white font-bold disabled:opacity-70 flex items-center justify-center gap-2">{busy ? <><i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>กำลังส่ง…</> : <><i className="fa-solid fa-paper-plane" aria-hidden="true"></i>ยื่นใบลา</>}</button>
+    </div>
+  );
+}
+
+function MyLeaveView({ user, leave, openFull }) {
+  const [form, setForm] = useState(false), [busyId, setBusyId] = useState('');
+  const u = leave.user, hist = leave.history || [];
+  const canApprove = u && ['Admin', 'HR', 'HOD'].indexOf(u.role) > -1;
+  const pickYear = async y => { try { await leave.call('getMyData', [y]); } catch (e) { Swal.fire({ text: e.message, icon: 'warning', confirmButtonColor: themeHex('p') }); } };
+  const cancel = async l => {
+    const c = await Swal.fire({ title: 'ยกเลิกใบลานี้?', html: `${l.type} · ${lvWhen(l)}<br><span style="font-size:.9em;color:#64748b">ยกเลิกแล้วกู้คืนไม่ได้ ต้องยื่นใหม่</span>`, icon: 'warning', showCancelButton: true, confirmButtonText: 'ยกเลิกใบลา', cancelButtonText: 'ไม่ใช่', confirmButtonColor: themeHex('s') });
+    if (!c.isConfirmed) return;
+    setBusyId(l.id);
+    try { await leave.call('cancelLeave', [l.id, u.year]); Swal.fire({ icon: 'success', text: 'ยกเลิกใบลาแล้ว', timer: 1500, showConfirmButton: false }); }
+    catch (e) { Swal.fire({ title: 'ยกเลิกไม่สำเร็จ', text: e.message, icon: 'warning', confirmButtonColor: themeHex('p') }); }
+    setBusyId('');
+  };
+  return (
+    <div className="max-w-md mx-auto space-y-3">
+      <PageTitle sub={`${user.fname} ${user.lname}`} title="การลา" />
+      <Sheet>
+        {leave.status === 'loading' && <div className="py-10 text-center text-slate-500"><i className="fa-solid fa-spinner fa-spin text-2xl text-primary" aria-hidden="true"></i><p className="mt-2 text-sm">กำลังเชื่อมต่อระบบลา…</p></div>}
+        {(leave.status === 'none' || leave.status === 'error' || leave.status === 'off') && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+          <p className="font-bold">{leave.status === 'none' ? 'ยังไม่มีบัญชีในระบบลา' : 'เชื่อมต่อระบบลาไม่สำเร็จ'}</p>
+          <p className="text-sm mt-1">{leave.status === 'none' ? `ไม่พบรหัสพนักงาน ${user.id} ในระบบลา กรุณาติดต่อ HR เพื่อเพิ่มบัญชีหรือแก้รหัสให้ตรงกัน` : (leave.msg || 'กรุณาลองใหม่อีกครั้ง')}</p>
+          {leave.status !== 'none' && <button onClick={leave.reload} className="mt-3 h-10 px-4 rounded-xl bg-white border border-amber-300 text-sm font-semibold">ลองใหม่</button>}
+        </div>}
+        {leave.status === 'ok' && u && <>
+          {leave.years.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1">
+            {leave.years.map(y => <button key={y} onClick={() => y !== u.year && pickYear(y)} className={`h-9 px-4 rounded-full text-sm font-semibold whitespace-nowrap ${y === u.year ? 'bg-primary text-white' : 'bg-pink-50 text-primary'}`}>ปี {y + 543}</button>)}
+          </div>}
+          <div className="grid grid-cols-3 gap-2">
+            {LV_TYPES.filter(t => t[1]).map(([t, k, ico]) => { const q = u.quotas[k], rem = q.total - q.used, pd = hist.filter(l => l.state === 'pending' && l.type === t).reduce((a, l) => a + (+l.days || 0), 0); return (
+              <div key={k} className="rounded-2xl border border-slate-200 bg-white p-3">
+                <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><i className={`fa-solid ${ico} text-primary`} aria-hidden="true"></i>{t}</p>
+                <p className="mt-1 text-2xl font-bold text-slate-800 leading-none">{lvN(rem)}<span className="text-sm font-semibold text-slate-500"> / {lvN(q.total)}</span></p>
+                <p className="mt-1 text-xs text-slate-500">ใช้ไป {lvN(q.used)} วัน{pd ? <><br />รอพิจารณา {lvN(pd)}</> : ''}</p>
+              </div>); })}
+          </div>
+          {u.vac_note && !/NaN/.test(u.vac_note) && <p className="text-xs text-slate-500">สิทธิ์ลาพักร้อน: {u.vac_note}</p>}
+          {form ? <LeaveForm leave={leave} onDone={() => setForm(false)} />
+            : <button onClick={() => setForm(true)} className="w-full h-12 rounded-xl bg-primary text-white font-bold flex items-center justify-center gap-2"><i className="fa-solid fa-circle-plus" aria-hidden="true"></i>ยื่นใบลา</button>}
+          {form && <button onClick={() => setForm(false)} className="w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold">ปิดฟอร์ม</button>}
+          <div>
+            <p className="text-[15px] font-bold text-slate-800 mb-2">ใบลาของฉัน ปี {u.year + 543}</p>
+            {!hist.length ? <p className="text-sm text-slate-500 py-4 text-center">ยังไม่มีใบลาในปีนี้</p> : <div className="space-y-2">
+              {hist.map(l => { const s = LV_STATE[l.state] || LV_STATE.pending; return (
+                <div key={l.id} className="rounded-2xl border border-slate-200 bg-white p-3">
+                  <div className="flex items-start gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-slate-800">{l.type} · {lvAmt(l)}</p>
+                      <p className="text-sm text-slate-600">{lvWhen(l)}</p>
+                    </div>
+                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${s[1]}`}>{s[0]}</span>
+                  </div>
+                  {l.reason && <p className="mt-1 text-xs text-slate-500 break-words">เหตุผล: {l.reason}</p>}
+                  {l.hod_remark && l.hod_remark.trim() !== '-' && l.state !== 'pending' && <p className="mt-0.5 text-xs text-slate-500 break-words">หมายเหตุ: {l.hod_remark}</p>}
+                  {l.medical_cert && <a href={l.medical_cert} target="_blank" rel="noopener" className="mt-1 inline-block text-xs font-semibold text-primary">ดูใบรับรองแพทย์</a>}
+                  {l.state === 'pending' && <button onClick={() => cancel(l)} disabled={!!busyId} className="mt-2 h-9 px-4 rounded-xl border border-rose-200 text-rose-700 text-sm font-semibold disabled:opacity-60">{busyId === l.id ? 'กำลังยกเลิก…' : 'ยกเลิกใบลา'}</button>}
+                </div>); })}
+            </div>}
+          </div>
+        </>}
+        <a href={LEAVE_SYSTEM_URL} target="_blank" onClick={openFull} className="w-full h-11 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold flex items-center justify-center gap-2 hover:border-primary" style={{ textDecoration: 'none' }}>
+          <i className="fa-solid fa-arrow-up-right-from-square text-primary" aria-hidden="true"></i>{canApprove ? 'อนุมัติใบลา / เปิดระบบลาเต็มรูปแบบ' : 'เปิดระบบลาเต็มรูปแบบ'}
+        </a>
+        <p className="text-xs text-slate-500 pb-2">ยื่นใบลาที่นี่ = ยื่นในระบบลาเดียวกัน หัวหน้าพิจารณาในระบบลาตามเดิม · ยกเลิกเองได้ระหว่างรอพิจารณา</p>
+      </Sheet>
     </div>
   );
 }
@@ -1839,7 +2046,7 @@ function LoginView({ employees, onLogin }) {
 }
 
 // ================= หน้าลงเวลา =================
-function ActionPanelView({ user, now, records, setRecords, schedules, avatar, setTab, onForm, syncedAt }) {
+function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, setTab, onForm, syncedAt }) {
   const [type, setType] = useState(null);
   useEffect(() => { onForm(type || false); return () => onForm(false); }, [type]);   // 'in' | 'out' — หน้าออกงานใช้แถบสีแดง
   const fest = festivalFor(now);
@@ -1885,6 +2092,7 @@ function ActionPanelView({ user, now, records, setRecords, schedules, avatar, se
         </div>
         <span className="text-xs font-bold text-primary whitespace-nowrap">ตารางเวร <i className="fa-solid fa-chevron-right ml-0.5" aria-hidden="true"></i></span>
       </button>
+      {leave && <LeaveMini leave={leave} onOpen={() => setTab('leave')} />}
       <p className="mt-4 text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
     </div>
   );
