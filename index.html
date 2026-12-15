@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '14/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '15/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3139,6 +3139,149 @@ const AuditHistory = ({ role, user, employees, initDept = '', initMonth }) => {
   );
 };
 
+// ---------- สรุปทั้งปี: รายคน / รายแผนก / รายเดือน (นับถึงวันนี้ · OT นับเฉพาะเดือนที่จบแล้ว) ----------
+const YR_COLS = [['days', 'วันมาทำงาน'], ['late', 'มาสาย (ครั้ง)'], ['lateMin', 'สายรวม (นาที)'], ['forgot', 'ลืมลงเวลาออก'], ['absent', 'ขาดงาน'], ['leave', 'ลา (ครั้ง)'], ['ot', 'OT (เวร)'], ['sw', 'เปลี่ยนเวร']];
+const yearCalc = (employees, records, schedules, swapList, y, today, settings, depts) => {
+  // เดือนแรกที่ใช้ระบบจริง = เดือนแรกที่มีการลงเวลาตั้งแต่ 100 รายการ (ตัดข้อมูลทดลองช่วงก่อนเปิดใช้)
+  const cnt = {}; records.forEach(r => { const k = r.date.slice(0, 7); cnt[k] = (cnt[k] || 0) + 1; });
+  const startYm = Object.keys(cnt).sort().find(k => cnt[k] >= 100) || '9999-99';
+  const curYm = today.slice(0, 7), months = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`).filter(ym => ym <= curYm && ym >= startYm);
+  const ids = Object.keys(employees).filter(id => { const d = employees[id].dept; return d && d !== 'ADMIN' && (!depts || depts.includes(d)); });
+  const P = {}, M = {}, zero = () => ({ days: 0, late: 0, lateMin: 0, forgot: 0, absent: 0, leave: 0, ot: 0, sw: 0 });
+  months.forEach(ym => { M[ym] = zero(); });
+  ids.forEach(id => { P[id] = { id, dept: employees[id].dept, temp: isTempLevel(employees[id].level), ...zero(), act: false }; });
+  const recBy = {};
+  records.forEach(r => { if (P[r.empId] && r.date.startsWith(y + '-') && r.date <= today && M[r.date.slice(0, 7)]) (recBy[r.empId] = recBy[r.empId] || []).push(r); });
+  Object.entries(recBy).forEach(([id, rs]) => {
+    const p = P[id], days = {};
+    rs.forEach(r => {
+      const m = M[r.date.slice(0, 7)];
+      if (!days[r.date]) { days[r.date] = 1; p.days++; m.days++; }
+      if (r.isLate) { p.late++; m.late++; const n = Number(r.lateMinutes) || 0; p.lateMin += n; m.lateMin += n; }
+      if (!r.timeOut && r.date < today) { p.forgot++; m.forgot++; }
+    });
+    p.act = true;
+  });
+  Object.keys(schedules).forEach(ds => {   // เวรในตารางที่ผ่านมาแล้ว: ไม่มาตามเวร = ขาด · ลา = ลา
+    if (!ds.startsWith(y + '-') || ds >= today || !M[ds.slice(0, 7)]) return;
+    const m = M[ds.slice(0, 7)];
+    Object.entries(schedules[ds] || {}).forEach(([id, v]) => {
+      const p = P[id]; if (!p) return;
+      const worked = (recBy[id] || []).filter(r => r.date === ds).map(r => r.shiftId);
+      (v?.shifts || []).forEach(s => {
+        if (!s || worked.includes(s)) return;
+        if (LEAVE_LOCK.includes(s)) { p.leave++; m.leave++; p.act = true; }
+        else if (s !== 'Off') { p.absent++; m.absent++; p.act = true; }
+      });
+    });
+  });
+  months.filter(ym => ym < curYm).forEach(ym => {   // OT ต่อเดือน = เครดิต − วันทำการ (รายวันไม่มี OT) · เดือนที่ยังไม่จบไม่นับ
+    const wd = parseInt(settings?.standardWorkDays?.[ym]) || 22, rb = recsOfMonth(records, ym), after = nextDs(monthEndDs(ym));
+    ids.forEach(id => {
+      const p = P[id]; if (p.temp) return;
+      const c = calcEmpMonth(employees[id], id, rb[id] || [], schedules, ym, after);
+      if (!(rb[id] || []).length && !c.credit) return;
+      const ot = r2(c.credit - wd); p.ot = r2(p.ot + ot); M[ym].ot = r2(M[ym].ot + ot);
+    });
+  });
+  (swapList || []).forEach(([e, , , st, d, by]) => {   // คำขอเปลี่ยนเวรที่พนักงานยื่นเองและอนุมัติแล้ว
+    const p = P[e]; if (!p || st !== 'approved' || (by && by !== e) || !M[String(d).slice(0, 7)]) return;
+    p.sw++; p.act = true; M[d.slice(0, 7)].sw++;
+  });
+  const people = Object.values(P).filter(p => p.act);
+  const D = {};
+  people.forEach(p => { const d = D[p.dept] = D[p.dept] || { dept: p.dept, n: 0, ...zero() }; d.n++; YR_COLS.forEach(([k]) => { d[k] = k === 'ot' ? r2(d[k] + p[k]) : d[k] + p[k]; }); });
+  const tot = { n: people.length, ...zero() };
+  people.forEach(p => YR_COLS.forEach(([k]) => { tot[k] = k === 'ot' ? r2(tot[k] + p[k]) : tot[k] + p[k]; }));
+  return { people, depts: Object.values(D).sort((a, b) => a.dept.localeCompare(b.dept)), months: months.map(ym => ({ ym, ...M[ym] })), tot, otTo: months.filter(ym => ym < curYm).slice(-1)[0] || '', startYm: months[0] || '' };
+};
+
+const YearReport = ({ ensureRange = async () => {}, role, user, employees, records, schedules, settings }) => {
+  const today = fmtInput(new Date()), thisY = +today.slice(0, 4);
+  const years = Array.from({ length: Math.max(1, thisY - 2026 + 1) }, (_, i) => thisY - i);
+  const deptList = role === 'admin' ? DEPARTMENTS : (user.mg || []);
+  const [year, setYear] = useState(thisY), [dept, setDept] = useState(role === 'admin' ? '' : (user.mg || [])[0] || '');
+  const [swapList, setSwapList] = useState(null), [loading, setLoading] = useState(true);
+  const [sort, setSort] = useState(['late', -1]), [view, setView] = useState('people');
+  useEffect(() => {
+    let alive = true; setLoading(true); setSwapList(null);
+    (async () => {
+      await ensureRange(`${year}-01-01`, `${year}-12-31`);
+      let r = null; try { r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getSwapYear', payload: { year: String(year) } }) }).then(x => x.json()); } catch (e) {}
+      if (alive) { setSwapList(r?.status === 'success' ? r.swaps || [] : []); setLoading(false); }
+    })();
+    return () => { alive = false; };
+  }, [year]);
+  const scope = dept ? [dept] : role === 'admin' ? null : (user.mg || []);
+  const R = useMemo(() => loading ? null : yearCalc(employees, records, schedules, swapList, year, today, settings, scope), [loading, employees, records, schedules, swapList, year, dept, settings]);
+  const nm = id => `${employees[id]?.fname || ''} ${employees[id]?.lname || ''}`.trim() || id;
+  const yTh = y => y + 543, mTh = ym => `${TH_MON_S[+ym.slice(5, 7) - 1]} ${String(+ym.slice(0, 4) + 543).slice(2)}`;
+  const sorted = R ? [...R.people].sort((a, b) => sort[0] === 'name' ? nm(a.id).localeCompare(nm(b.id)) * sort[1] : ((a[sort[0]] - b[sort[0]]) * sort[1] || nm(a.id).localeCompare(nm(b.id)))) : [];
+  const sortBy = k => setSort(s => s[0] === k ? [k, -s[1]] : [k, k === 'name' ? 1 : -1]);
+  const fmt = (k, v) => (k === 'ot' && v > 0 ? '+' : '') + v.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  const showDept = !dept && (role === 'admin' || deptList.length > 1);
+  const exportCsv = () => {
+    if (!R) return;
+    const h = ['สรุปทั้งปี ' + yTh(year), 'แผนก: ' + (dept || (role === 'admin' ? 'ทุกแผนก' : deptList.join(', '))), 'ข้อมูลถึงวันที่ ' + today + ' · OT นับถึงเดือน ' + (R.otTo || '-')];
+    const rows = [...h.map(x => [x]), [''], ['รายแผนก'], ['แผนก', 'จำนวนคน', ...YR_COLS.map(c => c[1])], ...R.depts.map(d => [d.dept, d.n, ...YR_COLS.map(([k]) => d[k])]),
+      [''], ['รายคน'], ['รหัส', 'ชื่อ-สกุล', 'แผนก', ...YR_COLS.map(c => c[1])], ...sorted.map(p => [p.id, nm(p.id), p.dept, ...YR_COLS.map(([k]) => p.temp && k === 'ot' ? '-' : p[k])]),
+      [''], ['รายเดือน'], ['เดือน', ...YR_COLS.map(c => c[1])], ...R.months.map(m => [mTh(m.ym), ...YR_COLS.map(([k]) => m[k])])];
+    downloadCSV(rows, `สรุปทั้งปี_${yTh(year)}${dept ? '_' + dept : ''}.csv`);
+  };
+  const Kpi = ({ icon, tone, t, v, s }) => <StatCard icon={icon} tone={tone} title={t} value={v} sub={s} />;
+  const thBtn = (k, l, cls = '') => <th key={k} scope="col" className={`px-3 py-3 font-semibold whitespace-nowrap ${cls}`}><button onClick={() => sortBy(k)} className={`inline-flex items-center gap-1 hover:text-primary ${sort[0] === k ? 'text-primary' : ''}`}>{l}{sort[0] === k && <i className={`fa-solid fa-arrow-${sort[1] < 0 ? 'down' : 'up'} text-[10px]`} aria-hidden="true"></i>}</button></th>;
+  return (
+    <div className="space-y-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-wrap items-end gap-3 print-hide">
+        <div><label className="block text-xs font-semibold text-slate-500 mb-1" htmlFor="yr-year">ปี</label>
+          <select id="yr-year" value={year} onChange={e => setYear(+e.target.value)} className={IN}>{years.map(y => <option key={y} value={y}>{yTh(y)}</option>)}</select></div>
+        {(role === 'admin' || deptList.length > 1) && <div><label className="block text-xs font-semibold text-slate-500 mb-1" htmlFor="yr-dept">แผนก</label>
+          <select id="yr-dept" value={dept} onChange={e => setDept(e.target.value)} className={IN}><option value="">{role === 'admin' ? 'ทุกแผนก' : 'ทุกแผนกที่ดูแล'}</option>{deptList.map(d => <option key={d} value={d}>{d}</option>)}</select></div>}
+        <div className="ml-auto flex gap-2">
+          <button onClick={exportCsv} disabled={!R} className={`${BTN} disabled:opacity-50`}><i className="fa-solid fa-file-excel text-emerald-600 mr-1.5" aria-hidden="true"></i>ส่งออก Excel</button>
+          <button onClick={() => setTimeout(() => window.print(), 50)} disabled={!R} className={`${BTN} disabled:opacity-50`}><i className="fa-solid fa-print text-slate-500 mr-1.5" aria-hidden="true"></i>พิมพ์</button>
+        </div>
+      </div>
+      {!R ? <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center text-slate-500"><div className="w-9 h-9 mx-auto mb-3 rounded-full border-4 border-pink-100 border-t-primary animate-spin" aria-hidden="true"></div>กำลังโหลดข้อมูลทั้งปี {yTh(year)}…</div> : <>
+        <div>
+          <h2 className="font-head text-lg font-semibold text-slate-800">สรุปทั้งปี {yTh(year)} · {dept || (role === 'admin' ? 'ทั้งโรงพยาบาล' : deptList.join(', '))}</h2>
+          <p className="text-xs text-slate-500 mt-0.5">ข้อมูลถึงวันที่ {thDate(today)} · OT นับเฉพาะเดือนที่จบแล้ว{R.otTo ? ` (ถึง ${mTh(R.otTo)})` : ' (ยังไม่มีเดือนที่จบ)'}{R.startYm ? ` · เริ่มนับตั้งแต่ ${mTh(R.startYm)} (เดือนแรกที่ใช้ระบบ)` : ''}</p>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          <Kpi icon="fa-users" tone="text-slate-500" t="พนักงาน" v={R.tot.n.toLocaleString('th-TH')} s="คนที่มีข้อมูลในปีนี้" />
+          <Kpi icon="fa-clock" tone="text-amber-500" t="มาสาย" v={R.tot.late.toLocaleString('th-TH') + ' ครั้ง'} s={`รวม ${R.tot.lateMin.toLocaleString('th-TH')} นาที`} />
+          <Kpi icon="fa-right-from-bracket" tone="text-rose-500" t="ลืมลงเวลาออก" v={R.tot.forgot.toLocaleString('th-TH') + ' ครั้ง'} />
+          <Kpi icon="fa-user-xmark" tone="text-rose-600" t="ขาดงาน" v={R.tot.absent.toLocaleString('th-TH') + ' เวร'} s={`ลา ${R.tot.leave.toLocaleString('th-TH')} ครั้ง`} />
+          <Kpi icon="fa-business-time" tone="text-primary" t="OT สุทธิ" v={fmt('ot', R.tot.ot) + ' เวร'} s="เครดิต − วันทำการ" />
+          <Kpi icon="fa-right-left" tone="text-sky-500" t="เปลี่ยนเวร" v={R.tot.sw.toLocaleString('th-TH') + ' ครั้ง'} s="ที่อนุมัติแล้ว" />
+        </div>
+        <div className="flex bg-slate-100 p-1 rounded-full text-sm font-bold w-fit print-hide" role="group" aria-label="มุมมอง">
+          {[['people', 'รายคน'], ...(showDept ? [['dept', 'รายแผนก']] : []), ['month', 'รายเดือน']].map(([k, l]) => <button key={k} onClick={() => setView(k)} aria-pressed={view === k} className={`h-9 px-4 rounded-full ${view === k ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>{l}</button>)}
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+          {view === 'people' && (sorted.length ? <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-600 text-xs text-right"><tr>{thBtn('name', 'ชื่อ-สกุล', 'text-left')}{YR_COLS.map(([k, l]) => thBtn(k, l))}</tr></thead>
+            <tbody className="divide-y divide-slate-50">{sorted.map(p => <tr key={p.id} className="hover:bg-slate-50/60">
+              <td className="px-3 py-2.5"><span className="font-semibold text-slate-800">{nm(p.id)}</span><span className="block text-xs text-slate-500">{p.id}{showDept || !dept ? ' · ' + p.dept : ''}</span></td>
+              {YR_COLS.map(([k]) => <td key={k} className={`px-3 py-2.5 text-right tabular-nums ${p[k] && ['late', 'forgot', 'absent'].includes(k) ? 'text-rose-700 font-semibold' : 'text-slate-700'}`}>{k === 'ot' && p.temp ? <span className="text-slate-400">-</span> : fmt(k, p[k])}</td>)}
+            </tr>)}</tbody></table> : <p className="p-10 text-center text-slate-400 text-sm">ไม่มีข้อมูลในปีนี้</p>)}
+          {view === 'dept' && <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-600 text-xs text-right"><tr><th scope="col" className="px-3 py-3 text-left">แผนก</th><th scope="col" className="px-3 py-3">คน</th>{YR_COLS.map(([k, l]) => <th key={k} scope="col" className="px-3 py-3 whitespace-nowrap">{l}</th>)}</tr></thead>
+            <tbody className="divide-y divide-slate-50">{R.depts.map(d => <tr key={d.dept} className="hover:bg-slate-50/60 cursor-pointer" onClick={() => { setDept(d.dept); setView('people'); }}>
+              <td className="px-3 py-2.5 font-semibold text-slate-800">{d.dept}</td><td className="px-3 py-2.5 text-right tabular-nums">{d.n}</td>
+              {YR_COLS.map(([k]) => <td key={k} className="px-3 py-2.5 text-right tabular-nums text-slate-700">{fmt(k, d[k])}</td>)}</tr>)}</tbody>
+            <tfoot className="bg-slate-50 font-bold text-slate-800"><tr><td className="px-3 py-2.5">รวม</td><td className="px-3 py-2.5 text-right">{R.tot.n}</td>{YR_COLS.map(([k]) => <td key={k} className="px-3 py-2.5 text-right tabular-nums">{fmt(k, R.tot[k])}</td>)}</tr></tfoot></table>}
+          {view === 'month' && <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-600 text-xs text-right"><tr><th scope="col" className="px-3 py-3 text-left">เดือน</th>{YR_COLS.map(([k, l]) => <th key={k} scope="col" className="px-3 py-3 whitespace-nowrap">{l}</th>)}</tr></thead>
+            <tbody className="divide-y divide-slate-50">{R.months.map(m => <tr key={m.ym}><td className="px-3 py-2.5 font-semibold text-slate-800">{mTh(m.ym)}{m.ym === today.slice(0, 7) && <span className="ml-1.5 text-xs font-normal text-slate-500">(ถึงวันนี้)</span>}</td>
+              {YR_COLS.map(([k]) => <td key={k} className="px-3 py-2.5 text-right tabular-nums text-slate-700">{k === 'ot' && m.ym === today.slice(0, 7) ? <span className="text-slate-400">-</span> : fmt(k, m[k])}</td>)}</tr>)}</tbody></table>}
+        </div>
+        <p className="text-xs text-slate-500 leading-relaxed">ขาดงาน = มีเวรในตารางแต่ไม่ได้ลงเวลา (ไม่นับวันหยุดและวันลา) · ลืมลงเวลาออก = มีลงเวลาเข้าแต่ไม่มีเวลาออก · เปลี่ยนเวร = คำขอที่พนักงานยื่นเองและอนุมัติแล้ว · OT ไม่คิดกับพนักงานรายวัน</p>
+      </>}
+    </div>
+  );
+};
+
 function ReportView({ ensureRange = async () => {}, role, user, records, setRecords, employees, schedules: schedulesRaw, setSchedules, sendToGoogleSheet, settings, setSettings, swaps = [], reload: reload0 = async () => {}, start = null }) {
   const reload = async () => { busyAdd(1); try { return await reload0(); } finally { busyAdd(-1); } };   // โหลดข้อมูลใหม่หลังบันทึก ก็ขึ้นวงกลมหมุนด้วย
   const now = new Date(), todayStr = fmtInput(now), defMonth = todayStr.slice(0, 7);
@@ -3484,10 +3627,18 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const swapDone = new Set();   // ช่องที่เปลี่ยนจากคำขอที่อนุมัติแล้ว (จุดเขียว)
   const cellsOf = s => [[s.empId, s.dateA], [s.empId, s.dateB], ...(s.friendId ? [[s.friendId, s.dateA], [s.friendId, s.dateB]] : [])];
   swaps.forEach(s => { if (s.status === 'pending') cellsOf(s).forEach(([e, d]) => swapCells.add(d + '_' + e)); else if (s.status === 'approved') cellsOf(s).forEach(([e, d]) => swapDone.add(d + '_' + e)); });
+  if (adminTab === 'year') return (
+    <div className="space-y-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 print-hide">
+        <div className="flex gap-2 bg-slate-100 p-1.5 rounded-xl w-fit max-w-full overflow-x-auto">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}{tabBtn('year', 'สรุปทั้งปี')}</div>
+      </div>
+      <YearReport ensureRange={ensureRange} role={role} user={user} employees={employees} records={records} schedules={schedules} settings={settings} />
+    </div>
+  );
   if (adminTab === 'audit') return (
     <div className="space-y-4">
       <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 print-hide">
-        <div className="flex gap-2 bg-slate-100 p-1.5 rounded-xl w-fit max-w-full overflow-x-auto">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}</div>
+        <div className="flex gap-2 bg-slate-100 p-1.5 rounded-xl w-fit max-w-full overflow-x-auto">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}{tabBtn('year', 'สรุปทั้งปี')}</div>
       </div>
       <AuditHistory role={role} user={user} employees={employees} initDept={filterDept} initMonth={matrixMonth} />
     </div>
@@ -3495,7 +3646,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   if (adminTab === 'swaps') return (
     <div className="space-y-4">
       <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 print-hide">
-        <div className="flex gap-2 bg-slate-100 p-1.5 rounded-xl w-fit max-w-full overflow-x-auto">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}</div>
+        <div className="flex gap-2 bg-slate-100 p-1.5 rounded-xl w-fit max-w-full overflow-x-auto">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}{tabBtn('year', 'สรุปทั้งปี')}</div>
       </div>
       <SwapApprovals role={role} user={user} employees={employees} schedules={schedules} records={records} settings={settings} swaps={swaps} reload={reload} />
     </div>
@@ -3645,7 +3796,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
 
       <div className="bg-white p-4 sm:p-5 rounded-[28px] shadow-sm border border-slate-100 mb-4 print-hide">
         <div className="flex flex-col lg:flex-row gap-4 lg:items-center justify-between mb-4 border-b border-slate-100 pb-4">
-          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="เมนูจัดการ">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}</div>
+          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="เมนูจัดการ">{tabBtn('logs', 'ประวัติ')}{tabBtn('summary', 'สรุป OT')}{tabBtn('schedules', 'ตารางเวร')}{tabBtn('exceptions', 'รายงานผิดปกติ')}{tabBtn('swaps', swTabLabel)}{tabBtn('audit', 'ประวัติแก้เวร')}{tabBtn('year', 'สรุปทั้งปี')}</div>
           <div className="flex flex-wrap gap-2 justify-end items-center">
             {adminTab === 'logs' && role === 'admin' && <button onClick={() => setAddData({ empId: '', date: '', shiftId: '', timeIn: '', timeOut: '' })} className="h-10 px-4 bg-primary hover:opacity-90 text-white rounded-full text-xs font-bold transition-colors shadow-sm"><i className="fa-solid fa-plus mr-1.5"></i>เพิ่มย้อนหลัง</button>}
             {adminTab === 'schedules' && <button onClick={openAuto} disabled={!filterDept || locked} title={locked ? 'ตารางเวรส่งแล้ว' : ''} className="h-10 px-4 bg-pink-50 hover:bg-pink-100 text-primary border border-pink-200 rounded-full text-xs font-bold disabled:opacity-50 transition-colors shadow-sm"><i className="fa-solid fa-wand-magic-sparkles mr-1.5"></i>จัดเวรออโต้</button>}
