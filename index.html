@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '15/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '15/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1700,6 +1700,16 @@ function App() {
   };
   const applyHead = k => { try { localStorage.setItem('rt_head', k); } catch (e) {} setHeadArt(k); };
   const logout = () => { setUser(null); setTab('home'); setImgErr(false); };
+  // ปุ่มลางาน: ขอตั๋วจากเซิร์ฟเวอร์แล้วเปิดระบบลาที่เข้าสู่ระบบให้แล้ว (ไม่ต้องกรอกรหัสซ้ำ) · ขอไม่ได้ = เปิดหน้าเข้าสู่ระบบลาตามเดิม
+  const openLeave = async e => {
+    if (!user?.st) return;   // ไม่มีบัตรผ่าน: ให้ลิงก์ทำงานตามปกติ
+    e.preventDefault();
+    const w = window.open('about:blank', '_blank');
+    let r = null;
+    try { r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'leaveTicket', payload: { token: user.st } }) }).then(x => x.json()); } catch (er) {}
+    const url = r?.status === 'success' && (r.url || r.data?.url) || LEAVE_SYSTEM_URL;
+    if (w && !w.closed) w.location.href = url; else window.location.href = url;
+  };
   const tabs = [['home', 'fa-solid fa-clock', 'ลงเวลา'], ['calendar', 'fa-regular fa-calendar-days', 'ตารางเวร'], ...(user.dept !== 'ADMIN' ? [['swap', 'fa-solid fa-right-left', 'เปลี่ยนเวร']] : []), ['history', 'fa-solid fa-clock-rotate-left', 'ประวัติ'],
     ...(isManager ? [['manager', 'fa-solid fa-layer-group', 'จัดการ']] : [])];
 
@@ -1734,7 +1744,7 @@ function App() {
         </main>
       </div>
 
-      {!compact && <a href={LEAVE_SYSTEM_URL} target="_blank" className="rt-leave-fab fixed bottom-20 right-4 sm:bottom-6 sm:right-6 bg-white text-primary border border-primary/20 px-4 py-3 rounded-full shadow-soft hover:shadow-md transition-all z-[100] flex items-center gap-2 print-hide" style={{ textDecoration: 'none' }}>
+      {!compact && <a href={LEAVE_SYSTEM_URL} target="_blank" onClick={openLeave} className="rt-leave-fab fixed bottom-20 right-4 sm:bottom-6 sm:right-6 bg-white text-primary border border-primary/20 px-4 py-3 rounded-full shadow-soft hover:shadow-md transition-all z-[100] flex items-center gap-2 print-hide" style={{ textDecoration: 'none' }}>
         <i className="fa-solid fa-notes-medical"></i><span className="font-head text-sm font-medium">ลางาน</span>
       </a>}
 
@@ -1766,20 +1776,25 @@ function LoginView({ employees, onLogin }) {
   const [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
   const pickHead = k => { try { localStorage.setItem('rt_head', k); } catch (e) {} setHeadArt(k); };
   const pickTheme = t => { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('rt_theme', t); } catch (e) {} setTheme(t); setThemeOpen(false); };
-  const emp = employees[empId.trim().toUpperCase()], hasPw = !!(emp && emp.password);
+  const emp = employees[empId.trim().toUpperCase()], hasPw = !!(emp && emp.hasPw);
+  const [busy, setBusy] = useState(false);
   const fieldCls = 'w-full h-[52px] border-[1.5px] border-slate-200 rounded-2xl px-4 text-base text-slate-800 bg-white outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all';
 
-  const submit = e => {
-    e?.preventDefault(); setErr('');
+  // ตรวจรหัสผ่านที่เซิร์ฟเวอร์ (หน้าเว็บไม่มีรหัสผ่านของใครเลย) · ได้บัตรผ่าน st ไว้ใช้เข้าระบบลา
+  const submit = async e => {
+    e?.preventDefault(); if (busy) return; setErr('');
     const id = empId.trim().toUpperCase();
     if (!id) return setErr('กรุณากรอกรหัสพนักงาน');
     const em = employees[id];
     if (!em) return setErr('ไม่พบรหัสพนักงานนี้ในระบบ');
-    const pw = em.password || '';
-    if (pw !== '' && !password) return setErr('กรุณากรอกรหัสผ่าน');
-    if (pw !== '' && password !== pw) return setErr('รหัสผ่านไม่ถูกต้อง');
+    if (em.hasPw && !password) return setErr('กรุณากรอกรหัสผ่าน');
+    setBusy(true);
+    let r = null;
+    try { r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'login', payload: { empId: id, password } }) }).then(x => x.json()); } catch (er) {}
+    setBusy(false);
+    if (!r || r.status !== 'success') return setErr(r?.message || 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง');
     try { remember ? localStorage.setItem('rt_emp', id) : localStorage.removeItem('rt_emp'); } catch (er) {}
-    onLogin({ id, ...em });
+    onLogin({ id, ...em, st: r.token || r.data?.token || '' });
   };
 
   return (
@@ -1809,7 +1824,7 @@ function LoginView({ employees, onLogin }) {
           <label className="flex items-center gap-2.5 text-sm text-slate-700 min-h-[44px] cursor-pointer">
             <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="w-5 h-5 accent-primary" style={{ accentColor: 'rgb(var(--primary))' }} />จดจำรหัสพนักงานในเครื่องนี้
           </label>
-          <button type="submit" className="mt-1 h-14 rounded-full text-white text-lg font-semibold shadow-lg shadow-primary/30 hover:-translate-y-0.5 transition-transform" style={{ background: 'linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))' }}>เข้าสู่ระบบ</button>
+          <button type="submit" disabled={busy} className="mt-1 h-14 rounded-full text-white text-lg font-semibold shadow-lg shadow-primary/30 hover:-translate-y-0.5 transition-transform disabled:opacity-70 disabled:hover:translate-y-0" style={{ background: 'linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))' }}>{busy ? <><i className="fa-solid fa-spinner fa-spin mr-2"></i>กำลังตรวจสอบ…</> : 'เข้าสู่ระบบ'}</button>
         </form>
         <div className="flex items-center gap-3 mt-7 text-slate-400 text-[13px]"><div className="flex-1 h-px bg-slate-200"></div>หรือ<div className="flex-1 h-px bg-slate-200"></div></div>
         <div className="grid grid-cols-2 gap-3 mt-[18px]">
