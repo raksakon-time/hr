@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '15/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '16/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -842,6 +842,30 @@ const swOffDates = (schedules, empId) => Array.from({ length: 46 }, (_, i) => sw
 
 // ---------- ฉบับร่าง / ส่งตารางเวร (กติกาเดียวกับ Code.gs: เริ่มใช้ตั้งแต่เดือน draftFrom) ----------
 const ymTh = ym => `${THAI_MONTHS[+ym.slice(5, 7) - 1]} ${+ym.slice(0, 4) + 543}`;
+// วันหยุดประจำปีของโรงพยาบาล (ปี 2570: 17 วัน ตามประกาศวันหยุดของบริษัท) ใช้ไฮไลต์หัวคอลัมน์ในตารางเวร · เพิ่ม/ลบวันได้ที่นี่จุดเดียว
+const TH_HOLIDAYS = {
+  '2026-12-31': 'วันสิ้นปี',
+  '2027-01-01': 'วันขึ้นปีใหม่', '2027-02-22': 'ชดเชยวันมาฆบูชา', '2027-04-13': 'วันสงกรานต์', '2027-04-14': 'วันสงกรานต์', '2027-04-15': 'วันสงกรานต์',
+  '2027-05-03': 'ชดเชยวันแรงงาน', '2027-05-04': 'วันฉัตรมงคล', '2027-05-20': 'วันวิสาขบูชา', '2027-06-03': 'วันเฉลิมพระชนมพรรษาพระราชินี', '2027-07-19': 'ชดเชยวันอาสาฬหบูชา',
+  '2027-07-28': 'วันเฉลิมพระชนมพรรษา ร.10', '2027-08-12': 'วันแม่แห่งชาติ', '2027-10-13': 'วันนวมินทรมหาราช', '2027-10-25': 'ชดเชยวันปิยมหาราช', '2027-12-06': 'ชดเชยวันพ่อแห่งชาติ',
+  '2027-12-10': 'วันรัฐธรรมนูญ', '2027-12-31': 'วันสิ้นปี'
+};
+// เลือกเดือน: ชื่อเดือนไทย + ปี พ.ศ. (มีปีหน้าเสมอ ให้หัวหน้าเตรียมจัดเวรล่วงหน้า) + ปุ่มเดือนก่อน/ถัดไป
+function MonthNav({ value, onChange, className = '' }) {
+  const [y, m] = (value || fmtInput(new Date()).slice(0, 7)).split('-').map(Number), cy = new Date().getFullYear();
+  const years = []; for (let i = Math.min(y, cy - 1); i <= Math.max(y, cy + 1); i++) years.push(i);
+  const set = (yy, mm) => onChange(`${yy}-${String(mm).padStart(2, '0')}`);
+  const go = d => { const t = new Date(y, m - 1 + d, 1); set(t.getFullYear(), t.getMonth() + 1); };
+  const arrow = 'h-full w-9 shrink-0 flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-primary';
+  return (
+    <div className={`h-11 flex items-center border border-slate-200 bg-white rounded-2xl font-semibold text-slate-700 focus-within:border-primary overflow-hidden ${className}`}>
+      <button type="button" onClick={() => go(-1)} aria-label="เดือนก่อนหน้า" className={arrow}><i className="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i></button>
+      <select value={m} onChange={e => set(y, +e.target.value)} aria-label="เดือน" className="min-w-0 flex-1 h-full appearance-none bg-transparent text-center cursor-pointer focus:outline-none" style={{ appearance: 'none', WebkitAppearance: 'none', backgroundImage: 'none', padding: '0 4px', textAlignLast: 'center' }}>{THAI_MONTHS.map((n, i) => <option key={i} value={i + 1}>{n}</option>)}</select>
+      <select value={y} onChange={e => set(+e.target.value, m)} aria-label="ปี พ.ศ." className="w-[68px] shrink-0 h-full appearance-none bg-transparent text-center cursor-pointer focus:outline-none" style={{ appearance: 'none', WebkitAppearance: 'none', backgroundImage: 'none', padding: '0 4px', textAlignLast: 'center' }}>{years.map(v => <option key={v} value={v}>{v + 543}</option>)}</select>
+      <button type="button" onClick={() => go(1)} aria-label="เดือนถัดไป" className={arrow}><i className="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i></button>
+    </div>
+  );
+}
 const pubInfo = (settings, dept, ym) => {
   const from = settings?.draftFrom || '2027-01';
   if (!ym || ym < from || !dept || dept === 'ADMIN') return { st: 'legacy' };
@@ -2655,7 +2679,7 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
           <tr>
             <th rowSpan="2" style={thS}>ที่</th>
             <th rowSpan="2" style={{ ...thS, textAlign: 'left', paddingLeft: 4 }}>พนักงาน</th>
-            {daysArray.map(d => { const w = isWk(d); return <th key={d} rowSpan="2" style={{ ...thS, background: w ? '#FCE7F3' : '#F8FAFC', color: w ? '#BE185D' : '#475569' }}><div style={{ fontSize: '6.5pt', lineHeight: 1 }}>{wkd[new Date(my, mm - 1, d).getDay()]}</div><div style={{ fontWeight: 700 }}>{d}</div></th>; })}
+            {daysArray.map(d => { const w = isWk(d), hol = TH_HOLIDAYS[dayStr(d)]; return <th key={d} rowSpan="2" style={{ ...thS, background: hol ? '#DB2777' : w ? '#FCE7F3' : '#F8FAFC', color: hol ? '#FFFFFF' : w ? '#BE185D' : '#475569' }}><div style={{ fontSize: '6.5pt', lineHeight: 1 }}>{wkd[new Date(my, mm - 1, d).getDay()]}</div><div style={{ fontWeight: 700 }}>{d}</div></th>; })}
             {types.length > 0 && <th colSpan={types.length} style={{ ...thS, color: '#9D174D', background: pink, fontSize: '7.5pt' }}>สรุปกะเวร</th>}
             <th rowSpan="2" style={{ ...thS, fontSize: '7.5pt' }}>รวม</th><th rowSpan="2" style={{ ...thS, fontSize: '6.5pt' }}>ทำงาน</th><th rowSpan="2" style={{ ...thS, background: '#9D174D', color: '#fff' }}>OT</th>
             {showLate && <th rowSpan="2" style={{ ...thS, color: '#B91C1C', background: '#FEF2F2', fontSize: '7pt' }}>สาย<br />(นาที)</th>}
@@ -4046,8 +4070,12 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
           {isMatrix
-            ? <input type="month" value={matrixMonth} onChange={e => setMatrixMonth(e.target.value)} className={`col-span-2 md:col-span-1 ${IN}`} />
+            ? <MonthNav value={matrixMonth} onChange={setMatrixMonth} className="col-span-2 md:col-span-1" />
             : <><input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} aria-label="ตั้งแต่วันที่" className={IN} /><input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} aria-label="ถึงวันที่" className={IN} /></>}
+          {isMatrix && (() => { const hs = Object.keys(TH_HOLIDAYS).filter(k => k.startsWith(matrixMonth)); return hs.length > 0 && <p className="col-span-2 md:col-span-4 text-xs font-semibold text-slate-600 flex flex-wrap items-center gap-2">
+            <span><i className="fa-solid fa-flag text-primary mr-1" aria-hidden="true"></i>วันหยุดนักขัตฤกษ์เดือนนี้:</span>
+            {hs.map(k => <span key={k} className="px-2.5 py-1 rounded-full bg-pink-50 text-pink-800">{+k.slice(8)} {THAI_MONTHS[+k.slice(5, 7) - 1].slice(0, 3)}. · {TH_HOLIDAYS[k]}</span>)}
+          </p>; })()}
           {adminTab === 'logs' && <p className="col-span-2 md:col-span-4 text-xs font-semibold text-slate-500 flex flex-wrap items-center gap-2">
             {logsLatest ? <><span className="px-2.5 py-1 rounded-full bg-pink-50 text-pink-800"><i className="fa-solid fa-calendar-day mr-1"></i>แสดงวันล่าสุด: {formatDisplayDate(latestDay)}{latestDay === todayStr ? ' (วันนี้)' : ''}</span>เลือกวันที่ด้านบนเพื่อดูวันอื่น</>
               : (startDate || endDate) && <><span>แสดงช่วง {startDate ? formatDisplayDate(startDate) : 'เริ่มต้น'} – {endDate ? formatDisplayDate(endDate) : 'ล่าสุด'}</span><button onClick={() => { setStartDate(''); setEndDate(''); }} className="h-8 px-3 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">กลับไปวันล่าสุด</button></>}
@@ -4147,7 +4175,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
             <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-30">
               <tr>
                 <th rowSpan="2" className="px-2 py-3 font-extrabold text-slate-800 text-sm sticky left-0 bg-slate-50 z-20 border-r border-slate-200" style={{ width: '13%' }}>พนักงาน</th>
-                {daysArray.map(d => { const di = new Date(my, mm - 1, d).getDay(), wk = di === 0 || di === 6; return <th key={d} rowSpan="2" className={`day-col px-1 py-1.5 text-center text-xs font-extrabold ${wk ? 'text-rose-600 bg-rose-50/50' : 'text-slate-500'}`}><span className="block text-xs font-semibold opacity-75">{dayName[di]}</span>{d}</th>; })}
+                {daysArray.map(d => { const di = new Date(my, mm - 1, d).getDay(), wk = di === 0 || di === 6, hol = TH_HOLIDAYS[dayStr(d)]; return <th key={d} rowSpan="2" title={hol || undefined} className={`day-col px-1 py-1.5 text-center text-xs font-extrabold ${hol ? 'text-white bg-primary' : wk ? 'text-rose-600 bg-rose-50/50' : 'text-slate-500'}`}><span className="block text-xs font-semibold opacity-75">{dayName[di]}</span>{d}{hol && <span className="sr-only"> {hol}</span>}</th>; })}
                 <th colSpan={types.length} className="px-1 py-1.5 font-extrabold text-primary text-center bg-pink-50/50 border-l border-b border-pink-100 border-r border-slate-200 text-xs uppercase tracking-widest" style={{ width: `${types.length * 2.5}%` }}>สรุปกะเวร</th>
                 <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-slate-700 bg-slate-100/50 border-l border-slate-200" style={{ width: '4%' }}>รวม</th>
                 <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-slate-800 bg-slate-100/50 border-l border-slate-200" style={{ width: '4%' }}>ทำงาน</th>
