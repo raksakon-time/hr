@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '20/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '20/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -994,7 +994,7 @@ const AdjustForm = ({ user, employees, schedules, records, settings, mode, targe
   const [target, setTarget] = useState(targetId || ''), [date, setDate] = useState(fixedDate || ''), [shiftVal, setVal] = useState(''), [kind, setKind] = useState('OT'), [reason, setReason] = useState(''), [sending, setSending] = useState(false);
   const [byTime, setByTime] = useState(false), [tFrom, setTFrom] = useState(''), [tTo, setTTo] = useState('');   // OT แบบระบุช่วงเวลา
   const val = mode === 'add' && byTime ? (tFrom && tTo ? `${tFrom}-${tTo}` : '') : shiftVal;
-  const add = mode === 'add', e = targetId || target, onBehalf = !!e && e !== user.id;
+  const add = mode === 'add', e = targetId || target, onBehalf = (!!e && e !== user.id) || (e === user.id && inMg(user, user.dept));   // ยื่นแทน หรือหัวหน้ายื่นของตัวเอง = มีผลทันที
   const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
   const dates = Array.from({ length: 46 }, (_, i) => swAddDays(fmtInput(new Date()), i)).filter(d => schedVisible(settings, employees[e]?.dept, d.slice(0, 7)) && pubInfo(settings, employees[e]?.dept, d.slice(0, 7)).st !== 'reopened' && (add || swWork(shiftsOf(schedules, d, e)).length));
   const chk = e && date && val ? swAdjChecks(schedules, records, e, date, mode, val, false, onBehalf) : null;
@@ -1053,7 +1053,7 @@ const AdjustForm = ({ user, employees, schedules, records, settings, mode, targe
 // หัวหน้ายกเวรแทนพนักงาน (ทั้งกะ หรือบางช่วงของกะยาว เช่น ช9 -> ยก บ4 เหลือ ช917): มีผลทันที ไม่จำกัดเวลา
 const GiveForm = ({ user, employees, schedules, records, settings, targetId, targets, fixedDate, onSent }) => {
   const [target, setTarget] = useState(targetId || ''), [date, setDate] = useState(fixedDate || ''), [part, setPart] = useState(''), [friend, setFriend] = useState(''), [reason, setReason] = useState(''), [sending, setSending] = useState(false);
-  const e = targetId || target, onBehalf = !!e && e !== user.id, dept = employees[e]?.dept;
+  const e = targetId || target, onBehalf = (!!e && e !== user.id) || (e === user.id && inMg(user, user.dept)), dept = employees[e]?.dept;
   const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
   const dates = Array.from({ length: 46 }, (_, i) => swAddDays(fmtInput(new Date()), i)).filter(d => schedVisible(settings, dept, d.slice(0, 7)) && pubInfo(settings, dept, d.slice(0, 7)).st !== 'reopened' && swWork(shiftsOf(schedules, d, e)).length);
   const parts = e && date ? swGiveParts(shiftsOf(schedules, date, e)) : [];
@@ -1128,7 +1128,7 @@ const AdjustModal = ({ user, employees, schedules, records, settings, targetId, 
 
 // ผลตรวจกติกา (ฝั่งหน้าจอ ใช้แนะนำก่อนส่ง/ก่อนอนุมัติ — เซิร์ฟเวอร์ตรวจซ้ำอีกครั้งเสมอ)
 const swChecks = (schedules, records, a, b, dA, dB, forApproval, type, part, onBehalf = false) => {
-  if (type === 'add' || type === 'edit') return swAdjChecks(schedules, records, a, dA, type, part, forApproval, false);
+  if (type === 'add' || type === 'edit') return swAdjChecks(schedules, records, a, dA, type, part, forApproval, onBehalf);
   if (type === 'give') {
     const plan = swGivePlan(schedules, a, b, dA, part), items = [], left = SHIFT_TYPES[part] ? swStartTs(dA, part) - Date.now() : -1;
     if (forApproval) items.push(left > 0 ? { ok: true, t: 'ยังไม่ถึงเวลาเริ่มกะ' } : { ok: false, t: 'เลยเวลาเริ่มกะแล้ว' });
@@ -1143,7 +1143,7 @@ const swChecks = (schedules, records, a, b, dA, dB, forApproval, type, part, onB
     return { plan, items, blocked: items.some(x => x.ok === false) };
   }
   const mv = type === 'move', plan = mv ? swMovePlan(schedules, a, dA, dB) : swPlan(schedules, a, b, dA, dB), items = [], now = Date.now(), at8 = d => new Date(d + 'T08:00:00').getTime();
-  if (forApproval) items.push(at8(dA) > now && at8(dB) > now ? { ok: true, t: 'ยังไม่ถึงวันที่ขอ' } : { ok: false, t: 'เลยวันที่ขอแล้ว' });
+  if (forApproval || onBehalf) items.push(at8(dA) > now && at8(dB) > now ? { ok: true, t: onBehalf ? 'หัวหน้าแผนก มีผลทันที' : 'ยังไม่ถึงวันที่ขอ' } : { ok: false, t: 'เลยวันที่ขอแล้ว' });
   else { const sA = shiftsOf(schedules, dA, a), lA = swLead(dA, [sA]), lB = mv ? swLead(dB, [sA]) : swLead(dB, [shiftsOf(schedules, dB, b)]);
     items.push(lA >= SWAP_MIN_HOURS * 36e5 && lB >= SWAP_MIN_HOURS * 36e5 ? { ok: true, t: `ก่อนเริ่มกะเกิน ${SWAP_MIN_HOURS} ชม.` } : { ok: false, t: `เลยกำหนด (ต้องขอก่อนเริ่มกะ ${SWAP_MIN_HOURS} ชม.) · ติดต่อหัวหน้า` }); }
   const cells = mv ? [[a, dA], [a, dB]] : [[a, dA], [a, dB], [b, dA], [b, dB]];
@@ -1177,16 +1177,17 @@ const SwapRequestModal = ({ user, employees, schedules, records, settings, onClo
   const friends = Object.entries(employees).filter(([id, e]) => id !== user.id && e.dept === user.dept).sort((x, y) => (x[1].fname || '').localeCompare(y[1].fname || ''));
   const datesA = gv ? swGiveDates(schedules, user.id) : swDates(schedules, user.id), datesB = mv ? swOffDates(schedules, user.id) : friend && !gv ? swDates(schedules, friend) : [];
   const parts = gv && dateA ? swGiveParts(shiftsOf(schedules, dateA, user.id)) : [];
-  const chk = gv ? (dateA && part && friend ? swChecks(schedules, records, user.id, friend, dateA, dateA, false, 'give', part) : null)
-    : dateA && dateB && (mv || friend) ? swChecks(schedules, records, user.id, mv ? '' : friend, dateA, dateB, false, mode) : null;
+  const selfHead = inMg(user, user.dept);   // หัวหน้าแผนก: คำขอของตัวเองมีผลทันที
+  const chk = gv ? (dateA && part && friend ? swChecks(schedules, records, user.id, friend, dateA, dateA, false, 'give', part, selfHead) : null)
+    : dateA && dateB && (mv || friend) ? swChecks(schedules, records, user.id, mv ? '' : friend, dateA, dateB, false, mode, '', selfHead) : null;
   const pick = m => { setMode(m); setDateA(''); setDateB(''); setFriend(''); setPart(''); };
   const fmtPart = o => { const t = SHIFT_TYPES[o.part]; return `${o.part === o.w ? 'ทั้งกะ' : 'เฉพาะ'} ${o.part} (${t.start.replace(':', '.')}-${t.end.replace(':', '.')})${o.rest.length ? ` · คุณเหลือ ${o.rest.join(',')}` : ''}`; };
   const send = async () => {
     if (!reason.trim()) return Swal.fire({ title: 'กรุณาระบุเหตุผล', icon: 'info', confirmButtonColor: themeHex('p') });
     setSending(true);
-    const r = await sendToGoogleSheet('requestSwap', { type: mode, empId: user.id, friendId: mv ? '' : friend, dateA, dateB: gv ? dateA : dateB, part: gv ? part : '', reason: reason.trim() });
+    const r = await sendToGoogleSheet('requestSwap', { type: mode, empId: user.id, requesterId: user.id, friendId: mv ? '' : friend, dateA, dateB: gv ? dateA : dateB, part: gv ? part : '', reason: reason.trim() });
     setSending(false);
-    if (r?.status === 'success') { await Swal.fire({ title: 'ส่งคำขอแล้ว', text: 'รอหัวหน้าพิจารณา', icon: 'success', confirmButtonColor: themeHex('p') }); onSent(); }
+    if (r?.status === 'success') { await Swal.fire({ title: selfHead ? 'บันทึกแล้ว' : 'ส่งคำขอแล้ว', text: selfHead ? 'เวรเปลี่ยนในตารางทันที (สิทธิหัวหน้าแผนก)' : 'รอหัวหน้าพิจารณา', icon: 'success', confirmButtonColor: themeHex('p') }); onSent(); }
   };
   return (
     <ToBody><div className="fixed inset-0 z-[250] bg-slate-900/50 flex items-end sm:items-center justify-center print-hide" onClick={onClose}>
