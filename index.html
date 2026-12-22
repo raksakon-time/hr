@@ -95,7 +95,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '20/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '22/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -874,9 +874,20 @@ const pubInfo = (settings, dept, ym) => {
 };
 // พนักงานเห็นตารางเวรของเดือนที่ส่งแล้ว (หรือเดือนแบบเดิม) / เดือนที่ปลดล็อกกลับมาแก้ ยังเห็นถ้าเดือนเริ่มแล้ว (ใช้ลงเวลา)
 const schedVisible = (settings, dept, ym) => { const p = pubInfo(settings, dept, ym); return p.st === 'legacy' || p.st === 'published' || (p.st === 'reopened' && ym <= fmtInput(new Date()).slice(0, 7)); };
-const visibleSchedules = (schedules, employees, settings) => {
+// เดือนที่ยังเป็นฉบับร่าง: พนักงานเห็นเฉพาะวันลาของตัวเอง (ใบลาที่อนุมัติแล้วจากระบบลา) · เวรอื่นยังซ่อนจนกว่าหัวหน้าจะส่ง
+const DRAFT_LEAVE = ['Vac', 'พักร้อน', 'ลา', 'ป่วย', 'ลาชั่วโมง'];
+const visibleSchedules = (schedules, employees, settings, meId) => {
   const out = {};
-  Object.keys(schedules || {}).forEach(d => { const o = {}, day = schedules[d]; Object.keys(day).forEach(e => { if (schedVisible(settings, employees[e]?.dept, d.slice(0, 7))) o[e] = day[e]; }); out[d] = o; });
+  Object.keys(schedules || {}).forEach(d => {
+    const o = {}, day = schedules[d];
+    Object.keys(day).forEach(e => {
+      if (schedVisible(settings, employees[e]?.dept, d.slice(0, 7))) { o[e] = day[e]; return; }
+      if (e !== meId) return;
+      const arr = Array.isArray(day[e]), lv = (arr ? day[e] : (day[e].shifts || [])).filter(x => DRAFT_LEAVE.includes(x));
+      if (lv.length) o[e] = arr ? lv : { ...day[e], shifts: lv };
+    });
+    out[d] = o;
+  });
   return out;
 };
 // แจ้งเตือนตารางที่ยังไม่ส่ง: เดือนนี้ (ด่วน) + เดือนหน้า (ตั้งแต่วันที่ PUB_WARN_DAY)
@@ -1568,7 +1579,7 @@ function App() {
   const navTap = useRef(null);   // แถบเมนูลอย: เปลี่ยนแท็บตั้งแต่ยกนิ้วครั้งแรก (มือถือบางรุ่นกลืน click แรกหลังเลื่อนหน้าจอ)
   const leave = useLeave(user);   // การลา: เชื่อมระบบลา (สิทธิ์คงเหลือ / ยื่น / ยกเลิกใบลา)
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
-  const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings), [schedules, employees, settings]);
+  const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings, user?.id), [schedules, employees, settings, user?.id]);
   // หัวหน้า / แอดมิน: เดือนที่ปิดรอบจ่าย OT ไว้ (ใช้เทียบส่วนต่าง) ต้องมีข้อมูลครบ
   useEffect(() => { if (user && (user.mg.length || user.dept === 'ADMIN')) Object.keys(settings.payroll || {}).forEach(ym => ensureRange(`${ym}-01`, `${ym}-28`)); }, [settings.payroll, user]);   // ตารางที่พนักงานเห็น (ไม่รวมฉบับร่าง)
 
