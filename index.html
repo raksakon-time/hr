@@ -53,6 +53,14 @@ html body .font-extrabold { font-weight: 700; } html body .font-bold { font-weig
 body.rt-pend .rt-leave-fab { display: none !important; }
 /* แถบเมนูลอยยุบเป็นวงกลมเมื่อเลื่อนลง (คล้าย X) */
 .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: all .32s cubic-bezier(.2,.8,.2,1); }
+/* Ja ผู้ช่วยตอบคำถาม: ปุ่มลอยลากได้ ติดขอบซ้าย/ขวา · หลบเข้าขอบตอนเลื่อนจอ */
+.rt-ja { transition: left .28s cubic-bezier(.2,.8,.2,1), top .28s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s; }
+.rt-ja.drag { transition: none; }
+@keyframes rtJaBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.rt-ja-bob { animation: rtJaBob 2.6s ease-in-out infinite; }
+@keyframes rtJaDot { 0%,80%,100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.rt-ja-dot { animation: rtJaDot 1.2s infinite; }
+@media (prefers-reduced-motion: reduce) { .rt-ja { transition: none; } .rt-ja-bob, .rt-ja-dot { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: none; } }
 body { font-family: 'Prompt', 'Sarabun', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
@@ -98,7 +106,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '23/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '24/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -240,7 +248,20 @@ const LABEL = 'block text-xs font-semibold text-slate-500 mb-1.5 uppercase track
 
 const Panel = ({ children }) => <div className="space-y-3 animate-fade-in">{children}</div>;
 
-const ErrorBox = ({ msg }) => msg ? <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm flex items-start gap-2 border border-red-100 font-medium"><i className="fa-solid fa-circle-exclamation mt-0.5"></i> <span>{msg}</span></div> : null;
+// ================= Ja ผู้ช่วยตอบคำถาม (เปิดเมื่อเซิร์ฟเวอร์มีคีย์ settings.ja) =================
+let jaN = 0;
+const jaSvg = (size, bg = 'pink', wave = true) => {   // หุ่นยนต์ Ja (เวกเตอร์ วาดเอง) · bg: pink | none
+  const u = 'ja' + (++jaN), H = `url(#h${u})`, A = `url(#a${u})`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="h${u}" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef1f6"/><stop offset="1" stop-color="#c9d0db"/></radialGradient><linearGradient id="v${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#0b1440"/></linearGradient><linearGradient id="a${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#be185d"/></linearGradient><linearGradient id="b${u}" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset=".5" stop-color="#db2777"/><stop offset="1" stop-color="#9d174d"/></linearGradient><filter id="g${u}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`
+    + (bg === 'pink' ? `<circle cx="50" cy="50" r="50" fill="url(#b${u})"/>` : '')
+    + `<path d="M33 74c0-8 7-12 17-12s17 4 17 12c0 9-7 15-17 15s-17-6-17-15z" fill="${H}"/><path d="M42 72h16v5c0 4-4 7-8 7s-8-3-8-7z" fill="${A}"/><rect x="22" y="70" width="11" height="17" rx="5.5" transform="rotate(28 27 78)" fill="${H}"/>`
+    + (wave ? `<rect x="70" y="52" width="11" height="21" rx="5.5" transform="rotate(-24 75 63)" fill="${H}"/>` : `<rect x="67" y="70" width="11" height="17" rx="5.5" transform="rotate(-28 72 78)" fill="${H}"/>`)
+    + `<ellipse cx="50" cy="65.5" rx="16" ry="3.2" fill="#64748b" opacity=".28"/><path d="M8.5 21.5l6.5-3 3.5 17.5-7.5 1.5z" fill="${A}"/><path d="M91.5 21.5l-6.5-3-3.5 17.5 7.5 1.5z" fill="${A}"/><circle cx="18" cy="42" r="8" fill="${H}"/><circle cx="82" cy="42" r="8" fill="${H}"/><circle cx="15.5" cy="42" r="3.2" fill="#334155"/><circle cx="84.5" cy="42" r="3.2" fill="#334155"/><path d="M50 12c20 0 33 11 33 28 0 16-13 25-33 25S17 56 17 40c0-17 13-28 33-28z" fill="${H}"/><path d="M50 23c14 0 24 5 24 16 0 10-8 15-24 15s-24-5-24-15c0-11 10-16 24-16z" fill="url(#v${u})"/><path d="M33 30c5-4 11-5 17-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".35"/><g filter="url(#g${u})"><path d="M36 42q5.5-6.5 11 0M53 42q5.5-6.5 11 0" fill="none" stroke="#7dd3fc" stroke-width="3.8" stroke-linecap="round"/></g><path d="M36 42q5.5-6.5 11 0M53 42q5.5-6.5 11 0" fill="none" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+};
+const JaPic = ({ size, bg, wave, className = '' }) => { const h = useMemo(() => ({ __html: jaSvg(size, bg, wave) }), [size, bg, wave]); return <span className={`inline-block shrink-0 ${className}`} style={{ width: size, height: size }} dangerouslySetInnerHTML={h}></span>; };
+const askJa = (err, q) => window.dispatchEvent(new CustomEvent('rt-ja', { detail: { err: err || '', q: q || '' } }));
+const AskJa = ({ err, className = '' }) => window.__rtJa ? <button type="button" onClick={() => askJa(err)} className={`inline-flex items-center gap-1.5 h-9 pl-1 pr-3 rounded-full bg-white border border-pink-300 text-primary text-[13px] font-semibold ${className}`}><JaPic size={26} />ถาม Ja วิธีแก้</button> : null;
+const ErrorBox = ({ msg }) => msg ? <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm flex items-start gap-2 border border-red-100 font-medium"><i className="fa-solid fa-circle-exclamation mt-0.5"></i> <div className="min-w-0"><span>{msg}</span>{window.__rtJa && <div className="mt-2"><AskJa err={msg} /></div>}</div></div> : null;
 
 // กล้องแบบวงกลม: วงแหวนสีหลักของธีมวิ่งรอบตามเวลาที่ใบหน้านิ่ง (prog 0-1) เต็มรอบเมื่อบันทึก พร้อมป้าย %
 const RING_C = 2 * Math.PI * 43;
@@ -1571,6 +1592,127 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
 };
 
 // ================= App =================
+// ================= Ja: ปุ่มลอย + หน้าแชท =================
+const JA_TOPICS = [['fa-camera', 'เปิดกล้องไม่ได้'], ['fa-location-dot', 'หาตำแหน่งไม่ได้ / อยู่นอกพื้นที่'], ['fa-clock', 'ลืมลงเวลาออก ทำอย่างไร'], ['fa-calendar-days', 'วันลาไม่ขึ้นในตารางเวร'],
+  ['fa-right-left', 'ขอเปลี่ยนเวรยังไง'], ['fa-bell', 'ไม่ได้รับแจ้งเตือน'], ['fa-mobile-screen', 'ติดตั้งแอปลงมือถือ'], ['fa-notes-medical', 'ยื่นลาในแอปยังไง']];
+const JA_ERR = { JA_LIMIT: 'วันนี้ถามครบโควตาแล้วค่ะ พรุ่งนี้ถามต่อได้ หรือติดต่อหัวหน้าแผนก / HR', JA_BUSY: 'ตอนนี้มีคนใช้เยอะ ลองใหม่อีกครั้งในอีกสักครู่นะคะ',
+  SESSION_EXPIRED: 'หมดเวลาการใช้งาน ออกจากระบบแล้วเข้าใหม่ก่อนนะคะ', JA_OFF: 'ตอนนี้ Ja ยังไม่เปิดให้บริการค่ะ' };
+const jaDev = () => {
+  const u = navigator.userAgent || '';
+  const os = /iPhone|iPad|iPod/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'อื่นๆ';
+  const br = /Line\//.test(u) ? 'LINE' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'อื่นๆ';
+  let pwa = false; try { pwa = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+  return `${os} · ${br}${pwa ? ' · เปิดจากไอคอนแอป' : ''}`;
+};
+const jaRich = t => String(t || '').split('\n').map((ln, i) => ln.trim()
+  ? <p key={i}>{ln.split(/(\*\*[^*]+\*\*)/).map((x, j) => /^\*\*[^*]+\*\*$/.test(x) ? <b key={j}>{x.slice(2, -2)}</b> : x)}</p>
+  : <div key={i} className="h-1.5"></div>);
+
+function JaFab({ mini, onOpen }) {
+  const W = 60, [vw, setVw] = useState(() => window.innerWidth), [vh, setVh] = useState(() => window.innerHeight);
+  useEffect(() => { const f = () => { setVw(window.innerWidth); setVh(window.innerHeight); }; window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const [pos, setPos] = useState(() => { try { return JSON.parse(localStorage.getItem('rt-ja-pos') || 'null'); } catch (e) { return null; } });
+  const [drag, setDrag] = useState(null);   // ตำแหน่งระหว่างลาก
+  const [tip, setTip] = useState(() => { try { return !localStorage.getItem('rt-ja-tip'); } catch (e) { return false; } });
+  const pd = useRef(null);
+  const side = pos?.side === 'l' ? 'l' : 'r', maxY = vh - 230, y = Math.min(maxY, Math.max(76, pos?.y ?? maxY));
+  const left = drag ? drag.x : side === 'r' ? vw - W - 14 : 14, top = drag ? drag.y : y;
+  const hideTip = () => { setTip(false); try { localStorage.setItem('rt-ja-tip', '1'); } catch (e) {} };
+  const open = () => { hideTip(); onOpen(); };
+  const tuck = mini && !drag;   // เลื่อนจอลง: หลบเข้าขอบครึ่งตัว
+  return (
+    <div className={`rt-ja fixed z-[60] print-hide ${drag ? 'drag' : ''}`} style={{ left, top, width: W, height: W, transform: tuck ? `translateX(${side === 'r' ? 32 : -32}px)` : 'none', opacity: tuck ? .92 : 1 }}>
+      {tip && !tuck && !drag && <div className={`absolute top-1 ${side === 'r' ? 'right-[72px]' : 'left-[72px]'} w-[205px] bg-white border border-pink-200 rounded-2xl pl-3 pr-8 py-2 shadow-lg text-[13px] leading-snug text-slate-700`}>
+        <b className="text-pink-700">Ja</b> ผู้ช่วยตอบคำถาม<br />ติดปัญหาตรงไหน แตะถามได้เลยค่ะ
+        <button type="button" onClick={hideTip} aria-label="ปิดคำแนะนำ" className="absolute top-0.5 right-0.5 w-8 h-8 flex items-center justify-center text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+      </div>}
+      <button type="button" aria-label="เปิด Ja ผู้ช่วยตอบคำถาม" className="relative block w-full h-full rounded-full shadow-[0_10px_22px_rgba(190,24,93,0.35)] ring-4 ring-white/90 select-none" style={{ touchAction: 'none', WebkitTapHighlightColor: 'transparent' }}
+        onPointerDown={e => { pd.current = { sx: e.clientX, sy: e.clientY, x: left, y: top, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} }}
+        onPointerMove={e => { const p = pd.current; if (!p) return; const dx = e.clientX - p.sx, dy = e.clientY - p.sy; if (!p.moved && Math.abs(dx) + Math.abs(dy) < 8) return; p.moved = true; setDrag({ x: Math.min(vw - W - 4, Math.max(4, p.x + dx)), y: Math.min(vh - 170, Math.max(60, p.y + dy)) }); }}
+        onPointerUp={() => { const p = pd.current; pd.current = null; if (!p) return; if (!p.moved) { open(); return; } const d = drag || p; const np = { side: d.x + W / 2 < vw / 2 ? 'l' : 'r', y: Math.round(d.y) }; setPos(np); setDrag(null); try { localStorage.setItem('rt-ja-pos', JSON.stringify(np)); } catch (er) {} }}
+        onPointerCancel={() => { pd.current = null; setDrag(null); }}
+        onClick={e => { if (e.detail === 0) open(); }}>
+        <JaPic size={W} className={tuck || drag ? '' : 'rt-ja-bob'} />
+        <span className="absolute top-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white" aria-hidden="true"></span>
+      </button>
+    </div>
+  );
+}
+
+function JaChat({ user, ctx, msgs, setMsgs, left, setLeft, init, onClose }) {
+  const [txt, setTxt] = useState(''), [busy, setBusy] = useState(false), endRef = useRef(null), busyRef = useRef(false), msgsRef = useRef(msgs);
+  msgsRef.current = msgs;
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [msgs.length, busy]);
+  useEffect(() => {
+    const k = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', k); const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ov; };
+  }, []);
+  const send = async (q, err) => {
+    q = String(q || '').trim(); if (!q || busyRef.current) return;
+    busyRef.current = true; setBusy(true); setTxt('');
+    const hist = msgsRef.current.filter(x => !x.e && !x.local).slice(-6).map(x => ({ r: x.r, t: x.t }));
+    setMsgs(m => [...m, { r: 'u', t: q }]);
+    let r = null;
+    try { r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'askJa', payload: { token: user.st, q, hist, err: err || '', ...ctx() } }) }).then(x => x.json()); } catch (e) {}
+    busyRef.current = false; setBusy(false);
+    if (r?.status === 'success') { setMsgs(m => [...m, { r: 'a', t: r.a ?? r.data?.a, fb: 1 }]); const l = r.left ?? r.data?.left; if (l != null) setLeft(l); }
+    else setMsgs(m => [...m, { r: 'a', e: 1, t: JA_ERR[r?.message] || 'ตอนนี้ Ja ตอบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง หรือติดต่อแอดมินระบบ / HR ค่ะ' }]);
+  };
+  useEffect(() => { if (init && (init.q || init.err)) send(init.q || `ขึ้นข้อความ "${init.err}" ต้องแก้อย่างไร`, init.err); }, [init]);
+  const lastA = msgs.length - 1;
+  const fb = (i, okFix) => {
+    setMsgs(m => m.map((x, j) => j === i ? { ...x, fb: 0 } : x));
+    if (okFix) setMsgs(m => [...m, { r: 'a', local: 1, t: 'ดีใจด้วยค่ะ มีอะไรติดขัดอีก ถาม Ja ได้ตลอดนะคะ' }]);
+    else send('ทำตามแล้วยังแก้ไม่ได้ค่ะ');
+  };
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Ja ผู้ช่วยตอบคำถาม" className="fixed inset-0 z-[300] bg-slate-50 flex flex-col print-hide">
+      <div className="bg-white border-b border-slate-100 shrink-0" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="max-w-md mx-auto flex items-center gap-2.5 px-3 py-2.5">
+          <button type="button" onClick={onClose} aria-label="ปิดหน้าแชท" className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100"><i className="fa-solid fa-chevron-left text-lg"></i></button>
+          <JaPic size={44} />
+          <div className="min-w-0 flex-1"><div className="font-head font-semibold text-[17px] text-slate-900">Ja · ผู้ช่วย RStime</div><div className="text-[12.5px] font-semibold text-emerald-700">ตอบเรื่องการใช้งานระบบ ตลอด 24 ชม.</div></div>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-md mx-auto px-3.5 pt-3 pb-4 flex flex-col gap-3">
+          {!msgs.length && <>
+            <div className="flex justify-center -mb-2"><JaPic size={116} bg="none" /></div>
+            <div className="flex gap-2 items-start"><JaPic size={30} /><div className="bg-white border border-slate-100 rounded-[4px_18px_18px_18px] px-3.5 py-2.5 text-[14.5px] leading-relaxed text-slate-800 shadow-sm">สวัสดีค่ะ คุณ{user.fname || ''} ฉันชื่อ <b className="text-pink-700">Ja</b><br />ติดปัญหาการใช้งานตรงไหน เลือกหัวข้อด้านล่าง หรือพิมพ์ถามได้เลยค่ะ</div></div>
+            <div className="font-head font-semibold text-sm text-slate-600 mt-1">ปัญหาที่พบบ่อย</div>
+            <div className="grid grid-cols-2 gap-2">{JA_TOPICS.map(([ic, t]) => <button key={t} type="button" onClick={() => send(t)} className="flex items-center gap-2 text-left bg-white border border-slate-200 rounded-2xl px-2.5 py-2.5 text-[13.5px] font-semibold text-slate-800 leading-snug hover:border-pink-300"><span className="w-8 h-8 rounded-xl bg-pink-50 text-primary flex items-center justify-center shrink-0"><i className={`fa-solid ${ic}`}></i></span>{t}</button>)}</div>
+            <div className="bg-blue-50 rounded-2xl px-3 py-2.5 text-[13px] leading-relaxed text-blue-900"><b>Ja ทำอะไรได้บ้าง</b><br />อธิบายวิธีใช้ แก้ปัญหากล้อง / GPS / แจ้งเตือน และบอกว่าต้องติดต่อใครถ้าแก้เองไม่ได้ · มองไม่เห็นข้อมูลส่วนตัว และแก้ข้อมูลในระบบแทนไม่ได้</div>
+          </>}
+          {msgs.map((m, i) => m.r === 'u'
+            ? <div key={i} className="self-end max-w-[85%] bg-primary text-white rounded-[18px_4px_18px_18px] px-3.5 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">{m.t}</div>
+            : <div key={i} className="flex gap-2 items-start">
+                <JaPic size={30} />
+                <div className="min-w-0 max-w-[85%]">
+                  <div className={`rounded-[4px_18px_18px_18px] px-3.5 py-2.5 text-[14.5px] leading-relaxed shadow-sm break-words space-y-0.5 ${m.e ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-white border border-slate-100 text-slate-800'}`}>{jaRich(m.t)}</div>
+                  {m.fb === 1 && i === lastA && !busy && <div className="flex items-center gap-1.5 mt-1.5 text-[13px] text-slate-500">แก้ได้หรือยัง?
+                    <button type="button" onClick={() => fb(i, true)} className="h-8 px-3 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">ได้แล้ว</button>
+                    <button type="button" onClick={() => fb(i, false)} className="h-8 px-3 rounded-full bg-white border border-slate-200 text-slate-600 font-bold">ยังไม่ได้</button></div>}
+                </div>
+              </div>)}
+          {busy && <div className="flex gap-2 items-center"><JaPic size={30} /><div className="bg-white border border-slate-100 rounded-[4px_18px_18px_18px] px-4 py-3 flex gap-1" aria-label="Ja กำลังพิมพ์">{[0, 1, 2].map(k => <span key={k} className="rt-ja-dot w-2 h-2 rounded-full bg-pink-400" style={{ animationDelay: `${k * .15}s` }}></span>)}</div></div>}
+          <div ref={endRef}></div>
+        </div>
+      </div>
+      <form onSubmit={e => { e.preventDefault(); send(txt); }} className="bg-white border-t border-slate-100 shrink-0" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+        <div className="max-w-md mx-auto px-3.5 pt-2.5">
+          <div className="flex gap-2 items-center">
+            <label htmlFor="ja-q" className="sr-only">พิมพ์คำถามถึง Ja</label>
+            <input id="ja-q" value={txt} onChange={e => setTxt(e.target.value.slice(0, 600))} placeholder={msgs.length ? 'ถามต่อได้เลย...' : 'พิมพ์คำถาม เช่น ลงเวลาไม่ได้ทำยังไง'} autoComplete="off" enterKeyHint="send" className="flex-1 min-w-0 h-12 rounded-full bg-slate-100 px-4 text-[15px] text-slate-800 placeholder:text-slate-500 border border-transparent" />
+            <button type="submit" disabled={busy || !txt.trim()} aria-label="ส่งคำถาม" className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shrink-0 disabled:opacity-40"><i className="fa-solid fa-paper-plane"></i></button>
+          </div>
+          <div className="text-[11.5px] text-slate-500 text-center mt-1.5">AI อาจตอบผิดได้ · แก้เวลา / รหัสผ่าน ติดต่อ HR{left != null ? ` · วันนี้เหลือ ${left} ครั้ง` : ''}</div>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function App() {
   const [authUser, setUser] = useState(null), [tab, setTab] = useState('home'), [imgErr, setImgErr] = useState(false), [formOpen, setFormOpen] = useState(false);
   const [now, setNow] = useState(new Date()), [loading, setLoading] = useState(true), [syncedAt, setSyncedAt] = useState(null), [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink'), [themeOpen, setThemeOpen] = useState(false), [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
@@ -1604,6 +1746,10 @@ function App() {
     if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(f); ro.observe(el); navRo.current = () => ro.disconnect(); }
     else { window.addEventListener('resize', f); navRo.current = () => window.removeEventListener('resize', f); }
   }).current;
+  // Ja ผู้ช่วยตอบคำถาม: ปุ่มลอย + หน้าแชท (ข้อความเก็บไว้จนปิดแอป) · ปุ่ม "ถาม Ja วิธีแก้" ใต้ข้อความ error ส่งเหตุการณ์ rt-ja มาเปิดแชท
+  const [jaOpen, setJaOpen] = useState(false), [jaMsgs, setJaMsgs] = useState([]), [jaLeft, setJaLeft] = useState(null), [jaInit, setJaInit] = useState(null);
+  window.__rtJa = !!(settings.ja && authUser);
+  useEffect(() => { const f = e => { setJaInit({ ...(e.detail || {}), k: Date.now() }); setJaOpen(true); }; window.addEventListener('rt-ja', f); return () => window.removeEventListener('rt-ja', f); }, []);
   const leave = useLeave(user);   // การลา: เชื่อมระบบลา (สิทธิ์คงเหลือ / ยื่น / ยกเลิกใบลา)
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
   const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings, user?.id), [schedules, employees, settings, user?.id]);
@@ -1850,6 +1996,9 @@ function App() {
           })()}
         </div>
       </nav>
+      {settings.ja && !compact && !jaOpen && <JaFab mini={navMini} onOpen={() => { setJaInit(null); setJaOpen(true); }} />}
+      {jaOpen && <JaChat user={user} msgs={jaMsgs} setMsgs={setJaMsgs} left={jaLeft} setLeft={setJaLeft} init={jaInit} onClose={() => { setJaOpen(false); setJaInit(null); }}
+        ctx={() => ({ page: formOpen === 'out' ? 'กำลังลงเวลาออก' : formOpen ? 'กำลังลงเวลาเข้า' : ({ home: 'หน้าแรก (ลงเวลา)', calendar: 'ตารางเวร', swap: 'เปลี่ยนเวร', history: 'ประวัติ', manager: 'จัดการ (หัวหน้า)', leave: 'การลา' }[tab] || tab), dev: jaDev(), role: role === 'admin' ? 'แอดมิน' : role === 'supervisor' ? 'หัวหน้างาน' : 'พนักงาน' })} />}
     </div>
   );
 }
@@ -2271,6 +2420,7 @@ function ClockInModule({ user, now, records, setRecords, schedules, onDone, onBa
         <CameraBox active={cam} vref={vref} onOpen={() => setCam(true)} disabled={loc !== 'ok' || !valid.length || already} label="เปิดกล้องสแกนใบหน้า" found={faceOk} ready={ready} dbg={dbg} prog={prog} saving={scanning} />
         {cam && <ScanHint scanning={scanning} />}
         {loc === 'error' && gps && <button onClick={checkLocation} className="mx-auto flex items-center gap-2 h-11 px-5 rounded-full border border-slate-300 text-slate-600 text-sm font-bold"><i className="fa-solid fa-location-crosshairs"></i>ตรวจพิกัดอีกครั้ง</button>}
+        {loc === 'error' && err && window.__rtJa && <div className="flex justify-center"><AskJa err={err} /></div>}
         {manual && canGo && !scanning && <ManualBtn onClick={handleClockIn} />}
       </Sheet>
     </>
