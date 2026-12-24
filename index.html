@@ -106,7 +106,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '24/12/69';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '24/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -260,7 +260,7 @@ const jaSvg = (size, bg = 'pink', wave = true) => {   // หุ่นยนต�
 };
 const JaPic = ({ size, bg, wave, className = '' }) => { const h = useMemo(() => ({ __html: jaSvg(size, bg, wave) }), [size, bg, wave]); return <span className={`inline-block shrink-0 ${className}`} style={{ width: size, height: size }} dangerouslySetInnerHTML={h}></span>; };
 const askJa = (err, q) => window.dispatchEvent(new CustomEvent('rt-ja', { detail: { err: err || '', q: q || '' } }));
-const AskJa = ({ err, className = '' }) => window.__rtJa ? <button type="button" onClick={() => askJa(err)} className={`inline-flex items-center gap-1.5 h-9 pl-1 pr-3 rounded-full bg-white border border-pink-300 text-primary text-[13px] font-semibold ${className}`}><JaPic size={26} />ถาม Ja วิธีแก้</button> : null;
+const AskJa = ({ err, className = '' }) => window.__rtJa ? <button type="button" onClick={() => askJa(err)} className={`inline-flex items-center gap-1.5 h-9 pl-1 pr-3 rounded-full bg-white border border-pink-300 text-primary text-[13px] font-semibold ${className}`}><JaPic size={26} />ถามน้องจาวิธีแก้</button> : null;
 const ErrorBox = ({ msg }) => msg ? <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm flex items-start gap-2 border border-red-100 font-medium"><i className="fa-solid fa-circle-exclamation mt-0.5"></i> <div className="min-w-0"><span>{msg}</span>{window.__rtJa && <div className="mt-2"><AskJa err={msg} /></div>}</div></div> : null;
 
 // กล้องแบบวงกลม: วงแหวนสีหลักของธีมวิ่งรอบตามเวลาที่ใบหน้านิ่ง (prog 0-1) เต็มรอบเมื่อบันทึก พร้อมป้าย %
@@ -1595,8 +1595,8 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
 // ================= Ja: ปุ่มลอย + หน้าแชท =================
 const JA_TOPICS = [['fa-camera', 'เปิดกล้องไม่ได้'], ['fa-location-dot', 'หาตำแหน่งไม่ได้ / อยู่นอกพื้นที่'], ['fa-clock', 'ลืมลงเวลาออก ทำอย่างไร'], ['fa-calendar-days', 'วันลาไม่ขึ้นในตารางเวร'],
   ['fa-right-left', 'ขอเปลี่ยนเวรยังไง'], ['fa-bell', 'ไม่ได้รับแจ้งเตือน'], ['fa-mobile-screen', 'ติดตั้งแอปลงมือถือ'], ['fa-notes-medical', 'ยื่นลาในแอปยังไง']];
-const JA_ERR = { JA_LIMIT: 'วันนี้ถามครบโควตาแล้วค่ะ พรุ่งนี้ถามต่อได้ หรือติดต่อหัวหน้าแผนก / HR', JA_BUSY: 'ตอนนี้มีคนใช้เยอะ ลองใหม่อีกครั้งในอีกสักครู่นะคะ',
-  SESSION_EXPIRED: 'หมดเวลาการใช้งาน ออกจากระบบแล้วเข้าใหม่ก่อนนะคะ', JA_OFF: 'ตอนนี้ Ja ยังไม่เปิดให้บริการค่ะ' };
+const JA_ERR = { JA_LIMIT: 'วันนี้ถามครบโควตาแล้วครับ พรุ่งนี้ถามต่อได้ หรือติดต่อหัวหน้าแผนก / HR', JA_BUSY: 'ตอนนี้มีคนใช้เยอะ ลองใหม่อีกครั้งในอีกสักครู่นะครับ',
+  SESSION_EXPIRED: 'หมดเวลาการใช้งาน ออกจากระบบแล้วเข้าใหม่ก่อนนะครับ', JA_OFF: 'ตอนนี้น้องจายังไม่เปิดให้บริการครับ' };
 const jaDev = () => {
   const u = navigator.userAgent || '';
   const os = /iPhone|iPad|iPod/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'อื่นๆ';
@@ -1623,10 +1623,10 @@ function JaFab({ mini, onOpen }) {
   return (
     <div className={`rt-ja fixed z-[60] print-hide ${drag ? 'drag' : ''}`} style={{ left, top, width: W, height: W, transform: tuck ? `translateX(${side === 'r' ? 32 : -32}px)` : 'none', opacity: tuck ? .92 : 1 }}>
       {tip && !tuck && !drag && <div className={`absolute top-1 ${side === 'r' ? 'right-[72px]' : 'left-[72px]'} w-[205px] bg-white border border-pink-200 rounded-2xl pl-3 pr-8 py-2 shadow-lg text-[13px] leading-snug text-slate-700`}>
-        <b className="text-pink-700">Ja</b> ผู้ช่วยตอบคำถาม<br />ติดปัญหาตรงไหน แตะถามได้เลยค่ะ
+        <b className="text-pink-700">น้องจา</b> ผู้ช่วยตอบคำถาม<br />ติดปัญหาตรงไหน แตะถามได้เลยครับ
         <button type="button" onClick={hideTip} aria-label="ปิดคำแนะนำ" className="absolute top-0.5 right-0.5 w-8 h-8 flex items-center justify-center text-slate-400"><i className="fa-solid fa-xmark"></i></button>
       </div>}
-      <button type="button" aria-label="เปิด Ja ผู้ช่วยตอบคำถาม" className="relative block w-full h-full rounded-full shadow-[0_10px_22px_rgba(190,24,93,0.35)] ring-4 ring-white/90 select-none" style={{ touchAction: 'none', WebkitTapHighlightColor: 'transparent' }}
+      <button type="button" aria-label="เปิดน้องจา ผู้ช่วยตอบคำถาม" className="relative block w-full h-full rounded-full shadow-[0_10px_22px_rgba(190,24,93,0.35)] ring-4 ring-white/90 select-none" style={{ touchAction: 'none', WebkitTapHighlightColor: 'transparent' }}
         onPointerDown={e => { pd.current = { sx: e.clientX, sy: e.clientY, x: left, y: top, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} }}
         onPointerMove={e => { const p = pd.current; if (!p) return; const dx = e.clientX - p.sx, dy = e.clientY - p.sy; if (!p.moved && Math.abs(dx) + Math.abs(dy) < 8) return; p.moved = true; setDrag({ x: Math.min(vw - W - 4, Math.max(4, p.x + dx)), y: Math.min(vh - 170, Math.max(60, p.y + dy)) }); }}
         onPointerUp={() => { const p = pd.current; pd.current = null; if (!p) return; if (!p.moved) { open(); return; } const d = drag || p; const np = { side: d.x + W / 2 < vw / 2 ? 'l' : 'r', y: Math.round(d.y) }; setPos(np); setDrag(null); try { localStorage.setItem('rt-ja-pos', JSON.stringify(np)); } catch (er) {} }}
@@ -1657,32 +1657,32 @@ function JaChat({ user, ctx, msgs, setMsgs, left, setLeft, init, onClose }) {
     try { r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'askJa', payload: { token: user.st, q, hist, err: err || '', ...ctx() } }) }).then(x => x.json()); } catch (e) {}
     busyRef.current = false; setBusy(false);
     if (r?.status === 'success') { setMsgs(m => [...m, { r: 'a', t: r.a ?? r.data?.a, fb: 1 }]); const l = r.left ?? r.data?.left; if (l != null) setLeft(l); }
-    else setMsgs(m => [...m, { r: 'a', e: 1, t: JA_ERR[r?.message] || 'ตอนนี้ Ja ตอบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง หรือติดต่อแอดมินระบบ / HR ค่ะ' }]);
+    else setMsgs(m => [...m, { r: 'a', e: 1, t: JA_ERR[r?.message] || 'ตอนนี้น้องจาตอบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง หรือติดต่อแอดมินระบบ / HR ครับ' }]);
   };
   useEffect(() => { if (init && (init.q || init.err)) send(init.q || `ขึ้นข้อความ "${init.err}" ต้องแก้อย่างไร`, init.err); }, [init]);
   const lastA = msgs.length - 1;
   const fb = (i, okFix) => {
     setMsgs(m => m.map((x, j) => j === i ? { ...x, fb: 0 } : x));
-    if (okFix) setMsgs(m => [...m, { r: 'a', local: 1, t: 'ดีใจด้วยค่ะ มีอะไรติดขัดอีก ถาม Ja ได้ตลอดนะคะ' }]);
-    else send('ทำตามแล้วยังแก้ไม่ได้ค่ะ');
+    if (okFix) setMsgs(m => [...m, { r: 'a', local: 1, t: 'ดีใจด้วยครับ มีอะไรติดขัดอีก ถามน้องจาได้ตลอดนะครับ' }]);
+    else send('ทำตามแล้วยังแก้ไม่ได้');
   };
   return (
-    <div role="dialog" aria-modal="true" aria-label="Ja ผู้ช่วยตอบคำถาม" className="fixed inset-0 z-[300] bg-slate-50 flex flex-col print-hide">
+    <div role="dialog" aria-modal="true" aria-label="น้องจา ผู้ช่วยตอบคำถาม" className="fixed inset-0 z-[300] bg-slate-50 flex flex-col print-hide">
       <div className="bg-white border-b border-slate-100 shrink-0" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="max-w-md mx-auto flex items-center gap-2.5 px-3 py-2.5">
           <button type="button" onClick={onClose} aria-label="ปิดหน้าแชท" className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100"><i className="fa-solid fa-chevron-left text-lg"></i></button>
           <JaPic size={44} />
-          <div className="min-w-0 flex-1"><div className="font-head font-semibold text-[17px] text-slate-900">Ja · ผู้ช่วย RStime</div><div className="text-[12.5px] font-semibold text-emerald-700">ตอบเรื่องการใช้งานระบบ ตลอด 24 ชม.</div></div>
+          <div className="min-w-0 flex-1"><div className="font-head font-semibold text-[17px] text-slate-900">น้องจา · ผู้ช่วย RStime</div><div className="text-[12.5px] font-semibold text-emerald-700">ตอบเรื่องการใช้งานระบบ ตลอด 24 ชม.</div></div>
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-md mx-auto px-3.5 pt-3 pb-4 flex flex-col gap-3">
           {!msgs.length && <>
             <div className="flex justify-center -mb-2"><JaPic size={116} bg="none" /></div>
-            <div className="flex gap-2 items-start"><JaPic size={30} /><div className="bg-white border border-slate-100 rounded-[4px_18px_18px_18px] px-3.5 py-2.5 text-[14.5px] leading-relaxed text-slate-800 shadow-sm">สวัสดีค่ะ คุณ{user.fname || ''} ฉันชื่อ <b className="text-pink-700">Ja</b><br />ติดปัญหาการใช้งานตรงไหน เลือกหัวข้อด้านล่าง หรือพิมพ์ถามได้เลยค่ะ</div></div>
+            <div className="flex gap-2 items-start"><JaPic size={30} /><div className="bg-white border border-slate-100 rounded-[4px_18px_18px_18px] px-3.5 py-2.5 text-[14.5px] leading-relaxed text-slate-800 shadow-sm">สวัสดีครับ คุณ{user.fname || ''} ผมชื่อ <b className="text-pink-700">น้องจา</b><br />ติดปัญหาการใช้งานตรงไหน เลือกหัวข้อด้านล่าง หรือพิมพ์ถามได้เลยครับ</div></div>
             <div className="font-head font-semibold text-sm text-slate-600 mt-1">ปัญหาที่พบบ่อย</div>
             <div className="grid grid-cols-2 gap-2">{JA_TOPICS.map(([ic, t]) => <button key={t} type="button" onClick={() => send(t)} className="flex items-center gap-2 text-left bg-white border border-slate-200 rounded-2xl px-2.5 py-2.5 text-[13.5px] font-semibold text-slate-800 leading-snug hover:border-pink-300"><span className="w-8 h-8 rounded-xl bg-pink-50 text-primary flex items-center justify-center shrink-0"><i className={`fa-solid ${ic}`}></i></span>{t}</button>)}</div>
-            <div className="bg-blue-50 rounded-2xl px-3 py-2.5 text-[13px] leading-relaxed text-blue-900"><b>Ja ทำอะไรได้บ้าง</b><br />อธิบายวิธีใช้ แก้ปัญหากล้อง / GPS / แจ้งเตือน และบอกว่าต้องติดต่อใครถ้าแก้เองไม่ได้ · มองไม่เห็นข้อมูลส่วนตัว และแก้ข้อมูลในระบบแทนไม่ได้</div>
+            <div className="bg-blue-50 rounded-2xl px-3 py-2.5 text-[13px] leading-relaxed text-blue-900"><b>น้องจาทำอะไรได้บ้าง</b><br />อธิบายวิธีใช้ แก้ปัญหากล้อง / GPS / แจ้งเตือน และบอกว่าต้องติดต่อใครถ้าแก้เองไม่ได้ · มองไม่เห็นข้อมูลส่วนตัว และแก้ข้อมูลในระบบแทนไม่ได้</div>
           </>}
           {msgs.map((m, i) => m.r === 'u'
             ? <div key={i} className="self-end max-w-[85%] bg-primary text-white rounded-[18px_4px_18px_18px] px-3.5 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">{m.t}</div>
@@ -1695,14 +1695,14 @@ function JaChat({ user, ctx, msgs, setMsgs, left, setLeft, init, onClose }) {
                     <button type="button" onClick={() => fb(i, false)} className="h-8 px-3 rounded-full bg-white border border-slate-200 text-slate-600 font-bold">ยังไม่ได้</button></div>}
                 </div>
               </div>)}
-          {busy && <div className="flex gap-2 items-center"><JaPic size={30} /><div className="bg-white border border-slate-100 rounded-[4px_18px_18px_18px] px-4 py-3 flex gap-1" aria-label="Ja กำลังพิมพ์">{[0, 1, 2].map(k => <span key={k} className="rt-ja-dot w-2 h-2 rounded-full bg-pink-400" style={{ animationDelay: `${k * .15}s` }}></span>)}</div></div>}
+          {busy && <div className="flex gap-2 items-center"><JaPic size={30} /><div className="bg-white border border-slate-100 rounded-[4px_18px_18px_18px] px-4 py-3 flex gap-1" aria-label="น้องจากำลังพิมพ์">{[0, 1, 2].map(k => <span key={k} className="rt-ja-dot w-2 h-2 rounded-full bg-pink-400" style={{ animationDelay: `${k * .15}s` }}></span>)}</div></div>}
           <div ref={endRef}></div>
         </div>
       </div>
       <form onSubmit={e => { e.preventDefault(); send(txt); }} className="bg-white border-t border-slate-100 shrink-0" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
         <div className="max-w-md mx-auto px-3.5 pt-2.5">
           <div className="flex gap-2 items-center">
-            <label htmlFor="ja-q" className="sr-only">พิมพ์คำถามถึง Ja</label>
+            <label htmlFor="ja-q" className="sr-only">พิมพ์คำถามถึงน้องจา</label>
             <input id="ja-q" value={txt} onChange={e => setTxt(e.target.value.slice(0, 600))} placeholder={msgs.length ? 'ถามต่อได้เลย...' : 'พิมพ์คำถาม เช่น ลงเวลาไม่ได้ทำยังไง'} autoComplete="off" enterKeyHint="send" className="flex-1 min-w-0 h-12 rounded-full bg-slate-100 px-4 text-[15px] text-slate-800 placeholder:text-slate-500 border border-transparent" />
             <button type="submit" disabled={busy || !txt.trim()} aria-label="ส่งคำถาม" className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shrink-0 disabled:opacity-40"><i className="fa-solid fa-paper-plane"></i></button>
           </div>
