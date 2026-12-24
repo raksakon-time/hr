@@ -106,7 +106,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '24/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '24/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -249,16 +249,11 @@ const LABEL = 'block text-xs font-semibold text-slate-500 mb-1.5 uppercase track
 const Panel = ({ children }) => <div className="space-y-3 animate-fade-in">{children}</div>;
 
 // ================= Ja ผู้ช่วยตอบคำถาม (เปิดเมื่อเซิร์ฟเวอร์มีคีย์ settings.ja) =================
-let jaN = 0;
-const jaSvg = (size, bg = 'pink', wave = true) => {   // หุ่นยนต์ Ja (เวกเตอร์ วาดเอง) · bg: pink | none
-  const u = 'ja' + (++jaN), H = `url(#h${u})`, A = `url(#a${u})`;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="h${u}" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef1f6"/><stop offset="1" stop-color="#c9d0db"/></radialGradient><linearGradient id="v${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#0b1440"/></linearGradient><linearGradient id="a${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#be185d"/></linearGradient><linearGradient id="b${u}" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset=".5" stop-color="#db2777"/><stop offset="1" stop-color="#9d174d"/></linearGradient><filter id="g${u}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`
-    + (bg === 'pink' ? `<circle cx="50" cy="50" r="50" fill="url(#b${u})"/>` : '')
-    + `<path d="M33 74c0-8 7-12 17-12s17 4 17 12c0 9-7 15-17 15s-17-6-17-15z" fill="${H}"/><path d="M42 72h16v5c0 4-4 7-8 7s-8-3-8-7z" fill="${A}"/><rect x="22" y="70" width="11" height="17" rx="5.5" transform="rotate(28 27 78)" fill="${H}"/>`
-    + (wave ? `<rect x="70" y="52" width="11" height="21" rx="5.5" transform="rotate(-24 75 63)" fill="${H}"/>` : `<rect x="67" y="70" width="11" height="17" rx="5.5" transform="rotate(-28 72 78)" fill="${H}"/>`)
-    + `<ellipse cx="50" cy="65.5" rx="16" ry="3.2" fill="#64748b" opacity=".28"/><path d="M8.5 21.5l6.5-3 3.5 17.5-7.5 1.5z" fill="${A}"/><path d="M91.5 21.5l-6.5-3-3.5 17.5 7.5 1.5z" fill="${A}"/><circle cx="18" cy="42" r="8" fill="${H}"/><circle cx="82" cy="42" r="8" fill="${H}"/><circle cx="15.5" cy="42" r="3.2" fill="#334155"/><circle cx="84.5" cy="42" r="3.2" fill="#334155"/><path d="M50 12c20 0 33 11 33 28 0 16-13 25-33 25S17 56 17 40c0-17 13-28 33-28z" fill="${H}"/><path d="M50 23c14 0 24 5 24 16 0 10-8 15-24 15s-24-5-24-15c0-11 10-16 24-16z" fill="url(#v${u})"/><path d="M33 30c5-4 11-5 17-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".35"/><g filter="url(#g${u})"><path d="M36 42q5.5-6.5 11 0M53 42q5.5-6.5 11 0" fill="none" stroke="#7dd3fc" stroke-width="3.8" stroke-linecap="round"/></g><path d="M36 42q5.5-6.5 11 0M53 42q5.5-6.5 11 0" fill="none" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/></svg>`;
-};
-const JaPic = ({ size, bg, wave, className = '' }) => { const h = useMemo(() => ({ __html: jaSvg(size, bg, wave) }), [size, bg, wave]); return <span className={`inline-block shrink-0 ${className}`} style={{ width: size, height: size }} dangerouslySetInnerHTML={h}></span>; };
+// รูปน้องจา (รูปการ์ตูนของผู้ดูแลระบบ) · ใช้ลิงก์เต็ม ให้หน้า Apps Script ที่คัดลอกไฟล์เดียวกันแสดงรูปได้ด้วย
+const JA_FACE = 'https://raksakon-time.github.io/hr/ja_face.webp', JA_FULL = 'https://raksakon-time.github.io/hr/ja_full.webp';
+const JaPic = ({ size, bg, className = '' }) => bg === 'none'
+  ? <img src={JA_FULL} alt="" aria-hidden="true" draggable="false" className={`inline-block shrink-0 select-none ${className}`} style={{ height: Math.round(size * 1.3), width: 'auto' }} />
+  : <img src={JA_FACE} alt="" aria-hidden="true" draggable="false" className={`inline-block shrink-0 rounded-full select-none bg-pink-100 ${className}`} style={{ width: size, height: size }} />;
 const askJa = (err, q) => window.dispatchEvent(new CustomEvent('rt-ja', { detail: { err: err || '', q: q || '' } }));
 const AskJa = ({ err, className = '' }) => window.__rtJa ? <button type="button" onClick={() => askJa(err)} className={`inline-flex items-center gap-1.5 h-9 pl-1 pr-3 rounded-full bg-white border border-pink-300 text-primary text-[13px] font-semibold ${className}`}><JaPic size={26} />ถามน้องจาวิธีแก้</button> : null;
 const ErrorBox = ({ msg }) => msg ? <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm flex items-start gap-2 border border-red-100 font-medium"><i className="fa-solid fa-circle-exclamation mt-0.5"></i> <div className="min-w-0"><span>{msg}</span>{window.__rtJa && <div className="mt-2"><AskJa err={msg} /></div>}</div></div> : null;
@@ -867,6 +862,7 @@ const swOffDates = (schedules, empId) => Array.from({ length: 46 }, (_, i) => sw
 
 // ---------- ฉบับร่าง / ส่งตารางเวร (กติกาเดียวกับ Code.gs: เริ่มใช้ตั้งแต่เดือน draftFrom) ----------
 const ymTh = ym => `${THAI_MONTHS[+ym.slice(5, 7) - 1]} ${+ym.slice(0, 4) + 543}`;
+const ymShort = ym => `${TH_MON_S[+ym.slice(5, 7) - 1]} ${String(+ym.slice(0, 4) + 543).slice(2)}`;   // ม.ค. 70
 // วันหยุดประจำปีของโรงพยาบาล (ปี 2570: 17 วัน ตามประกาศวันหยุดของบริษัท) ใช้ไฮไลต์หัวคอลัมน์ในตารางเวร · เพิ่ม/ลบวันได้ที่นี่จุดเดียว
 const TH_HOLIDAYS = {
   '2026-12-31': 'วันสิ้นปี',
@@ -928,20 +924,23 @@ const PubAlert = ({ user, role, settings, employees, onGo, keep = false }) => {
   const list = pubAlerts(settings, employees, depts);
   if (!list.length) return null;
   const urgent = list.some(x => x.urgent);
+  const months = [...new Set(list.map(x => x.ym))].sort(), mLabel = months.map(ymShort).join(', ');
+  const tone = urgent ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900';
+  // แถบบรรทัดเดียวแบบกระชับ (เดิมเป็นกล่องสองชั้น กินพื้นที่หัวหน้าแรก)
   if (role === 'employee') return (
-    <div className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900 flex gap-2 print-hide" role="status">
-      <i className="fa-solid fa-circle-info mt-0.5" aria-hidden="true"></i>
-      <span>หัวหน้ายังไม่ได้ส่งตารางเวรเดือน{list.map(x => ymTh(x.ym)).join(' และ ')}{urgent ? ' · ระหว่างนี้ยังลงเวลาไม่ได้ ติดต่อหัวหน้าแผนก' : ' · ส่งแล้วจะเห็นในหน้าตารางเวร'}</span>
+    <div className={`mb-3 rounded-full border pl-3.5 pr-3 py-2 text-sm font-semibold flex items-center gap-2 shadow-sm print-hide ${tone}`} role="status"
+      title={urgent ? 'ระหว่างนี้ยังลงเวลาไม่ได้ ติดต่อหัวหน้าแผนก' : 'ส่งแล้วจะเห็นในหน้าตารางเวร'}>
+      <i className={`fa-solid ${urgent ? 'fa-triangle-exclamation' : 'fa-circle-info'}`} aria-hidden="true"></i>
+      <span className="min-w-0 flex-1 truncate">{urgent ? `ยังไม่มีตารางเวร ${mLabel} · ติดต่อหัวหน้า` : `หัวหน้ายังไม่ส่งตารางเวร ${mLabel}`}</span>
     </div>);
   if (role === 'admin') return <PubAlertAdmin user={user} list={list} urgent={urgent} onGo={onGo} keep={keep} />;
+  const reop = list.some(x => x.st === 'reopened');
   return (
-    <div className={`mb-3 rounded-2xl border p-3 space-y-2 print-hide ${urgent ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`} role="alert">
-      <p className="font-head font-semibold flex items-center gap-2"><i className="fa-solid fa-bell" aria-hidden="true"></i>ยังไม่ได้ส่งตารางเวร</p>
-      {list.map(x => (
-        <div key={x.dept + x.ym} className="flex items-center justify-between gap-2 text-sm font-semibold">
-          <span className="min-w-0">{ymTh(x.ym)}{x.st === 'reopened' ? ' (ปลดล็อกแก้ไข)' : ''}{x.urgent ? ' · เริ่มเดือนแล้ว พนักงานยังไม่เห็นเวร' : ''}</span>
-          {onGo && <button onClick={() => onGo(x)} className="shrink-0 h-9 px-3 rounded-full bg-white border border-current/20 text-xs font-bold">ไปที่ตารางเวร</button>}
-        </div>))}
+    <div className={`mb-3 rounded-full border pl-3.5 pr-1.5 py-1.5 flex items-center gap-2 text-sm font-semibold shadow-sm print-hide ${tone}`} role="alert"
+      title={list.map(x => `${x.dept} ${ymTh(x.ym)}${x.st === 'reopened' ? ' (ปลดล็อกแก้ไข)' : ''}${x.urgent ? ' · เริ่มเดือนแล้ว พนักงานยังไม่เห็นเวร' : ''}`).join('\n')}>
+      <i className="fa-solid fa-bell" aria-hidden="true"></i>
+      <span className="min-w-0 flex-1 truncate">{urgent ? 'เลยกำหนด · ' : ''}ยังไม่ส่งตารางเวร {mLabel}{reop ? ' (ปลดล็อก)' : ''}</span>
+      {onGo && <button onClick={() => onGo(list[0])} className="shrink-0 h-8 pl-3 pr-2.5 rounded-full bg-white border border-current/20 text-xs font-bold">ส่งตาราง<i className="fa-solid fa-chevron-right ml-1 text-[10px]" aria-hidden="true"></i></button>}
     </div>);
 };
 
@@ -954,13 +953,13 @@ const PubAlertAdmin = ({ user, list, urgent, onGo, keep }) => {
   const months = [...new Set(list.map(x => x.ym))].sort();
   const hide = () => { try { localStorage.setItem(key, today); } catch (e) {} setHid(true); };
   return (
-    <div className={`mb-3 rounded-2xl border px-3 py-2 print-hide ${urgent ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`} role="alert">
-      <div className="flex items-center gap-2 flex-wrap">
-        <p className="font-head font-semibold text-sm flex items-center gap-2 min-w-0 flex-1"><i className="fa-solid fa-bell" aria-hidden="true"></i>
-          <span>ตารางเวรยังไม่ส่ง {months.map(m => `${ymTh(m)} (${list.filter(x => x.ym === m).length} แผนก)`).join(' · ')}</span></p>
+    <div className={`mb-3 border shadow-sm print-hide ${open ? 'rounded-2xl px-3 py-2' : 'rounded-[22px] pl-3.5 pr-1.5 py-1.5'} ${urgent ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`} role="alert">
+      <div className="flex items-center gap-2">
+        <p className="font-semibold text-sm flex items-center gap-2 min-w-0 flex-1"><i className="fa-solid fa-bell" aria-hidden="true"></i>
+          <span className="truncate">ยังไม่ส่งตารางเวร {months.map(m => `${ymShort(m)} (${list.filter(x => x.ym === m).length} แผนก)`).join(' · ')}</span></p>
         <span className="flex gap-1 shrink-0">
-          <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="h-9 px-3 rounded-full bg-white border border-current/20 text-xs font-bold">{open ? 'ย่อ' : 'ดูรายการ'}<i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} ml-1.5 text-[10px]`} aria-hidden="true"></i></button>
-          {!keep && <button onClick={hide} className="h-9 px-3 rounded-full text-xs font-bold hover:bg-white/60">ซ่อนวันนี้</button>}
+          <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="h-8 px-3 rounded-full bg-white border border-current/20 text-xs font-bold">{open ? 'ย่อ' : 'ดูรายการ'}<i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} ml-1.5 text-[10px]`} aria-hidden="true"></i></button>
+          {!keep && <button onClick={hide} className="h-8 px-2.5 rounded-full text-xs font-bold hover:bg-white/60">ซ่อนวันนี้</button>}
         </span>
       </div>
       {open && months.map(m => (
@@ -1615,8 +1614,10 @@ function JaFab({ mini, onOpen }) {
   const [drag, setDrag] = useState(null);   // ตำแหน่งระหว่างลาก
   const [tip, setTip] = useState(() => { try { return !localStorage.getItem('rt-ja-tip'); } catch (e) { return false; } });
   const pd = useRef(null);
+  // จอกว้าง (คอม/แท็บเล็ต): ชิดขอบคอลัมน์เนื้อหา (กว้าง 448) ไม่ไปติดขอบจอ
+  const colL = vw > 480 ? (vw - 448) / 2 : 0, colR = vw > 480 ? (vw + 448) / 2 : vw;
   const side = pos?.side === 'l' ? 'l' : 'r', maxY = vh - 230, y = Math.min(maxY, Math.max(76, pos?.y ?? maxY));
-  const left = drag ? drag.x : side === 'r' ? vw - W - 14 : 14, top = drag ? drag.y : y;
+  const left = drag ? drag.x : side === 'r' ? colR - W - 14 : colL + 14, top = drag ? drag.y : y;
   const hideTip = () => { setTip(false); try { localStorage.setItem('rt-ja-tip', '1'); } catch (e) {} };
   const open = () => { hideTip(); onOpen(); };
   const tuck = mini && !drag;   // เลื่อนจอลง: หลบเข้าขอบครึ่งตัว
@@ -1628,8 +1629,8 @@ function JaFab({ mini, onOpen }) {
       </div>}
       <button type="button" aria-label="เปิดน้องจา ผู้ช่วยตอบคำถาม" className="relative block w-full h-full rounded-full shadow-[0_10px_22px_rgba(190,24,93,0.35)] ring-4 ring-white/90 select-none" style={{ touchAction: 'none', WebkitTapHighlightColor: 'transparent' }}
         onPointerDown={e => { pd.current = { sx: e.clientX, sy: e.clientY, x: left, y: top, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} }}
-        onPointerMove={e => { const p = pd.current; if (!p) return; const dx = e.clientX - p.sx, dy = e.clientY - p.sy; if (!p.moved && Math.abs(dx) + Math.abs(dy) < 8) return; p.moved = true; setDrag({ x: Math.min(vw - W - 4, Math.max(4, p.x + dx)), y: Math.min(vh - 170, Math.max(60, p.y + dy)) }); }}
-        onPointerUp={() => { const p = pd.current; pd.current = null; if (!p) return; if (!p.moved) { open(); return; } const d = drag || p; const np = { side: d.x + W / 2 < vw / 2 ? 'l' : 'r', y: Math.round(d.y) }; setPos(np); setDrag(null); try { localStorage.setItem('rt-ja-pos', JSON.stringify(np)); } catch (er) {} }}
+        onPointerMove={e => { const p = pd.current; if (!p) return; const dx = e.clientX - p.sx, dy = e.clientY - p.sy; if (!p.moved && Math.abs(dx) + Math.abs(dy) < 8) return; p.moved = true; setDrag({ x: Math.min(colR - W - 4, Math.max(colL + 4, p.x + dx)), y: Math.min(vh - 170, Math.max(60, p.y + dy)) }); }}
+        onPointerUp={() => { const p = pd.current; pd.current = null; if (!p) return; if (!p.moved) { open(); return; } const d = drag || p; const np = { side: d.x + W / 2 < (colL + colR) / 2 ? 'l' : 'r', y: Math.round(d.y) }; setPos(np); setDrag(null); try { localStorage.setItem('rt-ja-pos', JSON.stringify(np)); } catch (er) {} }}
         onPointerCancel={() => { pd.current = null; setDrag(null); }}
         onClick={e => { if (e.detail === 0) open(); }}>
         <JaPic size={W} className={tuck || drag ? '' : 'rt-ja-bob'} />
@@ -1737,6 +1738,14 @@ function App() {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
+  // แถบสีหัวแอปยืดตามกล่องแจ้งเตือน (ไม่ให้เกิดรอยต่อระหว่างหัวแอปกับการ์ดลงเวลา)
+  const [alertH, setAlertH] = useState(0), alertRo = useRef(null);
+  const alertRef = useRef(el => {
+    if (alertRo.current) { alertRo.current(); alertRo.current = null; }
+    if (!el) return;
+    const f = () => setAlertH(el.offsetHeight); f();
+    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(f); ro.observe(el); alertRo.current = () => ro.disconnect(); }
+  }).current;
   const navRo = useRef(null);
   const navBoxRef = useRef(el => {   // วัดความกว้างแถบ (ใช้ตอนยุบให้วงกลมอยู่ตรงแท็บที่เปิด) · ฟังก์ชันเดิมทุกรอบ ไม่ต่อใหม่ทุก render
     if (el === navBox.current) return;
@@ -1880,7 +1889,7 @@ function App() {
   useEffect(() => {
     if (!user || !goTo) return;
     const mgr = user.mg.length > 0 || user.dept === 'ADMIN';
-    if (goTo === 'calendar' || goTo === 'history' || goTo === 'leave') setTab(goTo);
+    if (goTo === 'calendar' || goTo === 'history' || goTo === 'leave') setTab(goTo === 'history' ? 'calendar' : goTo);   // ประวัติรวมไว้ในตารางเวรแล้ว
     else if (goTo === 'swap') setTab(user.dept !== 'ADMIN' ? 'swap' : 'home');
     else if (mgr && (goTo === 'approve' || goTo === 'schedules')) { setMgrStart({ tab: goTo === 'approve' ? 'swaps' : 'schedules', k: Date.now() }); setTab('manager'); }
     else if (mgr && goTo === 'manager') setTab('manager');
@@ -1921,12 +1930,12 @@ function App() {
     const url = r?.status === 'success' && (r.url || r.data?.url) || LEAVE_SYSTEM_URL;
     if (w && !w.closed) w.location.href = url; else window.location.href = url;
   };
-  const tabs = [['home', 'fa-solid fa-clock', 'ลงเวลา'], ['calendar', 'fa-regular fa-calendar-days', 'ตารางเวร'], ...(user.dept !== 'ADMIN' ? [['swap', 'fa-solid fa-right-left', 'เปลี่ยนเวร']] : []), ['history', 'fa-solid fa-clock-rotate-left', 'ประวัติ'],
+  const tabs = [['home', 'fa-solid fa-clock', 'ลงเวลา'], ['calendar', 'fa-regular fa-calendar-days', 'ตารางเวร'], ...(user.dept !== 'ADMIN' ? [['swap', 'fa-solid fa-right-left', 'เปลี่ยนเวร']] : []),
     ...(isManager ? [['manager', 'fa-solid fa-layer-group', 'จัดการ']] : [])];
 
   return (
     <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`}>
-      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
+      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ ...(!compact && tab === 'home' ? { height: 268 + alertH } : {}), background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
       </div>}
@@ -1940,10 +1949,12 @@ function App() {
           </div>
         </header>}
         <main className={`group flex-grow px-4 sm:px-6 lg:px-8 ${compact ? 'mt-0' : plain ? 'plain mt-1' : 'mt-4'}`}>
-          {(tab === 'home' && !compact || tab === 'calendar' || tab === 'manager') && <PubAlert key={tab === 'manager' ? 'm' : 'h'} user={user} role={role} settings={settings} employees={employees} keep={tab === 'manager'} onGo={isManager ? x => { setMgrStart({ tab: 'schedules', month: x.ym, dept: x.dept, k: Date.now() }); setTab('manager'); } : null} />}
-          {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.mg[0], diff: true, k: Date.now() }); setTab('manager'); }} />}
+          <div ref={alertRef} className="flow-root">
+            {(tab === 'home' && !compact || tab === 'calendar' || tab === 'manager') && <PubAlert key={tab === 'manager' ? 'm' : 'h'} user={user} role={role} settings={settings} employees={employees} keep={tab === 'manager'} onGo={isManager ? x => { setMgrStart({ tab: 'schedules', month: x.ym, dept: x.dept, k: Date.now() }); setTab('manager'); } : null} />}
+            {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.mg[0], diff: true, k: Date.now() }); setTab('manager'); }} />}
+          </div>
           {tab === 'home' && <ActionPanelView leave={leave} user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} />}
-          {tab === 'calendar' && <MyCalendarView user={user} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} />}
+          {tab === 'calendar' && <MyCalendarView user={user} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} ensureRange={ensureRange} />}
           {tab === 'swap' && <MySwapView user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
           {tab === 'leave' && <MyLeaveView user={user} leave={leave} openFull={openLeave} />}
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
@@ -2529,9 +2540,29 @@ const StatCard = ({ icon, tone = 'text-primary', title, value, sub }) => (
   </div>
 );
 
-function MyCalendarView({ user, schedules, employees = {}, records = [], settings, swaps = [], reload = async () => {} }) {
+function MyCalendarView({ user, schedules, employees = {}, records = [], settings, swaps = [], reload = async () => {}, ensureRange }) {
   const [cur, setCur] = useState(new Date()), [sel, setSel] = useState(fmtInput(new Date())), [mode, setMode] = useState('week');
-  const y = cur.getFullYear(), m = cur.getMonth(), todayStr = fmtInput(new Date());
+  const y = cur.getFullYear(), m = cur.getMonth(), todayStr = fmtInput(new Date()), ym = `${y}-${pad(m + 1)}`;
+  useEffect(() => { ensureRange && ensureRange(`${ym}-01`, `${ym}-28`); }, [ym]);   // เดือนเก่า: ดึงประวัติลงเวลาเพิ่ม
+  // ประวัติลงเวลา (รวมจากหน้า "ประวัติ" เดิม): จุดสีใต้เวร + รายละเอียดเมื่อแตะวัน + สรุปเดือนแบบแถบเดียว
+  const byDate = {};
+  records.forEach(r => { if (r.empId === user.id) (byDate[r.date] = byDate[r.date] || []).push(r); });
+  const dayStat = ds => { const rs = byDate[ds]; if (!rs?.length) return null;
+    return rs.some(r => !r.timeOut && ds < todayStr) ? 'miss' : rs.some(r => r.isLate) ? 'late' : rs.some(r => !r.timeOut) ? 'open' : 'ok'; };
+  const DOT = { ok: 'bg-emerald-500', late: 'bg-amber-500', miss: 'bg-rose-600', open: 'bg-slate-400' };
+  const mine = Object.keys(byDate).filter(d => d.startsWith(ym)).flatMap(d => byDate[d]);
+  const sumWork = parseInt(settings?.standardWorkDays?.[ym]) || 22;
+  let credit = 0, nLeave = 0;
+  for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
+    const ds = ymd(y, m + 1, d), recs = byDate[ds] || [], sched = shiftsOf(schedules, ds, user.id), worked = recs.map(r => r.shiftId);
+    credit += recs.reduce((a, r) => a + (r.credit || 0), 0);
+    if (sched.some(s => ['Vac', 'พักร้อน', 'ลา', 'ป่วย', 'ลาชั่วโมง'].includes(s))) nLeave++;
+    sched.filter(s => !worked.includes(s)).forEach(s => { credit += ds >= todayStr ? creditOf(s) : (PAID.includes(s) ? 1 : 0); });
+  }
+  const f3s = n => +(+n).toFixed(3), otM = credit - sumWork;
+  const nOn = new Set(mine.filter(r => !r.isLate).map(r => r.date)).size, nLate = mine.filter(r => r.isLate).length;
+  const nMiss = new Set(mine.filter(r => !r.timeOut && r.date < todayStr).map(r => r.date)).size;
+  const selRecs = (byDate[sel] || []).slice().sort((a, b) => String(a.timeIn).localeCompare(String(b.timeIn)));
   // แถบสัปดาห์ (จันทร์-อาทิตย์): สัปดาห์นี้ / สัปดาห์หน้า
   const t0 = new Date(), mon = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - ((t0.getDay() + 6) % 7) + (mode === 'next' ? 7 : 0));
   const week = Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
@@ -2556,6 +2587,15 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
           <button key={k} aria-pressed={mode === k} onClick={() => { setMode(k); if (k !== 'month') setCur(new Date()); }} className={`font-head h-10 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${mode === k ? 'bg-primary text-white' : 'bg-pink-50 text-pink-800 hover:bg-pink-100'}`}>{l}</button>
         ))}
       </div>
+      <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-xs font-bold -mx-1 px-1 pb-0.5" aria-label={`สรุป${THAI_MONTHS[m]} ${y + 543}`}>
+        <span className="text-slate-500 font-semibold mr-0.5">{TH_MON_S[m]}</span>
+        <span className="rounded-full px-2.5 py-1 bg-emerald-50 text-emerald-800">ตรงเวลา {nOn}</span>
+        <span className="rounded-full px-2.5 py-1 bg-amber-50 text-amber-800">สาย {nLate}</span>
+        {nMiss > 0 && <span className="rounded-full px-2.5 py-1 bg-rose-50 text-rose-800">ลืมออก {nMiss}</span>}
+        {nLeave > 0 && <span className="rounded-full px-2.5 py-1 bg-amber-100 text-amber-900">ลา {nLeave}</span>}
+        <span className="rounded-full px-2.5 py-1 bg-slate-100 text-slate-700">เครดิต {f3s(credit)}</span>
+        <span className={`rounded-full px-2.5 py-1 ${otM > 0 ? 'bg-pink-50 text-pink-800' : 'bg-slate-100 text-slate-700'}`}>OT {otM > 0 ? '+' : ''}{f3s(otM)}</span>
+      </div>
       {mode !== 'month' && <div className="grid grid-cols-7 gap-1.5">
         {week.map(dt => {
           const ds = fmtInput(dt), sh = shiftsOf(schedules, ds, user.id), isT = ds === todayStr, isSel = ds === sel, wk = [0, 6].includes(dt.getDay());
@@ -2565,6 +2605,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
               <span className={`text-xs ${isT ? 'text-white/80' : wk ? 'text-rose-700' : 'text-slate-500'}`}>{['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][dt.getDay()]}</span>
               <span className="text-base font-bold leading-none">{dt.getDate()}</span>
               <span className={`text-xs font-bold rounded-lg px-1.5 py-0.5 max-w-full truncate ${main === 'Off' || main === '-' ? 'bg-white text-slate-500' : NON_WORK.includes(main) ? 'bg-amber-100 text-amber-800' : 'bg-white text-pink-800'}`}>{main}</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${dayStat(ds) ? (isT ? 'bg-white' : DOT[dayStat(ds)]) : 'bg-transparent'}`} aria-hidden="true"></span>
             </button>
           );
         })}
@@ -2588,6 +2629,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
               <button key={day} onClick={() => setSel(dateStr)} className={`min-h-[48px] rounded-lg text-xs text-slate-600 flex flex-col items-center gap-0.5 py-1 px-0.5 ${today ? 'bg-pink-50 outline outline-2 outline-pink-600' : dateStr === sel ? 'bg-white ring-2 ring-pink-300' : 'bg-slate-50'}`}>
                 <span className={wk ? 'text-rose-700 font-bold' : ''}>{day}</span>
                 {dayShifts.slice(0, 2).map((s, k) => <b key={k} className={`max-w-full truncate leading-tight ${s === 'Off' ? 'text-xs text-slate-500 font-semibold' : isLeave(s) ? 'text-xs text-amber-800 bg-amber-100 rounded px-1' : 'text-[13px] text-slate-900'}`}>{s}</b>)}
+                {dayStat(dateStr) && <span className={`w-1.5 h-1.5 rounded-full ${DOT[dayStat(dateStr)]}`} aria-label={{ ok: 'ลงเวลาตรงเวลา', late: 'มาสาย', miss: 'ลืมลงเวลาออก', open: 'ยังไม่ลงเวลาออก' }[dayStat(dateStr)]}></span>}
               </button>
             );
           })}
@@ -2606,8 +2648,24 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
             {SHIFT_TYPES[s] && <span className="text-xs font-bold text-emerald-800 bg-emerald-100 rounded-full px-2.5 py-1">เครดิต {SHIFT_TYPES[s].credit}</span>}
           </div>
         )) : <p className="text-sm font-semibold text-slate-500 py-2">ไม่มีเวรในวันนี้</p>}
+        {selRecs.map(r => {
+          const chip = r.isLate ? ['bg-amber-100 text-amber-800', `สาย ${r.lateMinutes} นาที`]
+            : !r.timeOut ? (r.date < todayStr ? ['bg-rose-100 text-rose-800', 'ลืมลงเวลาออก'] : ['bg-slate-100 text-slate-700', 'ยังไม่ออก'])
+            : ['bg-emerald-100 text-emerald-800', 'ตรงเวลา'];
+          const curSh = shiftsOf(schedules, r.date, user.id);
+          const warn = !curSh.includes(r.shiftId) && (curSh.length ? `ตารางเวรเปลี่ยนเป็น ${curSh.join(', ')} แต่ลงเวลาไว้เป็น ${r.shiftId}` : `ไม่พบเวรของวันนี้ในตารางเวร (ลงเวลาไว้เป็น ${r.shiftId})`);
+          return (
+            <div key={r.id} className="rounded-xl bg-slate-50 px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[14px] text-slate-800 min-w-0"><b>เข้า {displaySafeTime(r.timeIn)}</b> · <b>ออก {displaySafeTime(r.timeOut)}</b><span className="text-xs text-slate-500"> · {r.shiftId} · เครดิต {r.credit}</span></p>
+                <span className={`text-xs font-bold rounded-full px-2.5 py-1 whitespace-nowrap ${chip[0]}`}>{chip[1]}</span>
+              </div>
+              {!r.timeOut && r.date < todayStr && <p className="mt-1 text-xs font-semibold text-rose-800">ลงย้อนหลังเองไม่ได้ · แจ้งหัวหน้าแผนกหรือ HR เพื่อแก้เวลาออก</p>}
+              {warn && <p className="mt-1 text-xs font-semibold text-amber-800"><i className="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>{warn} · โปรดแจ้ง HR ตรวจสอบ</p>}
+            </div>);
+        })}
       </div>
-      <p className="text-xs text-slate-500 pb-2">ขอเปลี่ยนเวรได้ที่เมนู "เปลี่ยนเวร" ด้านล่าง · ช เวรปกติ · Off วันหยุด · <span className="text-amber-800 font-bold">พักร้อน/ลา</span> · แตะวันเพื่อดูรายละเอียด</p>
+      <p className="text-xs text-slate-500 pb-2">จุดใต้เวร = ลงเวลาแล้ว: <span className="text-emerald-700 font-bold">เขียว</span> ตรงเวลา · <span className="text-amber-700 font-bold">ส้ม</span> สาย · <span className="text-rose-700 font-bold">แดง</span> ลืมลงเวลาออก · แตะวันเพื่อดูเวลาเข้า-ออก · ขอเปลี่ยนเวรที่เมนู "เปลี่ยนเวร"</p>
       </Sheet>
     </div>
   );
