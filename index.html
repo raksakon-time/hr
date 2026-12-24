@@ -106,7 +106,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '24/12/69-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '24/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1930,12 +1930,12 @@ function App() {
     const url = r?.status === 'success' && (r.url || r.data?.url) || LEAVE_SYSTEM_URL;
     if (w && !w.closed) w.location.href = url; else window.location.href = url;
   };
-  const tabs = [['home', 'fa-solid fa-clock', 'ลงเวลา'], ['calendar', 'fa-regular fa-calendar-days', 'ตารางเวร'], ...(user.dept !== 'ADMIN' ? [['swap', 'fa-solid fa-right-left', 'เปลี่ยนเวร']] : []),
+  const tabs = [['home', 'fa-solid fa-clock', 'ลงเวลา'], ['calendar', 'fa-regular fa-calendar-days', 'ตารางเวร'], ...(user.dept !== 'ADMIN' ? [['swap', 'fa-solid fa-right-left', 'เปลี่ยนเวร']] : []), ['leave', 'fa-solid fa-notes-medical', 'ลางาน'],
     ...(isManager ? [['manager', 'fa-solid fa-layer-group', 'จัดการ']] : [])];
 
   return (
     <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`}>
-      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ ...(!compact && tab === 'home' ? { height: 228 + alertH } : {}), background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
+      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ ...(!compact && tab === 'home' ? { height: 204 + alertH } : {}), background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
       </div>}
@@ -1949,7 +1949,8 @@ function App() {
           </div>
         </header>}
         <main className={`group flex-grow px-4 sm:px-6 lg:px-8 ${compact ? 'mt-0' : plain ? 'plain mt-1' : 'mt-4'}`}>
-          <div ref={alertRef} className="flow-root">
+          {/* หน้าลงเวลา: มีแถบแจ้งเตือน = เว้นเพิ่ม 12px ไม่ให้รูปโปรไฟล์ชิดแถบ */}
+          <div ref={alertRef} className={`flow-root ${tab === 'home' ? '[&:not(:empty)]:pb-3' : ''}`}>
             {(tab === 'home' && !compact || tab === 'calendar' || tab === 'manager') && <PubAlert key={tab === 'manager' ? 'm' : 'h'} user={user} role={role} settings={settings} employees={employees} keep={tab === 'manager'} onGo={isManager ? x => { setMgrStart({ tab: 'schedules', month: x.ym, dept: x.dept, k: Date.now() }); setTab('manager'); } : null} />}
             {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.mg[0], diff: true, k: Date.now() }); setTab('manager'); }} />}
           </div>
@@ -1973,10 +1974,7 @@ function App() {
       {/* แถบเมนูลอย (แบบ A) + ยุบเป็นวงกลมเมื่อเลื่อนลง (แบบ C) · ปุ่มลางานอยู่ในกรอบเดียวกัน ยุบเหลือไอคอนแถวเดียวกับวงกลม */}
       <nav className="fixed inset-x-0 bottom-0 px-3 pointer-events-none print-hide bottom-nav-hide z-50" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))', touchAction: 'manipulation' }}>
         <div ref={navBoxRef} className="relative max-w-md mx-auto h-[68px]">
-          {!compact && tab !== 'leave' && <button onClick={() => { setMini(false); setTab('leave'); }} aria-label="ลางาน" className="rt-leave-fab absolute right-0 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-xl text-primary border border-primary/20 shadow-soft hover:shadow-md pointer-events-auto"
-            style={{ bottom: navMini ? 6 : 86, height: navMini ? 56 : 48, minWidth: navMini ? 56 : 48, padding: navMini ? 0 : '0 16px', gap: navMini ? 0 : 8, textDecoration: 'none' }}>
-            <i className="fa-solid fa-notes-medical" aria-hidden="true"></i><span className="rt-fab-txt font-head text-sm font-medium overflow-hidden whitespace-nowrap" style={{ maxWidth: navMini ? 0 : 60, opacity: navMini ? 0 : 1 }}>ลางาน</span>
-          </button>}
+          {/* ปุ่มลางานย้ายไปอยู่ในแถบเมนู (ต่อจากเปลี่ยนเวร) */}
           {(() => {
             const n = tabs.length, full = navW || 360, tw = (full - 8) / n, ai = Math.max(0, tabs.findIndex(t => t[0] === tab));
             const dot = navMini && swapBadge > 0 && tab !== 'manager';
@@ -2279,11 +2277,6 @@ function LoginView({ employees, onLogin }) {
           </label>
           <button type="submit" disabled={busy} className="mt-1 h-14 rounded-full text-white text-lg font-semibold shadow-lg shadow-primary/30 hover:-translate-y-0.5 transition-transform disabled:opacity-70 disabled:hover:translate-y-0" style={{ background: 'linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))' }}>{busy ? <><i className="fa-solid fa-spinner fa-spin mr-2"></i>กำลังตรวจสอบ…</> : 'เข้าสู่ระบบ'}</button>
         </form>
-        <div className="flex items-center gap-3 mt-7 text-slate-400 text-[13px]"><div className="flex-1 h-px bg-slate-200"></div>หรือ<div className="flex-1 h-px bg-slate-200"></div></div>
-        <div className="grid grid-cols-2 gap-3 mt-[18px]">
-          <a href={LEAVE_SYSTEM_URL} target="_blank" rel="noopener" className="h-[52px] border-[1.5px] border-slate-200 rounded-2xl bg-white text-slate-700 text-sm font-semibold flex items-center justify-center gap-2 hover:border-primary transition-colors"><i className="fa-solid fa-suitcase-rolling text-primary"></i>ระบบลา</a>
-          <button type="button" onClick={() => setThemeOpen(true)} className="h-[52px] border-[1.5px] border-slate-200 rounded-2xl bg-white text-slate-700 text-sm font-semibold flex items-center justify-center gap-2 hover:border-primary transition-colors"><i className="fa-solid fa-palette text-primary"></i>ธีมสี / ภาพหัว</button>
-        </div>
         <p className="mt-auto pt-8 mb-8 text-center text-sm text-slate-500">ลืมรหัสผ่าน? <span className="text-pink-700 font-semibold">ติดต่อแอดมิน</span></p>
       </div>
       {themeOpen && <ThemeModal theme={theme} onPick={t => { pickTheme(t); }} head={headArt} onHead={pickHead} onClose={() => setThemeOpen(false)} />}
@@ -2340,7 +2333,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
   const hint = tp ? (tp.s > now ? ['text-slate-600', `เริ่มกะ ${tp.c} เวลา ${hm(SHIFT_TYPES[tp.c].start)} น. · อีก ${durTxt(tp.s - now)}`] : ['text-rose-700', `เลยเวลาเริ่มกะ ${tp.c} มา ${durTxt(now - tp.s)}`]) : null;
   const nx = nextShiftOf(schedules, user.id, tp ? tp.s : now, records);
   if (!type) return (
-    <div className="-mx-4 sm:mx-auto sm:max-w-md mt-[84px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-16 sm:pb-8 min-h-[calc(100dvh-15.5rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
+    <div className="-mx-4 sm:mx-auto sm:max-w-md mt-[60px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-16 sm:pb-8 min-h-[calc(100dvh-14rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
       <div className="relative -mt-[72px] mb-3 shrink-0">
         <div className="w-[144px] h-[144px] rounded-full border-[5px] border-white overflow-hidden bg-slate-100 shadow-lg">
           <img src={avatar} alt="Profile" className="w-full h-full object-cover transform scale-x-[-1]" />
