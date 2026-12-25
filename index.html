@@ -106,7 +106,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '24/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '25/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -123,7 +123,10 @@ const formatDisplayDate = s => { if (!s) return ''; const [y, m, d] = s.split('-
 const formatFullThaiDate = d => d ? `${THAI_DAYS[d.getDay()]}ที่ ${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}` : '';
 const displaySafeTime = t => !t ? '-' : (t.includes('T') ? t.split('T')[1].substring(0, 5) : t) + ' น.';
 const driveImg = (url, size) => { const m = url && url.match(/[-\w]{25,}/); return m ? `https://drive.google.com/thumbnail?id=${m[0]}&sz=${size}` : url || null; };
-const shiftsOf = (sch, date, id) => { const o = sch[date]?.[id]; return o?.shifts || (Array.isArray(o) ? o : []); };
+// เรียงกะในช่องตามเวลาเริ่มจริง ช → บ → ด (ด ของวันนั้นเริ่มเที่ยงคืนหลังจบวัน) · รายการลา/Off ต่อท้ายตามเดิม (ตรงกับ sortShifts_ ฝั่งเซิร์ฟเวอร์)
+const shKey = x => { const d = SHIFT_TYPES[x]; if (d) return d.start === '00:00' ? 1440 : +d.start.slice(0, 2) * 60 + +d.start.slice(3, 5); const m = /^(\d\d):(\d\d)-/.exec(String(x)); return m ? +m[1] * 60 + +m[2] : null; };
+const sortSh = l => (l || []).map((x, i) => ({ x, i, k: shKey(x) })).sort((p, q) => (p.k === null) - (q.k === null) || (p.k !== null && p.k - q.k) || p.i - q.i).map(o => o.x);
+const shiftsOf = (sch, date, id) => { const o = sch[date]?.[id], l = o?.shifts || (Array.isArray(o) ? o : []); return l.length > 1 ? sortSh(l) : l; };
 const distM = (a, b, c, d) => {
   const r = x => x * Math.PI / 180, h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
