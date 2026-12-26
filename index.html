@@ -194,7 +194,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '26/12/69-ญ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '26/12/69-ฎ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2373,13 +2373,15 @@ function useLeave(user) {
     tok.current = r.token;
     return r;
   };
-  const apply = r => setSt({ status: 'ok', user: r.user, history: r.history || [], years: r.years || [] });
+  const cache = useRef({});   // ข้อมูลลาแยกตามปี: สลับปีแล้วขึ้นทันที (แล้วค่อยโหลดล่าสุดตามมา)
+  const keep = r => { if (r?.user?.year) cache.current[r.user.year] = r; return r; };
+  const apply = r => { keep(r); setSt({ status: 'ok', user: r.user, history: r.history || [], years: r.years || [] }); };
   const load = async () => {
     if (!uRef.current?.st) return setSt({ status: 'off' });
     setSt(s => s.user ? s : { status: 'loading' });
     try { apply(await sso()); } catch (e) { setSt({ status: e.noUser ? 'none' : 'error', msg: e.message }); }
   };
-  useEffect(() => { tok.current = ''; if (user?.st) load(); else setSt({ status: 'off' }); }, [user?.id, user?.st]);
+  useEffect(() => { tok.current = ''; cache.current = {}; if (user?.st) load(); else setSt({ status: 'off' }); }, [user?.id, user?.st]);
   // เรียก API ระบบลาด้วย token ของระบบลา (หมดอายุ = เข้าใหม่อัตโนมัติ 1 ครั้ง) · สำเร็จแล้วอัปเดตสิทธิ์/ใบลาให้ทันที
   const call = async (fn, args) => {
     if (!tok.current) await sso();
@@ -2389,7 +2391,17 @@ function useLeave(user) {
     apply(r);
     return r;
   };
-  return { ...st, reload: load, call };
+  // ดึงข้อมูลปีอื่นโดยไม่เปลี่ยนหน้าจอ (เก็บไว้ในแคช) · showY = แสดงปีจากแคชทันที
+  const fetchY = async y => {
+    if (!tok.current) await sso();
+    let r = await lvPost({ fn: 'getMyData', args: [tok.current, y] });
+    if (r?.expired) { await sso(); r = await lvPost({ fn: 'getMyData', args: [tok.current, y] }); }
+    if (!r?.success) throw new Error(r?.message || 'ไม่สำเร็จ กรุณาลองใหม่');
+    return keep(r);
+  };
+  const showY = y => { const r = cache.current[y]; if (r) apply(r); return !!r; };
+  const hasY = y => !!cache.current[y];
+  return { ...st, reload: load, call, fetchY, showY, hasY, put: apply };
 }
 
 // การ์ดวันลาคงเหลือในหน้าหลัก
@@ -2505,7 +2517,22 @@ function MyLeaveView({ user, leave, openFull }) {
   const [form, setForm] = useState(false), [busyId, setBusyId] = useState('');
   const u = leave.user, hist = leave.history || [];
   const canApprove = u && ['Admin', 'HR', 'HOD'].indexOf(u.role) > -1;
-  const pickYear = async y => { try { await leave.call('getMyData', [y]); } catch (e) { Swal.fire({ text: e.message, icon: 'warning', confirmButtonColor: themeHex('p') }); } };
+  // เลือกปี (26/12/69-ฎ): ปุ่มปีเปลี่ยนสีทันที + วงหมุนในปุ่ม · ปีที่เคยเปิด/โหลดล่วงหน้าแล้วขึ้นทันที · ปีที่ยังไม่มีข้อมูลแสดงโครงเทาระหว่างรอ
+  const [yr, setYr] = useState(null), [yrSk, setYrSk] = useState(false), seq = useRef(0);
+  const pickYear = async y => {
+    const my = ++seq.current; setYr(y);
+    const had = leave.showY(y); setYrSk(!had);
+    try { const r = await leave.fetchY(y); if (my === seq.current) leave.put(r); }
+    catch (e) { if (my === seq.current && !had) Swal.fire({ text: e.message, icon: 'warning', confirmButtonColor: themeHex('p') }); }
+    if (my === seq.current) { setYr(null); setYrSk(false); }
+  };
+  // โหลดปีอื่นไว้ล่วงหน้าเงียบ ๆ หลังเปิดหน้าลา
+  useEffect(() => {
+    if (leave.status !== 'ok' || !leave.years?.length) return;
+    let stop = false;
+    const t = setTimeout(async () => { for (const y of leave.years) { if (stop) return; if (!leave.hasY(y)) { try { await leave.fetchY(y); } catch (e) { return; } } } }, 1200);
+    return () => { stop = true; clearTimeout(t); };
+  }, [leave.status, (leave.years || []).join()]);
   const cancel = async l => {
     const c = await Swal.fire({ title: 'ยกเลิกใบลานี้?', html: `${l.type} · ${lvWhen(l)}<br><span style="font-size:.9em;color:#64748b">ยกเลิกแล้วกู้คืนไม่ได้ ต้องยื่นใหม่</span>`, icon: 'warning', showCancelButton: true, confirmButtonText: 'ยกเลิกใบลา', cancelButtonText: 'ไม่ใช่', confirmButtonColor: themeHex('s') });
     if (!c.isConfirmed) return;
@@ -2526,8 +2553,9 @@ function MyLeaveView({ user, leave, openFull }) {
         </div>}
         {leave.status === 'ok' && u && <>
           {leave.years.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1">
-            {leave.years.map(y => <button key={y} onClick={() => y !== u.year && pickYear(y)} className={`h-9 px-4 rounded-full text-sm font-semibold whitespace-nowrap ${y === u.year ? 'bg-primary text-white' : 'bg-pink-50 text-primary'}`}>ปี {y + 543}</button>)}
+            {leave.years.map(y => { const on = (yr ?? u.year) === y; return <button key={y} onClick={() => y !== (yr ?? u.year) && pickYear(y)} aria-pressed={on} aria-busy={yr === y} className={`h-9 px-4 rounded-full text-sm font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${on ? 'bg-primary text-white' : 'bg-pink-50 text-primary'}`}>{yr === y && <i className="fa-solid fa-circle-notch fa-spin text-xs" aria-hidden="true"></i>}ปี {y + 543}</button>; })}
           </div>}
+          {yrSk ? <div className="grid grid-cols-3 gap-2" role="status" aria-label="กำลังโหลดข้อมูลปีที่เลือก">{[0, 1, 2].map(i => <div key={i} className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2"><span className="rt-sk block h-3 w-14 rounded"></span><span className="rt-sk block h-7 w-16 rounded-lg"></span><span className="rt-sk block h-3 w-12 rounded"></span></div>)}</div> :
           <div className="grid grid-cols-3 gap-2">
             {LV_TYPES.filter(t => t[1]).map(([t, k, ico]) => { const q = u.quotas[k], rem = q.total - q.used, pd = hist.filter(l => l.state === 'pending' && l.type === t).reduce((a, l) => a + (+l.days || 0), 0); return (
               <div key={k} className="rounded-2xl border border-slate-200 bg-white p-3">
@@ -2535,14 +2563,14 @@ function MyLeaveView({ user, leave, openFull }) {
                 <p className="mt-1 text-2xl font-bold text-slate-800 leading-none">{lvN(rem)}<span className="text-sm font-semibold text-slate-500"> / {lvN(q.total)}</span></p>
                 <p className="mt-1 text-xs text-slate-500">ใช้ไป {lvN(q.used)} วัน{pd ? <><br />รอพิจารณา {lvN(pd)}</> : ''}</p>
               </div>); })}
-          </div>
+          </div>}
           {u.vac_note && !/NaN/.test(u.vac_note) && <p className="text-xs text-slate-500">สิทธิ์ลาพักร้อน: {u.vac_note}</p>}
           {form ? <LeaveForm leave={leave} onDone={() => setForm(false)} />
             : <button onClick={() => setForm(true)} className="w-full h-12 rounded-xl bg-primary text-white font-bold flex items-center justify-center gap-2"><i className="fa-solid fa-circle-plus" aria-hidden="true"></i>ยื่นใบลา</button>}
           {form && <button onClick={() => setForm(false)} className="w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold">ปิดฟอร์ม</button>}
           <div>
-            <p className="text-[15px] font-bold text-slate-800 mb-2">ใบลาของฉัน ปี {u.year + 543}</p>
-            {!hist.length ? <p className="text-sm text-slate-500 py-4 text-center">ยังไม่มีใบลาในปีนี้</p> : <div className="space-y-2">
+            <p className="text-[15px] font-bold text-slate-800 mb-2">ใบลาของฉัน ปี {(yr ?? u.year) + 543}</p>
+            {yrSk ? <Skel rows={2} card={false} avatar={false} label="กำลังโหลดใบลา" /> : !hist.length ? <p className="text-sm text-slate-500 py-4 text-center">ยังไม่มีใบลาในปีนี้</p> : <div className="space-y-2">
               {hist.map(l => { const s = LV_STATE[l.state] || LV_STATE.pending; return (
                 <div key={l.id} className="rounded-2xl border border-slate-200 bg-white p-3">
                   <div className="flex items-start gap-2">
