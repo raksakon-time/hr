@@ -190,7 +190,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '26/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '26/12/69-ซ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -439,7 +439,7 @@ const Panel = ({ children }) => <div className="space-y-3 animate-fade-in">{chil
 
 // ================= Ja ผู้ช่วยตอบคำถาม (เปิดเมื่อเซิร์ฟเวอร์มีคีย์ settings.ja) =================
 // รูปน้องจา (หุ่นยนต์ผู้ช่วย) · ใช้ลิงก์เต็ม ให้หน้า Apps Script ที่คัดลอกไฟล์เดียวกันแสดงรูปได้ด้วย
-const JA_FACE = 'https://raksakon-time.github.io/hr/ja_face.webp?v=2', JA_FULL = 'https://raksakon-time.github.io/hr/ja_full.webp?v=2';   // ?v= เปลี่ยนเมื่อเปลี่ยนรูป ให้มือถือโหลดรูปใหม่
+const JA_FACE = 'https://raksakon-time.github.io/hr/ja_face.webp?v=3', JA_FULL = 'https://raksakon-time.github.io/hr/ja_full.webp?v=3';   // ?v= เปลี่ยนเมื่อเปลี่ยนรูป ให้มือถือโหลดรูปใหม่
 const JaPic = ({ size, bg, className = '' }) => bg === 'none'
   ? <img src={JA_FULL} alt="" aria-hidden="true" draggable="false" className={`inline-block shrink-0 select-none ${className}`} style={{ height: Math.round(size * 1.3), width: 'auto' }} />
   : <img src={JA_FACE} alt="" aria-hidden="true" draggable="false" className={`inline-block shrink-0 rounded-full select-none bg-pink-100 ${className}`} style={{ width: size, height: size }} />;
