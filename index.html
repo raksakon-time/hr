@@ -107,7 +107,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '26/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '26/12/69-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1416,60 +1416,118 @@ function MySwapView({ user, employees, schedules, records, settings, swaps, relo
   );
 }
 
-// ฝั่งหัวหน้า: รายการรออนุมัติ
-const SwapCard = ({ sw, employees, schedules, records, settings, user, reload }) => {
+// ฝั่งหัวหน้า: รายการรออนุมัติแบบลิสต์ (แบบระบบลา) · ปัดซ้าย = ปุ่มอนุมัติ / ไม่อนุมัติ · แตะ = ขยายดูรายละเอียด
+const SW_TYPE_CHIP = { give: ['ยกเวร', 'bg-sky-50 text-sky-800'], swap: ['สลับเวร', 'bg-violet-50 text-violet-800'], move: ['ย้ายวันหยุด', 'bg-amber-50 text-amber-900'], add: ['เพิ่มเวร', 'bg-emerald-50 text-emerald-800'], edit: ['แก้เวร', 'bg-slate-100 text-slate-700'] };
+const SW_ACT_W = 168;
+const SwapCard = ({ sw, employees, schedules, records, settings, user, reload, openId, setOpenId }) => {
   const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(null);
+  const [exp, setExp] = useState(false), [dx, setDx] = useState(0), [drag, setDrag] = useState(false), [undo, setUndo] = useState(0);
+  const g = useRef({ x: 0, y: 0, dx0: 0, axis: '', on: false }), dxR = useRef(0), timer = useRef(null);
   const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
+  const ini = id => employees[id] ? ((employees[id].fname || '')[0] || '') + ((employees[id].lname || '')[0] || '') : '?';
   const isAdj = sw.type === 'add' || sw.type === 'edit';
   const stale = shiftsOf(schedules, sw.dateA, sw.empId).join(',') !== sw.shiftA || (!isAdj && shiftsOf(schedules, sw.dateB, sw.type === 'move' ? sw.empId : sw.friendId).join(',') !== sw.shiftB);
   const chk = swChecks(schedules, records, sw.empId, sw.friendId, sw.dateA, sw.dateB, true, sw.type, sw.part);
   const items = stale ? [{ ok: false, t: 'ตารางเวรถูกแก้ไขหลังยื่นคำขอ' }, ...chk.items] : chk.items;
-  const blocked = stale || chk.blocked;
-  const decide = async approve => {
-    const c = await Swal.fire({ title: approve ? 'อนุมัติและเปลี่ยนเวร?' : 'ไม่อนุมัติคำขอนี้?', text: approve ? 'ระบบจะเขียนตารางเวรให้ทันที' : '', icon: 'question', showCancelButton: true, confirmButtonText: approve ? 'อนุมัติ' : 'ไม่อนุมัติ', cancelButtonText: 'ยกเลิก', confirmButtonColor: approve ? themeHex('p') : themeHex('s') });
-    if (!c.isConfirmed) return;
+  const blocked = stale || chk.blocked, warn = !blocked && items.some(x => x.ok !== true && x.ok !== false);
+  const mine = user.id === sw.empId || user.id === sw.friendId;
+  const setX = v => { dxR.current = v; setDx(v); };
+  useEffect(() => { if (openId !== sw.id && dxR.current) setX(0); }, [openId]);
+  useEffect(() => () => clearInterval(timer.current), []);
+  const send = async (approve, n) => {
     setBusy(true);
-    const r = await sendToGoogleSheet('decideSwap', { id: sw.id, approve, approverId: user.id, approverName: `${user.fname} ${user.lname}`, note: note.trim() });
+    const r = await sendToGoogleSheet('decideSwap', { id: sw.id, approve, approverId: user.id, approverName: `${user.fname} ${user.lname}`, note: n });
     setBusy(false);
     if (r?.status === 'success') {
       if (r.invalid) await Swal.fire({ title: 'ใช้ไม่ได้', text: r.message, icon: 'warning', confirmButtonColor: themeHex('p') });
-      // แสดงผลทันที ไม่ต้องรอโหลดข้อมูลใหม่ (โหลดต่อเบื้องหลัง)
       setDone(r.invalid ? { ok: false, t: 'ใช้ไม่ได้ ปิดคำขอแล้ว' } : approve ? { ok: true, t: 'อนุมัติแล้ว เปลี่ยนเวรในตารางเรียบร้อย' } : { ok: false, t: 'ไม่อนุมัติแล้ว' });
       reload();
     }
   };
+  const decide = async approve => {   // ปุ่มในรายละเอียด: ยืนยันก่อนเหมือนเดิม
+    const c = await Swal.fire({ title: approve ? 'อนุมัติและเปลี่ยนเวร?' : 'ไม่อนุมัติคำขอนี้?', text: approve ? 'ระบบจะเขียนตารางเวรให้ทันที' : '', icon: 'question', showCancelButton: true, confirmButtonText: approve ? 'อนุมัติ' : 'ไม่อนุมัติ', cancelButtonText: 'ยกเลิก', confirmButtonColor: approve ? themeHex('p') : themeHex('s') });
+    if (c.isConfirmed) send(approve, note.trim());
+  };
+  const quickApprove = () => {   // ปัดแล้วกดอนุมัติ: รอ 5 วินาที กดย้อนกลับได้
+    setX(0); setOpenId(null); let left = 5; setUndo(left);
+    timer.current = setInterval(() => { left--; if (left <= 0) { clearInterval(timer.current); setUndo(0); send(true, note.trim()); } else setUndo(left); }, 1000);
+  };
+  const cancelUndo = () => { clearInterval(timer.current); setUndo(0); };
+  const quickReject = async () => {
+    setX(0); setOpenId(null);
+    const r = await Swal.fire({ title: 'ไม่อนุมัติคำขอนี้?', text: nameOf(sw.empId), input: 'textarea', inputPlaceholder: 'ความเห็นหัวหน้า (ไม่บังคับ)', showCancelButton: true, confirmButtonText: 'ไม่อนุมัติ', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('s') });
+    if (r.isConfirmed) send(false, String(r.value || '').trim());
+  };
+  const down = e => { if (busy || undo) return; g.current = { x: e.clientX, y: e.clientY, dx0: dxR.current, axis: '', on: true }; setDrag(true); };
+  const move = e => {
+    const s = g.current; if (!s.on) return;
+    const mx = e.clientX - s.x, my = e.clientY - s.y;
+    if (!s.axis && (Math.abs(mx) > 8 || Math.abs(my) > 8)) { s.axis = Math.abs(mx) > Math.abs(my) && !mine ? 'x' : 'y'; if (s.axis === 'x') try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (s.axis === 'x') setX(Math.max(-SW_ACT_W, Math.min(0, s.dx0 + mx)));
+  };
+  const up = () => {
+    const s = g.current; if (!s.on) return; s.on = false; setDrag(false);
+    if (s.axis === 'x') { const open = dxR.current < -SW_ACT_W / 2.5; setX(open ? -SW_ACT_W : 0); setOpenId(open ? sw.id : null); }
+    else if (!s.axis) { if (dxR.current) { setX(0); setOpenId(null); } else setExp(v => !v); }
+  };
   if (done) return (
-    <div className={`${CARD} p-4 flex items-center gap-3`} role="status">
+    <div className="flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-0" role="status">
       <i className={`fa-solid ${done.ok ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-500'} text-xl`} aria-hidden="true"></i>
       <div className="min-w-0"><p className="font-bold text-slate-800 truncate">{nameOf(sw.empId)}</p><p className="text-sm text-slate-600">{done.t}</p></div>
     </div>
   );
+  const [tl, tc] = SW_TYPE_CHIP[sw.type] || ['คำขอ', 'bg-slate-100 text-slate-700'];
+  const title = isAdj ? swAdjTitle(sw, nameOf) : sw.type === 'move' ? <>{nameOf(sw.empId)} ขอย้ายวันหยุด</> : sw.type === 'give' ? <>{nameOf(sw.empId)} <span className="text-secondary">→</span> ยกกะ {sw.part} ให้ {nameOf(sw.friendId)}</> : <>{nameOf(sw.empId)} <span className="text-secondary">⇄</span> {nameOf(sw.friendId)}</>;
+  const c0 = !chk.plan.err && chk.plan.changes?.find(c => c.emp === sw.empId);
   return (
-    <div className={`${CARD} p-4 space-y-3`}>
-      <div>
-        <p className="font-bold text-slate-800">{isAdj ? swAdjTitle(sw, nameOf) : sw.type === 'move' ? <>{nameOf(sw.empId)} ขอย้ายวันหยุด</> : sw.type === 'give' ? <>{nameOf(sw.empId)} <span className="text-secondary">→</span> ยกกะ {sw.part} ให้ {nameOf(sw.friendId)}</> : <>{nameOf(sw.empId)} <span className="text-secondary">⇄</span> {nameOf(sw.friendId)}</>}</p>
-        <p className="text-xs text-slate-500">ส่งเมื่อ {sw.createdAt.slice(8, 10)}/{sw.createdAt.slice(5, 7)} {sw.createdAt.slice(11, 16)} น. · แผนก {sw.dept}</p>
-      </div>
-      {chk.plan.changes?.length > 0 && !chk.plan.err ? <SwChanges changes={chk.plan.changes} nameOf={nameOf} />
-        : isAdj ? <p className="text-sm text-slate-600">{swAdjDetail(sw)}</p>
-        : <p className="text-sm text-slate-600">เดิม: {nameOf(sw.empId)} {swDm(sw.dateA)} {sw.shiftA} ⇄ {nameOf(sw.friendId)} {swDm(sw.dateB)} {sw.shiftB}</p>}
-      <SwChecks items={items} />
-      <p className="text-sm text-slate-700"><b>เหตุผล:</b> {sw.reason}</p>
-      {user.id === sw.empId || user.id === sw.friendId
-        ? <p className="text-sm font-semibold text-amber-800 bg-amber-50 rounded-lg p-2">คำขอที่คุณเกี่ยวข้อง ต้องให้หัวหน้าท่านอื่นหรือแอดมินพิจารณา</p>
-        : <>
-          <input value={note} onChange={e => setNote(e.target.value)} placeholder="ความเห็นหัวหน้า (ไม่บังคับ)" maxLength={120} className={`${FIELD} focus:border-primary`} />
-          {blocked && <p className="text-xs font-semibold text-rose-700">มีข้อที่ไม่ผ่าน อนุมัติไม่ได้ กด "ไม่อนุมัติ" เพื่อปิดคำขอ ให้ผู้ขอยื่นใหม่</p>}
-          <div className="flex gap-2">
-            <button onClick={() => decide(false)} disabled={busy} className="flex-1 h-12 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40">ไม่อนุมัติ</button>
-            <button onClick={() => decide(true)} disabled={busy || blocked} className="flex-[1.4] h-12 rounded-xl bg-primary hover:bg-pink-700 text-white font-bold disabled:opacity-40 transition-colors">{isAdj && OT_RE.test(sw.part || '') ? 'อนุมัติ OT' : 'อนุมัติ และเปลี่ยนเวร'}</button>
+    <div className="relative overflow-hidden border-t border-slate-100 first:border-0">
+      {!mine && <div className="absolute inset-y-0 right-0 flex" style={{ width: SW_ACT_W }}>
+        <button onClick={quickApprove} disabled={blocked || busy} tabIndex={dx ? 0 : -1} className="flex-1 bg-emerald-600 disabled:bg-slate-300 text-white text-xs font-bold flex flex-col items-center justify-center gap-1"><i className="fa-solid fa-check text-base" aria-hidden="true"></i>{blocked ? 'อนุมัติไม่ได้' : 'อนุมัติ'}</button>
+        <button onClick={quickReject} disabled={busy} tabIndex={dx ? 0 : -1} className="flex-1 bg-rose-600 disabled:opacity-50 text-white text-xs font-bold flex flex-col items-center justify-center gap-1"><i className="fa-solid fa-xmark text-base" aria-hidden="true"></i>ไม่อนุมัติ</button>
+      </div>}
+      <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ transform: `translateX(${dx}px)`, transition: drag ? 'none' : 'transform .22s ease', touchAction: 'pan-y' }} className="relative bg-white">
+        <div role="button" tabIndex={0} aria-expanded={exp} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExp(v => !v); } }} className={`flex items-center gap-3 px-4 py-3 cursor-pointer select-none ${exp ? 'bg-pink-50/40' : 'hover:bg-slate-50'}`}>
+          <span className="w-10 h-10 rounded-full bg-pink-50 text-primary text-sm font-bold flex items-center justify-center shrink-0">{ini(sw.empId)}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-bold text-slate-800 leading-snug line-clamp-2">{title}</p>
+            <p className="text-xs text-slate-500 mt-0.5 truncate">{swLabel(sw.dateA)}{sw.dateB && sw.dateB !== sw.dateA ? ' / ' + swLabel(sw.dateB) : ''}{c0 ? ` · ${swShow(c0.from)} → ${swShow(c0.to)}` : ''} · ส่ง {sw.createdAt.slice(8, 10)}/{sw.createdAt.slice(5, 7)} {sw.createdAt.slice(11, 16)}</p>
           </div>
-        </>}
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span className={`text-[11px] font-bold rounded-full px-2 py-0.5 ${tc}`}>{tl}</span>
+            {blocked ? <span className="text-[11px] font-bold text-rose-700"><i className="fa-solid fa-xmark mr-0.5" aria-hidden="true"></i>ไม่ผ่าน</span>
+              : warn ? <span className="text-[11px] font-bold text-amber-700"><i className="fa-solid fa-triangle-exclamation mr-0.5" aria-hidden="true"></i>มีข้อควรดู</span> : null}
+          </div>
+          <i className={`fa-solid fa-chevron-down text-xs text-slate-400 transition-transform ${exp ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+        </div>
+        {undo > 0 && <div className="mx-4 mb-3 flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 px-3 py-2 text-sm font-semibold" role="status">
+          <span><i className="fa-solid fa-hourglass-half mr-1.5" aria-hidden="true"></i>จะอนุมัติใน {undo} วินาที</span>
+          <button onPointerDown={e => e.stopPropagation()} onClick={cancelUndo} className="h-8 px-3 rounded-full bg-white border border-emerald-300 text-emerald-800 font-bold">ย้อนกลับ</button>
+        </div>}
+        {busy && <p className="px-4 pb-3 text-sm font-semibold text-slate-500"><i className="fa-solid fa-spinner fa-spin mr-1.5" aria-hidden="true"></i>กำลังบันทึก...</p>}
+        {exp && <div className="px-4 pb-4 space-y-3" onPointerDown={e => e.stopPropagation()}>
+          {chk.plan.changes?.length > 0 && !chk.plan.err ? <SwChanges changes={chk.plan.changes} nameOf={nameOf} />
+            : isAdj ? <p className="text-sm text-slate-600">{swAdjDetail(sw)}</p>
+            : <p className="text-sm text-slate-600">เดิม: {nameOf(sw.empId)} {swDm(sw.dateA)} {sw.shiftA} ⇄ {nameOf(sw.friendId)} {swDm(sw.dateB)} {sw.shiftB}</p>}
+          <SwChecks items={items} />
+          <p className="text-sm text-slate-700"><b>เหตุผล:</b> {sw.reason}</p>
+          <p className="text-xs text-slate-500">แผนก {sw.dept}</p>
+          {mine
+            ? <p className="text-sm font-semibold text-amber-800 bg-amber-50 rounded-lg p-2">คำขอที่คุณเกี่ยวข้อง ต้องให้หัวหน้าท่านอื่นหรือแอดมินพิจารณา</p>
+            : <>
+              <input value={note} onChange={e => setNote(e.target.value)} placeholder="ความเห็นหัวหน้า (ไม่บังคับ)" maxLength={120} className={`${FIELD} focus:border-primary`} />
+              {blocked && <p className="text-xs font-semibold text-rose-700">มีข้อที่ไม่ผ่าน อนุมัติไม่ได้ กด "ไม่อนุมัติ" เพื่อปิดคำขอ ให้ผู้ขอยื่นใหม่</p>}
+              <div className="flex gap-2">
+                <button onClick={() => decide(false)} disabled={busy || undo > 0} className="flex-1 h-12 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40">ไม่อนุมัติ</button>
+                <button onClick={() => decide(true)} disabled={busy || blocked || undo > 0} className="flex-[1.4] h-12 rounded-xl bg-primary hover:bg-pink-700 text-white font-bold disabled:opacity-40 transition-colors">{isAdj && OT_RE.test(sw.part || '') ? 'อนุมัติ OT' : 'อนุมัติ และเปลี่ยนเวร'}</button>
+              </div>
+            </>}
+        </div>}
+      </div>
     </div>
   );
 };
 const SwapApprovals = ({ role, user, employees, schedules, records, settings, swaps, reload }) => {
-  const [adjOpen, setAdjOpen] = useState(false);
+  const [adjOpen, setAdjOpen] = useState(false), [openId, setOpenId] = useState(null);
   const staff = Object.keys(employees).filter(id => employees[id].dept && employees[id].dept !== 'ADMIN' && (role === 'admin' || inMg(user, employees[id].dept))).sort((x, y) => (employees[x].fname || '').localeCompare(employees[y].fname || ''));
   const inScope = s => role === 'admin' || inMg(user, employees[s.empId]?.dept);
   const nameOf = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
@@ -1479,7 +1537,10 @@ const SwapApprovals = ({ role, user, employees, schedules, records, settings, sw
     <div className="space-y-3 max-w-2xl">
       <div className="flex justify-end"><button onClick={() => setAdjOpen(true)} className="h-11 px-4 rounded-full bg-primary hover:bg-pink-700 text-white text-sm font-bold transition-colors"><i className="fa-solid fa-plus mr-1.5"></i>เพิ่ม / แก้เวรพนักงาน</button></div>
       {adjOpen && <AdjustModal user={user} employees={employees} schedules={schedules} records={records} settings={settings} targets={staff} onClose={() => setAdjOpen(false)} onSent={async () => { setAdjOpen(false); await reload(); }} />}
-      {pend.length ? pend.map(s => <SwapCard key={s.id} sw={s} employees={employees} schedules={schedules} records={records} settings={settings} user={user} reload={reload} />)
+      {pend.length ? <div className={`${CARD} overflow-hidden`}>
+          <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2"><p className="text-sm font-bold text-slate-800">รออนุมัติ {pend.length} รายการ</p><p className="text-xs text-slate-500">ปัดซ้ายเพื่ออนุมัติ · แตะเพื่อดูรายละเอียด</p></div>
+          {pend.map(s => <SwapCard key={s.id} sw={s} employees={employees} schedules={schedules} records={records} settings={settings} user={user} reload={reload} openId={openId} setOpenId={setOpenId} />)}
+        </div>
         : <div className={`${CARD} p-8 text-center text-slate-500 text-sm font-medium`}>ไม่มีคำขอเปลี่ยน / ยกเวรที่รอพิจารณา</div>}
       {done.length > 0 && <div className={`${CARD} p-4`}>
         <p className="text-sm font-bold text-slate-800 mb-1">ที่ดำเนินการแล้ว (ล่าสุด)</p>
