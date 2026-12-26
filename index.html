@@ -75,6 +75,22 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .festi-float { animation: festi-float 4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .festi-float { animation: none; } }
 @media print { .scroll-frame { max-height: none !important; overflow: visible !important; } .scroll-frame thead { position: static !important; } }
+/* ท่าโต้ตอบ (26/12/69-จ): ปุ่มยุบเมื่อกด · ปุ่มหมุนแล้วขึ้นติ๊ก · โครงเทาระหว่างรอ · ดึงลงเพื่อโหลดใหม่ · เตือนผิดตรงช่อง */
+button, [role=button], .swal2-styled { -webkit-tap-highlight-color: transparent; }
+button { transition: scale .12s ease; }
+:is(button:not(:disabled), [role=button], .swal2-styled):not(.rt-ja *):not([data-rt-busy]):active { scale: .97; }
+[data-rt-busy], [data-rt-done] { color: transparent !important; background-image: var(--rt-ld) !important; background-repeat: var(--rt-ldr, no-repeat) !important; background-position: var(--rt-ldp, center) !important; background-size: var(--rt-lds, 22px 22px) !important; pointer-events: none; }
+[data-rt-busy] *, [data-rt-done] * { visibility: hidden !important; }
+@keyframes rtSk { to { background-position: -150% 0; } }
+.rt-sk { background: linear-gradient(90deg, #eef1f6 25%, #f8fafc 50%, #eef1f6 75%); background-size: 300% 100%; animation: rtSk 1.3s ease-in-out infinite; }
+.rt-sk-dark { background: linear-gradient(90deg, rgba(255,255,255,.14) 25%, rgba(255,255,255,.26) 50%, rgba(255,255,255,.14) 75%); background-size: 300% 100%; animation: rtSk 1.3s ease-in-out infinite; }
+input.rt-bad, input.rt-bad:focus, textarea.rt-bad, textarea.rt-bad:focus, select.rt-bad { border-color: #e11d48 !important; box-shadow: 0 0 0 3px rgb(225 29 72 / .14); }
+input.rt-ok, input.rt-ok:focus { border-color: #059669 !important; }
+@keyframes rtHint { from { opacity: 0; transform: translateY(-3px); } }
+.rt-hint { animation: rtHint .18s ease-out; }
+.rt-ptr { position: fixed; left: 50%; top: 0; z-index: 1060; width: 42px; height: 42px; margin-left: -21px; border-radius: 50%; background: #fff; box-shadow: 0 4px 16px rgba(15,23,42,.16); display: flex; align-items: center; justify-content: center; color: rgb(var(--primary)); pointer-events: none; }
+.rt-ptr.go { transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s; }
+@media (prefers-reduced-motion: reduce) { .rt-sk, .rt-sk-dark, .rt-hint { animation: none; } button { transition: none; } .rt-ptr.go { transition: none; } }
 .art-fade { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
 @media (max-width: 440px) { .art-fade { -webkit-mask-image: none; mask-image: none; } }
 </style>
@@ -107,7 +123,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '26/12/69-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '26/12/69-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -163,23 +179,60 @@ const READ_ACTIONS = ['getEmpAdmin', 'getInitialData', 'getRecent', 'getSchedDat
 // สถานะ "กำลังประมวลผล" ให้หน้าจัดการแสดงวงกลมหมุน
 let uiBusy = 0;
 const busySubs = new Set();
-const busyAdd = n => { uiBusy = Math.max(0, uiBusy + n); busySubs.forEach(f => f(uiBusy)); };
+// ปุ่มหมุนแล้วขึ้นติ๊ก (26/12/69-จ): งานที่เริ่มจากการกดปุ่ม (ภายใน 1.5 วิ หรือหลังกดยืนยันในหน้าต่างถาม) ให้ปุ่มนั้นหมุนแทนวงกลมกลางจอ
+// ปุ่มหายไประหว่างรอ (เช่น ปิดหน้าต่าง) หรือรอนานเกิน 8 วิ = กลับไปใช้วงกลมกลางจอตามเดิม
+let lastTap = null;
+const HOLD = { el: null, timer: 0, ok: false };
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button, [role=button]'); if (!b) return;
+  if (b.closest('.swal2-container')) { if (lastTap) lastTap.t = Date.now(); return; }   // กดยืนยันในหน้าต่างถาม: ให้ปุ่มเดิมเป็นตัวหมุน
+  lastTap = { el: b, t: Date.now() };
+}, true);
+document.addEventListener('touchstart', () => {}, { passive: true });   // ให้ :active (ปุ่มยุบ) ทำงานบน iPhone
+const ldSvg = (c, ok) => `url("data:image/svg+xml,${encodeURIComponent(ok
+  ? `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='${c}' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='22' stroke-dashoffset='22'><animate attributeName='stroke-dashoffset' to='0' dur='.32s' fill='freeze'/></path></svg>`
+  : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9' fill='none' stroke='${c}' stroke-opacity='.3' stroke-width='3'/><path d='M12 3a9 9 0 0 1 9 9' fill='none' stroke='${c}' stroke-width='3' stroke-linecap='round'><animateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='.7s' repeatCount='indefinite'/></path></svg>`)}")`;
+const ldColor = b => { const m = getComputedStyle(b).color.match(/\d+(\.\d+)?/g) || [0, 0, 0]; return (.299 * m[0] + .587 * m[1] + .114 * m[2]) / 255 > .7 ? '#ffffff' : (getComputedStyle(document.documentElement).getPropertyValue('--hex-p').trim() || '#db2777'); };
+const setLd = (b, url, bg) => { const two = bg && bg !== 'none'; b.style.setProperty('--rt-ld', two ? url + ',' + bg : url); b.style.setProperty('--rt-lds', two ? '22px 22px,100% 100%' : '22px 22px'); b.style.setProperty('--rt-ldr', two ? 'no-repeat,no-repeat' : 'no-repeat'); b.style.setProperty('--rt-ldp', two ? 'center,center' : 'center'); };   // ปุ่มพื้นไล่สี: วางวงหมุนทับพื้นเดิม
+const holdStart = () => {
+  clearTimeout(HOLD.timer);
+  if (HOLD.el && HOLD.el.isConnected) return;
+  HOLD.el = null;
+  if (!lastTap || Date.now() - lastTap.t > 1500) return;
+  const b = lastTap.el; lastTap = null;
+  if (!b.isConnected || !b.offsetParent || b.closest('[data-nobusy]') || b.offsetWidth < 40) return;
+  HOLD.bg = getComputedStyle(b).backgroundImage; setLd(b, ldSvg(HOLD.c = ldColor(b)), HOLD.bg);
+  b.setAttribute('data-rt-busy', ''); b.setAttribute('aria-busy', 'true');
+  HOLD.el = b; HOLD.ok = false; HOLD.at = Date.now();
+};
+const holdEnd = () => {
+  clearTimeout(HOLD.timer);
+  HOLD.timer = setTimeout(() => {
+    const b = HOLD.el; HOLD.el = null; if (!b) return;
+    b.removeAttribute('data-rt-busy'); b.removeAttribute('aria-busy');
+    if (HOLD.ok && b.isConnected) { setLd(b, ldSvg(HOLD.c, true), HOLD.bg); b.setAttribute('data-rt-done', ''); setTimeout(() => b.removeAttribute('data-rt-done'), 900); }
+    busySubs.forEach(f => f(uiBusy));
+  }, 250);   // งานต่อเนื่อง (บันทึก แล้วโหลดใหม่) ไม่ให้ปุ่มกะพริบระหว่างกลาง
+};
+const holdShown = () => !!(HOLD.el && HOLD.el.isConnected && HOLD.el.offsetParent && Date.now() - HOLD.at < 8000);
+const busyAdd = n => { if (n > 0) holdStart(); uiBusy = Math.max(0, uiBusy + n); if (!uiBusy) holdEnd(); busySubs.forEach(f => f(uiBusy)); };
 const sendToGoogleSheet = async (action, payload = {}, retries = 3) => {
   const write = !READ_ACTIONS.includes(action);
   if (write) { pendingWrites++; writeSeq++; busyAdd(1); }
-  try { const r = await postToSheet_(action, payload, retries); if (write && r?._ver) lastWriteVer = r._ver; if (r?._push) pushQuiet('pushFlush'); return r; }
+  try { const r = await postToSheet_(action, payload, retries); if (write && r?.status === 'success' && HOLD.el) HOLD.ok = true; if (write && r?._ver) lastWriteVer = r._ver; if (r?._push) pushQuiet('pushFlush'); return r; }
   finally { if (write) { pendingWrites--; writeSeq++; busyAdd(-1); } }
 };
 // วงกลมหมุนกลางจอ ขึ้นเมื่อรอเกิน 0.3 วินาที และกันการกดซ้ำระหว่างรอ
 const BusySpinner = () => {
-  const [n, setN] = useState(uiBusy), [show, setShow] = useState(false), [long, setLong] = useState(false);
+  const [n, setN] = useState(uiBusy), [show, setShow] = useState(false), [long, setLong] = useState(false), [, setT] = useState(0);
   useEffect(() => { busySubs.add(setN); return () => busySubs.delete(setN); }, []);
+  useEffect(() => { if (!n) return; const t = setInterval(() => setT(x => x + 1), 300); return () => clearInterval(t); }, [n > 0]);   // ปุ่มที่หมุนอยู่หายไป -> ขึ้นวงกลมกลางจอแทน
   useEffect(() => {
     if (!n) { setShow(false); setLong(false); return; }
     const a = setTimeout(() => setShow(true), 300), b = setTimeout(() => setLong(true), 8000);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [n > 0]);
-  if (!show) return null;
+  if (!show || holdShown()) return null;
   return (
     <div className="fixed inset-0 z-[1050] bg-white/40 flex items-center justify-center print-hide" role="status" aria-live="polite">
       <div className="bg-white rounded-3xl shadow-xl border border-slate-100 px-7 py-5 flex flex-col items-center gap-3">
@@ -189,6 +242,71 @@ const BusySpinner = () => {
       </div>
     </div>
   );
+};
+// โครงเทาระหว่างรอ (26/12/69-จ) แทนข้อความ "กำลังโหลด..."
+const Skel = ({ rows = 4, label = 'กำลังโหลดข้อมูล', card = true, avatar = true }) => (
+  <div role="status" aria-label={label} className={card ? 'bg-white rounded-2xl border border-slate-100 p-4 space-y-4' : 'space-y-4 py-2'}>
+    {Array.from({ length: rows }, (_, i) => <div key={i} className="flex items-center gap-3">
+      {avatar && <span className="rt-sk w-10 h-10 rounded-full shrink-0"></span>}
+      <span className="flex-1 space-y-2"><span className="rt-sk block h-3.5 rounded-md" style={{ width: `${78 - (i % 3) * 14}%` }}></span><span className="rt-sk block h-3 rounded-md" style={{ width: `${48 - (i % 2) * 12}%` }}></span></span>
+    </div>)}
+    <span className="sr-only">{label}</span>
+  </div>
+);
+const LoginSkel = () => (
+  <div role="status" aria-label="กำลังโหลดข้อมูล" className="min-h-screen bg-white relative overflow-hidden flex justify-center">
+    <div className="absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-pink-100" aria-hidden="true"></div>
+    <div className="relative w-full max-w-md px-7">
+      <div className="absolute top-10 right-[34px] w-16 h-16 rounded-[22px] bg-primary/90"></div>
+      <div className="mt-[150px] space-y-3"><div className="rt-sk h-9 w-56 rounded-xl"></div><div className="rt-sk h-4 w-44 rounded-md"></div></div>
+      <div className="mt-11 space-y-[18px]">
+        {[0, 1].map(i => <div key={i}><div className="rt-sk h-3.5 w-24 rounded-md mb-2"></div><div className="h-[52px] rounded-2xl border-[1.5px] border-slate-100 bg-slate-50/60"></div></div>)}
+        <div className="rt-sk h-5 w-56 rounded-md"></div>
+        <div className="h-14 rounded-full bg-primary/25"></div>
+      </div>
+      <span className="sr-only">กำลังโหลดข้อมูล</span>
+    </div>
+  </div>
+);
+// ข้อความเตือนใต้ช่องกรอก: bad = แดง · ok = เขียว · อื่น ๆ = คำแนะนำสีเทา
+const FieldHint = ({ m }) => !m ? null : <p className={`rt-hint mt-1 text-xs font-medium flex items-start gap-1.5 ${m.bad ? 'text-rose-600' : m.ok ? 'text-emerald-700' : 'text-slate-500'}`} role={m.bad ? 'alert' : undefined}><i className={`fa-solid ${m.bad ? 'fa-circle-exclamation' : m.ok ? 'fa-circle-check' : 'fa-circle-info'} mt-0.5`} aria-hidden="true"></i><span>{m.t}</span></p>;
+const vCls = m => m?.bad ? ' rt-bad' : m?.ok ? ' rt-ok' : '';
+// ดึงลงเพื่อโหลดใหม่ (26/12/69-จ): เฉพาะแอปที่ติดตั้งบนมือถือ (เบราว์เซอร์มีของตัวเองอยู่แล้ว) · ไม่ทำงานขณะเปิดหน้าต่าง/ลงเวลา
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const PullRefresh = ({ onRefresh, off }) => {
+  const ref = useRef(null), offRef = useRef(off), cb = useRef(onRefresh);
+  offRef.current = off; cb.current = onRefresh;
+  useEffect(() => {
+    if (!isStandalone() && !/[?&]ptr=1/.test(location.search)) return;
+    const el = ref.current; let y0 = null, x0 = 0, d = 0, axis = '', busy = false;
+    const TH = 70, MAX = 110;
+    const draw = (v, go) => { el.classList.toggle('go', !!go); el.style.opacity = v > 4 ? 1 : 0; el.style.transform = `translateY(${v - 46}px)`; const i = el.firstChild; if (i && !busy) i.style.transform = `rotate(${v * 3}deg)`; i && (i.style.opacity = v >= TH ? 1 : .55); };
+    const scrolled = t => { for (let n = t; n && n !== document.body; n = n.parentElement) { if (n.scrollTop > 0) return true; } return false; };
+    const blocked = t => offRef.current || window.scrollY > 0 || document.querySelector('.swal2-container, [role=dialog]') || (t.closest && t.closest('.rt-ja, input, textarea, select, [data-noptr]')) || scrolled(t);
+    const start = e => { if (busy || e.touches.length !== 1 || blocked(e.target)) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; d = 0; axis = ''; };
+    const move = e => {
+      if (y0 == null) return;
+      const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+      if (!axis) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; axis = Math.abs(dy) > Math.abs(dx) && dy > 0 ? 'y' : 'x'; }
+      if (axis !== 'y' || window.scrollY > 0) { y0 = null; draw(0, true); return; }
+      d = Math.min(MAX, Math.max(0, dy) * .5); draw(d);
+      if (e.cancelable) e.preventDefault();
+    };
+    const end = async () => {
+      if (y0 == null) return; y0 = null;
+      if (d < TH) { draw(0, true); return; }
+      busy = true; draw(56, true);
+      const i = el.firstChild; i.className = 'fa-solid fa-circle-notch fa-spin'; i.style.transform = '';
+      try { await Promise.all([cb.current && cb.current(), new Promise(r => setTimeout(r, 700))]); } catch (er) {}
+      i.className = 'fa-solid fa-check';
+      setTimeout(() => { draw(0, true); setTimeout(() => { i.className = 'fa-solid fa-arrow-down'; busy = false; }, 260); }, 450);
+    };
+    window.addEventListener('touchstart', start, { passive: true });
+    window.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('touchend', end); window.addEventListener('touchcancel', end);
+    return () => { window.removeEventListener('touchstart', start); window.removeEventListener('touchmove', move); window.removeEventListener('touchend', end); window.removeEventListener('touchcancel', end); };
+  }, []);
+  return <div ref={ref} className="rt-ptr print-hide" style={{ opacity: 0, transform: 'translateY(-46px)' }} aria-hidden="true"><i className="fa-solid fa-arrow-down"></i></div>;
 };
 const postToSheet_ = async (action, payload = {}, retries = 3) => {
   for (let i = 0; i < retries; i++) {
@@ -285,7 +403,7 @@ const CameraBox = ({ active, vref, onOpen, disabled, label, found, ready, dbg, p
         </div>
         <p className="font-head text-lg font-semibold text-secondary text-center mt-1">{saving ? 'กำลังบันทึก...' : !ready ? 'กำลังเตรียมระบบสแกน...' : found ? 'มองตรงที่กล้อง นิ่งไว้' : 'จัดใบหน้าให้อยู่ในวงกลม'}</p>
         {FACE_DEBUG && dbg && <p className="text-xs font-mono text-slate-500">{dbg}</p>}
-      </> : <button onClick={onOpen} disabled={disabled} className={`relative ${size} rounded-full flex flex-col items-center justify-center text-primary disabled:text-slate-400 transition-colors`}>
+      </> : <button data-nobusy onClick={onOpen} disabled={disabled} className={`relative ${size} rounded-full flex flex-col items-center justify-center text-primary disabled:text-slate-400 transition-colors`}>
         {ring}
         <span className="absolute left-[13%] top-[13%] w-[74%] h-[74%] rounded-full bg-slate-100"></span>
         <i className="relative fa-solid fa-camera text-4xl mb-3"></i><span className="relative text-sm font-semibold px-10 text-center text-slate-600">{label}</span>
@@ -1962,12 +2080,7 @@ function App() {
     setGoTo('');
   }, [user, goTo]);
 
-  if (loading) return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
-      <div className="w-10 h-10 border-4 border-gray-200 border-t-primary rounded-full animate-spin mb-4"></div>
-      <h2 className="text-gray-600 font-medium">กำลังโหลดข้อมูล...</h2>
-    </div>
-  );
+  if (loading) return <LoginSkel />;
   if (!user) return <LoginView employees={employees} onLogin={u => { setUser(u); setImgErr(false); }} />;
 
   const isManager = user.mg.length > 0 || user.dept === 'ADMIN';
@@ -2000,6 +2113,7 @@ function App() {
 
   return (
     <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`}>
+      <PullRefresh off={compact} onRefresh={async () => { window.dispatchEvent(new Event('rt-pull')); await sync(); }} />
       {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ ...(!compact && tab === 'home' ? { height: 204 + alertH } : {}), background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
@@ -2138,7 +2252,7 @@ function LeaveMini({ leave, onOpen }) {
       <div className="flex-1 min-w-0">
         <p className="text-xs font-semibold text-slate-500">วันลาคงเหลือ{leave.user ? ` ปี ${leave.user.year + 543}` : ''}{pend ? ` · รอพิจารณา ${pend} ใบ` : ''}</p>
         {leave.status === 'ok' && q ? <p className="text-[15px] font-bold text-slate-800 truncate">ป่วย {lvN(q.sick.total - q.sick.used)} · กิจ {lvN(q.personal.total - q.personal.used)} · พักร้อน {lvN(q.vacation.total - q.vacation.used)} วัน</p>
-          : <p className="text-[15px] font-bold text-slate-500 truncate">{leave.status === 'loading' ? 'กำลังโหลด…' : leave.status === 'none' ? 'ยังไม่มีบัญชีในระบบลา' : 'แตะเพื่อดูการลา'}</p>}
+          : <p className="text-[15px] font-bold text-slate-500 truncate">{leave.status === 'loading' ? <span className="rt-sk inline-block align-middle h-3.5 w-28 rounded-md" aria-label="กำลังโหลด"></span> : leave.status === 'none' ? 'ยังไม่มีบัญชีในระบบลา' : 'แตะเพื่อดูการลา'}</p>}
       </div>
       <span className="text-xs font-bold text-primary whitespace-nowrap">ยื่นลา <i className="fa-solid fa-chevron-right ml-0.5" aria-hidden="true"></i></span>
     </button>
@@ -2152,9 +2266,24 @@ function LeaveForm({ leave, onDone }) {
   const k = (LV_TYPES.find(t => t[0] === type) || [])[1], u = leave.user;
   const pend = k ? (leave.history || []).filter(l => l.state === 'pending' && l.type === type).reduce((a, l) => a + (+l.days || 0), 0) : 0;
   const left = k && u && days && +start.slice(0, 4) === u.year ? Math.round((u.quotas[k].total - u.quotas[k].used - pend - days) * 1000) / 1000 : null;
-  const warn = text => Swal.fire({ title: 'ข้อมูลไม่ครบถ้วน', text, icon: 'info', confirmButtonColor: themeHex('p') });
+  const box = useRef(null);
+  const warn = () => setTimeout(() => { const el = box.current && box.current.querySelector('.rt-bad, [role=alert]'); el && el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);   // ข้อความเตือนขึ้นใต้ช่องแล้ว: เลื่อนไปช่องแรกที่ผิด แทนหน้าต่างเด้ง
+  // เตือนผิดตรงช่องเลย (26/12/69-จ): ขึ้นทันทีที่กรอก ไม่ต้องรอกดยื่น
+  const [tried, setTried] = useState(false);
+  const leadN = start ? lvDiff(fmtInput(new Date()), start) : null;
+  const vm = {
+    type: tried && !type ? { bad: 1, t: 'โปรดเลือกประเภทการลา' } : null,
+    start: !start ? (tried ? { bad: 1, t: 'กรุณาระบุวันที่ลา' } : null)
+      : type === 'ลากิจ' && leadN < 3 ? { bad: 1, t: `ลากิจต้องยื่นล่วงหน้าอย่างน้อย 3 วัน (วันที่เลือกอีก ${Math.max(0, leadN)} วัน)` }
+      : type === 'ลาพักร้อน' && leadN < 30 ? { bad: 1, t: `ลาพักร้อนต้องยื่นล่วงหน้าอย่างน้อย 30 วัน (วันที่เลือกอีก ${Math.max(0, leadN)} วัน)` } : null,
+    end: !hourly && start && end && end < start ? { bad: 1, t: 'วันที่สิ้นสุดต้องไม่ก่อนวันเริ่มลา' } : !hourly && tried && !end ? { bad: 1, t: 'กรุณาระบุวันที่สิ้นสุด' } : null,
+    time: hourly && from && to ? (lvTm(to) <= lvTm(from) ? { bad: 1, t: 'เวลาสิ้นสุดต้องหลังเวลาเริ่ม' } : lvTm(to) - lvTm(from) > 480 ? { bad: 1, t: 'ลารายชั่วโมงได้ไม่เกิน 8 ชั่วโมง' } : null) : hourly && tried && (!from || !to) ? { bad: 1, t: 'กรุณาระบุเวลาเริ่มและเวลาสิ้นสุด' } : null,
+    reason: tried && !reason.trim() ? { bad: 1, t: 'กรุณาระบุเหตุผล' } : null,
+    file: type === 'ลาป่วย' && file && file.size > 5 * 1024 * 1024 ? { bad: 1, t: 'ไฟล์ใหญ่เกิน 5MB' } : type === 'ลาป่วย' && days >= 3 && !file ? { bad: tried ? 1 : 0, t: 'ลาป่วย 3 วันขึ้นไป ต้องแนบใบรับรองแพทย์' } : null
+  };
   const submit = async () => {
     if (busy) return;
+    setTried(true);
     if (!type) return warn('โปรดเลือกประเภทการลา');
     if (!start) return warn('กรุณาระบุวันที่ลา');
     if (hourly) { if (!from || !to) return warn('กรุณาระบุเวลาเริ่มและเวลาสิ้นสุด'); if (!days) return warn('เวลาสิ้นสุดต้องหลังเวลาเริ่ม และลาไม่เกิน 8 ชั่วโมง'); }
@@ -2182,29 +2311,37 @@ function LeaveForm({ leave, onDone }) {
   const inp = 'w-full h-12 rounded-xl border border-slate-200 bg-white px-3 text-[15px] focus:outline-none focus:border-primary';
   const lab = 'block text-xs font-semibold text-slate-600 mb-1';
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+    <div ref={box} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
       <div>
         <p className={lab}>ประเภทการลา</p>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ประเภทการลา">
           {LV_TYPES.map(([t, , ico]) => <button key={t} type="button" role="radio" aria-checked={type === t} onClick={() => setType(t)} className={`h-12 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${type === t ? 'border-primary bg-pink-50 text-primary' : 'border-slate-200 text-slate-700 hover:border-primary'}`}><i className={`fa-solid ${ico}`} aria-hidden="true"></i>{t}</button>)}
         </div>
         {type && <p className="text-xs text-slate-500 mt-1.5">{LV_RULE[type]}</p>}
+        <FieldHint m={vm.type} />
       </div>
       <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100" role="radiogroup" aria-label="รูปแบบการลา">
         {[[false, 'เต็มวัน'], [true, 'รายชั่วโมง']].map(([v, t]) => <button key={t} type="button" role="radio" aria-checked={hourly === v} onClick={() => setHourly(v)} className={`h-9 rounded-lg text-sm font-semibold ${hourly === v ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>{t}</button>)}
       </div>
       {hourly ? <div className="space-y-2">
-        <label className="block"><span className={lab}>วันที่ลา</span><input type="date" className={inp} value={start} onChange={e => setStart(e.target.value)} /></label>
+        <label className="block"><span className={lab}>วันที่ลา</span><input type="date" className={inp + vCls(vm.start)} value={start} onChange={e => setStart(e.target.value)} /></label>
+        <FieldHint m={vm.start} />
         <div className="grid grid-cols-2 gap-2">
-          <label><span className={lab}>ตั้งแต่เวลา</span><input type="time" className={inp} value={from} onChange={e => setFrom(e.target.value)} /></label>
-          <label><span className={lab}>ถึงเวลา</span><input type="time" className={inp} value={to} onChange={e => setTo(e.target.value)} /></label>
+          <label><span className={lab}>ตั้งแต่เวลา</span><input type="time" className={inp + vCls(vm.time)} value={from} onChange={e => setFrom(e.target.value)} /></label>
+          <label><span className={lab}>ถึงเวลา</span><input type="time" className={inp + vCls(vm.time)} value={to} onChange={e => setTo(e.target.value)} /></label>
         </div>
-      </div> : <div className="grid grid-cols-2 gap-2">
-        <label><span className={lab}>ตั้งแต่วันที่</span><input type="date" className={inp} value={start} onChange={e => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} /></label>
-        <label><span className={lab}>ถึงวันที่</span><input type="date" className={inp} value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} /></label>
+        <FieldHint m={vm.time} />
+      </div> : <div>
+        <div className="grid grid-cols-2 gap-2">
+          <label><span className={lab}>ตั้งแต่วันที่</span><input type="date" className={inp + vCls(vm.start)} value={start} onChange={e => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} /></label>
+          <label><span className={lab}>ถึงวันที่</span><input type="date" className={inp + vCls(vm.end)} value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} /></label>
+        </div>
+        <FieldHint m={vm.start || vm.end} />
       </div>}
-      <label className="block"><span className={lab}>เหตุผล</span><textarea rows="2" className={`${inp} h-auto py-2`} value={reason} onChange={e => setReason(e.target.value)} placeholder="เช่น ไข้หวัด, ธุระครอบครัว"></textarea></label>
+      <label className="block"><span className={lab}>เหตุผล</span><textarea rows="2" className={`${inp} h-auto py-2${vCls(vm.reason)}`} value={reason} onChange={e => setReason(e.target.value)} placeholder="เช่น ไข้หวัด, ธุระครอบครัว"></textarea></label>
+      <FieldHint m={vm.reason} />
       {type === 'ลาป่วย' && <label className="block"><span className={lab}>ใบรับรองแพทย์ {days >= 3 ? '(จำเป็น)' : '(ถ้ามี)'} · รูปภาพหรือ PDF ไม่เกิน 5MB</span><input type="file" accept="image/*,application/pdf" onChange={e => setFile(e.target.files[0] || null)} className="block w-full text-sm text-slate-600 file:mr-3 file:h-10 file:px-4 file:rounded-lg file:border-0 file:bg-pink-50 file:text-primary file:font-semibold" /></label>}
+      {type === 'ลาป่วย' && <FieldHint m={vm.file} />}
       <div className={`rounded-xl px-3 py-2 text-sm ${left !== null && left < 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-50 text-slate-700'}`}>
         {!days ? 'เลือกวันที่และเวลาเพื่อดูจำนวนวันลา'
           : <>ลา <b>{hourly ? `${lvN(days * 8)} ชม.` : `${days} วัน`}</b>{left !== null ? <> · สิทธิ์{type.replace('ลา', '')}คงเหลือหลังยื่น <b>{lvN(Math.max(0, left))} วัน</b>{left < 0 ? ` (เกินสิทธิ์ ${lvN(-left)} วัน)` : ''}</> : null}</>}
@@ -2231,7 +2368,7 @@ function MyLeaveView({ user, leave, openFull }) {
     <div className="max-w-md mx-auto space-y-3">
       <PageTitle sub={`${user.fname} ${user.lname}`} title="การลา" />
       <Sheet>
-        {leave.status === 'loading' && <div className="py-10 text-center text-slate-500"><i className="fa-solid fa-spinner fa-spin text-2xl text-primary" aria-hidden="true"></i><p className="mt-2 text-sm">กำลังเชื่อมต่อระบบลา…</p></div>}
+        {leave.status === 'loading' && <div className="space-y-4 py-1"><div className="grid grid-cols-3 gap-2">{[0, 1, 2].map(i => <div key={i} className="rounded-2xl border border-slate-100 p-3 space-y-2"><span className="rt-sk block h-3 w-12 rounded"></span><span className="rt-sk block h-6 w-10 rounded-lg"></span></div>)}</div><Skel rows={3} card={false} label="กำลังเชื่อมต่อระบบลา" /></div>}
         {(leave.status === 'none' || leave.status === 'error' || leave.status === 'off') && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
           <p className="font-bold">{leave.status === 'none' ? 'ยังไม่มีบัญชีในระบบลา' : 'เชื่อมต่อระบบลาไม่สำเร็จ'}</p>
           <p className="text-sm mt-1">{leave.status === 'none' ? `ไม่พบรหัสพนักงาน ${user.id} ในระบบลา กรุณาติดต่อ HR เพื่อเพิ่มบัญชีหรือแก้รหัสให้ตรงกัน` : (leave.msg || 'กรุณาลองใหม่อีกครั้ง')}</p>
@@ -2293,7 +2430,9 @@ function LoginView({ employees, onLogin }) {
   const pickHead = k => { try { localStorage.setItem('rt_head', k); } catch (e) {} setHeadArt(k); };
   const pickTheme = t => { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('rt_theme', t); } catch (e) {} setTheme(t); setThemeOpen(false); };
   const emp = employees[empId.trim().toUpperCase()], hasPw = !!(emp && emp.hasPw);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [idBlur, setIdBlur] = useState(false);
+  const idT = empId.trim().toUpperCase();
+  const idMsg = !idT ? null : emp ? (emp.off ? { bad: 1, t: 'บัญชีนี้ปิดแล้ว ติดต่อแอดมิน' } : { ok: 1, t: 'พบรหัสพนักงาน' }) : (idBlur || idT.length >= 4) ? { bad: 1, t: 'ไม่พบรหัสพนักงานนี้ในระบบ' } : null;
   const fieldCls = 'w-full h-[52px] border-[1.5px] border-slate-200 rounded-2xl px-4 text-base text-slate-800 bg-white outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all';
 
   // ตรวจรหัสผ่านที่เซิร์ฟเวอร์ (หน้าเว็บไม่มีรหัสผ่านของใครเลย) · ได้บัตรผ่าน st ไว้ใช้เข้าระบบลา
@@ -2328,7 +2467,8 @@ function LoginView({ employees, onLogin }) {
         <form onSubmit={submit} className={`${err ? 'mt-5' : 'mt-11'} flex flex-col gap-[18px]`}>
           <div>
             <label htmlFor="login-emp" className="block text-[13px] font-semibold text-slate-700 mb-1.5">รหัสพนักงาน</label>
-            <input id="login-emp" type="text" placeholder="เช่น 1101" autoComplete="username" value={empId} onChange={e => { setEmpId(e.target.value.toUpperCase()); setErr(''); }} className={fieldCls} />
+            <input id="login-emp" type="text" placeholder="เช่น 1101" autoComplete="username" value={empId} onChange={e => { setEmpId(e.target.value.toUpperCase()); setErr(''); }} onBlur={() => setIdBlur(true)} aria-invalid={!!idMsg?.bad} className={fieldCls + vCls(idMsg)} />
+            <FieldHint m={idMsg} />
           </div>
           <div>
             <label htmlFor="login-pw" className="block text-[13px] font-semibold text-slate-700 mb-1.5">รหัสผ่าน {emp && !hasPw && <span className="font-normal text-slate-400">(บัญชีนี้ไม่ต้องใช้รหัสผ่าน)</span>}</label>
@@ -3634,8 +3774,8 @@ const EmpAdmin = ({ user, reload }) => {
   const [d, setD] = useState(null), [f, setF] = useState('all'), [q, setQ] = useState(''), [dept, setDept] = useState('');
   const [form, setForm] = useState(null), [pick, setPick] = useState([]);
   const load = async () => { const r = await postToSheet_('getEmpAdmin', { token: user.st }); if (r?.status === 'success') setD(r); };
-  useEffect(() => { load(); }, []);
-  if (!d) return <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500"><i className="fa-solid fa-spinner fa-spin mr-2"></i>กำลังโหลดรายชื่อพนักงาน...</div>;
+  useEffect(() => { load(); const f = () => load(); window.addEventListener('rt-pull', f); return () => window.removeEventListener('rt-pull', f); }, []);
+  if (!d) return <div className="space-y-3"><div className="bg-white p-4 rounded-2xl border border-slate-200 flex gap-2 flex-wrap">{[90, 150, 80, 70].map((w, i) => <span key={i} className="rt-sk h-9 rounded-full" style={{ width: w }}></span>)}</div><Skel rows={7} label="กำลังโหลดรายชื่อพนักงาน" /></div>;
   const L = d.leave || {}, byId = {}; d.emps.forEach(e => { byId[e.id] = e; });
   const lvOf = e => L[e.id];
   const stOf = e => {   // สถานะบัญชีระบบลาของแต่ละคน
@@ -3673,8 +3813,8 @@ const EmpAdmin = ({ user, reload }) => {
   const openEdit = e => { if (e.orphan) return; setForm({ isNew: false, empId: e.id, fname: e.fname, lname: e.lname, dept: e.dept, level: EMP_LV.includes(e.level) ? e.level : 'เจ้าหน้าที่', start: e.start, manage: e.manage, off: e.off, st: e.st, createLeave: e.st === 'none' }); };
   const save = async () => {
     const p = { ...form, token: user.st, empId: form.empId.trim().toUpperCase(), start: form.start ? fmtDMY(form.start) : '' };
-    if (p.start && !/^\d{2}\/\d{2}\/\d{4}$/.test(p.start)) return Swal.fire({ icon: 'info', title: 'วันเริ่มงานไม่ครบ', text: 'กรอก 8 หลัก เช่น 01012570 (วว/ดด/ปปปป พ.ศ.)', confirmButtonColor: themeHex('p') });
-    if (!p.empId || !p.fname.trim() || !p.dept.trim()) return Swal.fire({ icon: 'info', title: 'ข้อมูลไม่ครบ', text: 'กรุณากรอกรหัส ชื่อ และแผนก', confirmButtonColor: themeHex('p') });
+    delete p.tried;
+    if (fmBad || !p.empId || !p.fname.trim() || !p.dept.trim()) { setForm(s => ({ ...s, tried: true })); return; }   // ข้อความเตือนขึ้นใต้ช่องที่ผิด
     const r = await sendToGoogleSheet('empSave', p);
     if (await after(r)) { setForm(null); if (form.isNew && p.password) Swal.fire({ icon: 'success', title: 'เพิ่มพนักงานแล้ว', html: `รหัส <b>${p.empId}</b> · รหัสผ่านเริ่มต้น <b>${p.password}</b><br><span style="font-size:13px;color:#64748b">แจ้งพนักงานแล้วให้เปลี่ยนเมื่อเข้าใช้ครั้งแรก</span>`, confirmButtonColor: themeHex('p') }); }
   };
@@ -3713,6 +3853,21 @@ const EmpAdmin = ({ user, reload }) => {
   const inp = 'w-full h-11 px-3 border border-slate-200 bg-white rounded-xl font-semibold text-slate-800 focus:border-primary outline-none disabled:bg-slate-50 disabled:text-slate-500';
   const tabs = [['all', 'ทั้งหมด'], ['none', 'ยังไม่มีบัญชีระบบลา'], ['check', 'ต้องตรวจ'], ['off', 'ลาออก']];
   const lvNow = form && !form.isNew ? L[form.empId] : null;
+  // เตือนผิดตรงช่องเลย (26/12/69-จ): รหัสซ้ำ · วันเริ่มงาน · ช่องที่ต้องกรอก
+  const fm = (() => {
+    if (!form) return {};
+    const id = form.empId.trim().toUpperCase(), dup = form.isNew && id ? (byId[id] || (L[id] && { fname: L[id].name, lname: '', dept: L[id].department, lvOnly: 1 })) : null;
+    const st = form.start || '', sm = st.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const dOk = sm && +sm[1] >= 1 && +sm[1] <= 31 && +sm[2] >= 1 && +sm[2] <= 12 && +sm[3] >= 2400 && +sm[3] <= 2700 && new Date(+sm[3] - 543, +sm[2] - 1, +sm[1]).getDate() === +sm[1];
+    return {
+      id: !form.isNew ? null : dup ? { bad: 1, t: `รหัส ${id} มีอยู่แล้ว${dup.lvOnly ? 'ในระบบลา' : ''} · ${dup.fname || ''} ${dup.lname || ''}${dup.dept ? ' · ' + dup.dept : ''}${dup.off ? ' (ลาออก)' : ''}` }
+        : id && !/^[A-Z0-9]+$/.test(id) ? { bad: 1, t: 'ใช้ได้เฉพาะตัวเลขหรืออักษรอังกฤษ' } : id ? { ok: 1, t: 'ใช้รหัสนี้ได้' } : form.tried ? { bad: 1, t: 'กรุณากรอกรหัสพนักงาน' } : null,
+      fname: form.tried && !form.fname.trim() ? { bad: 1, t: 'กรุณากรอกชื่อ' } : null,
+      dept: form.tried && !form.dept.trim() ? { bad: 1, t: 'กรุณาเลือกแผนก' } : form.dept.trim() && !depts.includes(form.dept.trim()) ? { t: `แผนกใหม่ "${form.dept.trim()}" (ยังไม่มีในระบบ)` } : null,
+      start: !st ? null : dOk ? { ok: 1, t: `${+sm[1]} ${THAI_MONTHS[+sm[2] - 1]} ${sm[3]}` } : sm ? { bad: 1, t: 'วันที่ไม่ถูกต้อง (วว/ดด/ปปปป พ.ศ.)' } : st.length < 10 && !form.tried ? { t: 'พิมพ์ 8 หลัก เช่น 01012570' } : { bad: 1, t: 'กรอกไม่ครบ 8 หลัก เช่น 01012570' }
+    };
+  })();
+  const fmBad = Object.values(fm).some(m => m && m.bad);
   return (
     <div className="space-y-3">
       {d.leaveErr && <div className="bg-red-50 border border-red-200 text-red-800 rounded-2xl px-4 py-3 text-sm font-semibold"><i className="fa-solid fa-triangle-exclamation mr-2"></i>อ่านข้อมูลระบบลาไม่ได้: {d.leaveErr}</div>}
@@ -3758,11 +3913,12 @@ const EmpAdmin = ({ user, reload }) => {
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><p className="text-xs font-bold text-slate-500">{form.isNew ? 'เพิ่มพนักงานใหม่' : 'แก้ไขพนักงาน'}</p><h3 className="text-lg font-bold text-slate-900">{form.isNew ? 'กรอกข้อมูลครั้งเดียว บันทึกทั้ง 2 ระบบ' : `${form.empId} · ${form.fname} ${form.lname}`}</h3></div>
             <button onClick={() => setForm(null)} aria-label="ปิด" className="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500"><i className="fa-solid fa-xmark text-lg"></i></button></div>
           <div className="flex-1 overflow-auto px-5 py-4 space-y-3">
-            <div className="grid grid-cols-[2fr_3fr] gap-3"><label><span className={lab}>รหัสพนักงาน</span><input value={form.empId} disabled={!form.isNew} onChange={e => F('empId', e.target.value)} placeholder="เช่น 2313" className={inp} /></label>
+            <div className="grid grid-cols-[2fr_3fr] gap-3"><label><span className={lab}>รหัสพนักงาน</span><input value={form.empId} disabled={!form.isNew} onChange={e => F('empId', e.target.value.toUpperCase())} placeholder="เช่น 2313" aria-invalid={!!fm.id?.bad} className={inp + vCls(fm.id)} /></label>
               <label><span className={lab}>ระดับ</span><select value={form.level} onChange={e => F('level', e.target.value)} className={inp}>{EMP_LV.map(x => <option key={x}>{x}</option>)}</select></label></div>
-            <div className="grid grid-cols-2 gap-3"><label><span className={lab}>ชื่อ</span><input value={form.fname} onChange={e => F('fname', e.target.value)} className={inp} /></label><label><span className={lab}>นามสกุล</span><input value={form.lname} onChange={e => F('lname', e.target.value)} className={inp} /></label></div>
-            <div className="grid grid-cols-[3fr_2fr] gap-3"><label><span className={lab}>แผนก</span><input list="emp-depts" value={form.dept} onChange={e => F('dept', e.target.value)} placeholder="เลือกหรือพิมพ์" className={inp} /><datalist id="emp-depts">{depts.map(x => <option key={x} value={x} />)}</datalist></label>
-              <label><span className={lab}>วันเริ่มงาน (พ.ศ.)</span><input value={form.start} onChange={e => F('start', fmtDMY(e.target.value))} placeholder="วว/ดด/ปปปป" inputMode="numeric" maxLength={10} className={inp} /></label></div>
+            {fm.id && <div className="-mt-2"><FieldHint m={fm.id} /></div>}
+            <div className="grid grid-cols-2 gap-3"><label><span className={lab}>ชื่อ</span><input value={form.fname} onChange={e => F('fname', e.target.value)} className={inp + vCls(fm.fname)} /><FieldHint m={fm.fname} /></label><label><span className={lab}>นามสกุล</span><input value={form.lname} onChange={e => F('lname', e.target.value)} className={inp} /></label></div>
+            <div className="grid grid-cols-[3fr_2fr] gap-3"><label><span className={lab}>แผนก</span><input list="emp-depts" value={form.dept} onChange={e => F('dept', e.target.value)} placeholder="เลือกหรือพิมพ์" className={inp + vCls(fm.dept)} /><datalist id="emp-depts">{depts.map(x => <option key={x} value={x} />)}</datalist><FieldHint m={fm.dept} /></label>
+              <label><span className={lab}>วันเริ่มงาน (พ.ศ.)</span><input value={form.start} onChange={e => F('start', fmtDMY(e.target.value))} placeholder="วว/ดด/ปปปป" inputMode="numeric" maxLength={10} className={inp + vCls(fm.start)} /><FieldHint m={fm.start} /></label></div>
             {form.level === 'หัวหน้า' && <label className="block"><span className={lab}>แผนกที่ดูแล (ถ้าดูแลหลายแผนก คั่นด้วย , · ว่าง = แผนกของตัวเอง)</span><input value={form.manage} onChange={e => F('manage', e.target.value)} placeholder="เช่น OPD,NA OPD" className={inp} /></label>}
             {form.isNew && <label className="block"><span className={lab}>รหัสผ่านเริ่มต้น</span><div className="flex gap-2"><input value={form.password} onChange={e => F('password', e.target.value)} placeholder="เว้นว่าง = ไม่ต้องใช้รหัส" className={inp} /><button type="button" onClick={() => F('password', String(100000 + Math.floor(Math.random() * 900000)))} className={`${BTN} h-11 shrink-0`}>สุ่ม</button></div></label>}
             {form.dept.trim() !== 'ADMIN' && <div className={`rounded-2xl border p-3.5 text-sm ${lvNow && !/inactive/i.test(lvNow.status) ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
@@ -3860,7 +4016,7 @@ const AuditHistory = ({ role, user, employees, initDept = '', initMonth }) => {
       </div>
 
       {err ? <div className="bg-white rounded-2xl border border-rose-200 p-6 text-center text-rose-700 font-semibold">{err}</div>
-        : !data ? <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center text-slate-500"><div className="w-9 h-9 mx-auto mb-3 rounded-full border-4 border-pink-100 border-t-primary animate-spin" aria-hidden="true"></div>กำลังโหลดประวัติ...</div>
+        : !data ? <Skel rows={6} label="กำลังโหลดประวัติ" />
         : <div className="grid lg:grid-cols-[300px_1fr] gap-4 items-start">
           <div className="space-y-4">
             <div className="grid grid-cols-4 lg:grid-cols-2 gap-2">
@@ -4014,7 +4170,7 @@ const YearReport = ({ ensureRange = async () => {}, role, user, employees, recor
           <button onClick={() => setTimeout(() => window.print(), 50)} disabled={!R} className={`${BTN} disabled:opacity-50`}><i className="fa-solid fa-print text-slate-500 mr-1.5" aria-hidden="true"></i>พิมพ์</button>
         </div>
       </div>
-      {!R ? <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center text-slate-500"><div className="w-9 h-9 mx-auto mb-3 rounded-full border-4 border-pink-100 border-t-primary animate-spin" aria-hidden="true"></div>กำลังโหลดข้อมูลทั้งปี {yTh(year)}…</div> : <>
+      {!R ? <div className="space-y-3"><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <div key={i} className="bg-white rounded-2xl border border-slate-100 p-4 space-y-2"><span className="rt-sk block h-3 w-16 rounded"></span><span className="rt-sk block h-7 w-20 rounded-lg"></span></div>)}</div><Skel rows={5} label={`กำลังโหลดข้อมูลทั้งปี ${yTh(year)}`} /></div> : <>
         <div>
           <h2 className="font-head text-lg font-semibold text-slate-800">สรุปทั้งปี {yTh(year)} · {dept || (role === 'admin' ? 'ทั้งโรงพยาบาล' : deptList.join(', '))}</h2>
           <p className="text-xs text-slate-500 mt-0.5">ข้อมูลถึงวันที่ {thDate(today)} · OT นับเฉพาะเดือนที่จบแล้ว{R.otTo ? ` (ถึง ${mTh(R.otTo)})` : ' (ยังไม่มีเดือนที่จบ)'}{R.startYm ? ` · เริ่มนับตั้งแต่ ${mTh(R.startYm)} (เดือนแรกที่ใช้ระบบ)` : ''}</p>
