@@ -104,7 +104,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '25/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '26/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3554,6 +3554,18 @@ const audWhen = ts => `${+ts.slice(8, 10)} ${TH_MON_S[+ts.slice(5, 7) - 1]} ${ts
 const AudCells = ({ v, old }) => { const a = audCells(v); return a.length ? a.map((x, i) => <span key={i} className={`inline-flex items-center h-7 px-2.5 rounded-lg text-sm font-bold ${old ? 'bg-slate-100 text-slate-500' : 'bg-pink-100 text-pink-800'}`}>{x}</span>) : <span className="inline-flex items-center h-7 px-2.5 rounded-lg text-sm font-semibold text-slate-400 border border-dashed border-slate-300">ว่าง</span>; };
 // ---------- จัดการพนักงาน (แอดมินเท่านั้น): เพิ่ม / แก้ / ปิดบัญชี / รีเซ็ตรหัส บันทึกทั้งระบบลงเวลาและระบบลา ----------
 const EMP_LV = ['เจ้าหน้าที่', 'หัวหน้า', 'Parttime', 'รายวัน'];
+// พิมพ์แค่ตัวเลข ระบบใส่ / ให้เอง: 01012570 → 01/01/2570 (แป้นตัวเลขบนมือถือไม่มีเครื่องหมาย /)
+const fmtDMY = v => {   // ใส่ / ให้เองระหว่างพิมพ์ · รองรับทั้งพิมพ์ตัวเลขล้วน (มือถือ) และพิมพ์ / เอง (คอม เช่น 1/1/2570)
+  const seg = [''], max = [2, 2, 4];
+  for (const ch of String(v || '')) {
+    const k = seg.length - 1;
+    if (/\d/.test(ch)) {
+      if (seg[k].length >= max[k]) { if (k >= 2) break; seg.push(''); }
+      seg[seg.length - 1] += ch;
+    } else if (ch === '/' && k < 2 && seg[k]) { if (seg[k].length === 1) seg[k] = '0' + seg[k]; seg.push(''); }
+  }
+  return seg.join('/');
+};
 const EmpAdmin = ({ user, reload }) => {
   const [d, setD] = useState(null), [f, setF] = useState('all'), [q, setQ] = useState(''), [dept, setDept] = useState('');
   const [form, setForm] = useState(null), [pick, setPick] = useState([]);
@@ -3596,7 +3608,8 @@ const EmpAdmin = ({ user, reload }) => {
   const openNew = () => setForm({ isNew: true, empId: '', fname: '', lname: '', dept: dept && dept !== 'ADMIN' ? dept : '', level: 'เจ้าหน้าที่', start: '', manage: '', password: '', createLeave: true });
   const openEdit = e => { if (e.orphan) return; setForm({ isNew: false, empId: e.id, fname: e.fname, lname: e.lname, dept: e.dept, level: EMP_LV.includes(e.level) ? e.level : 'เจ้าหน้าที่', start: e.start, manage: e.manage, off: e.off, st: e.st, createLeave: e.st === 'none' }); };
   const save = async () => {
-    const p = { ...form, token: user.st, empId: form.empId.trim().toUpperCase() };
+    const p = { ...form, token: user.st, empId: form.empId.trim().toUpperCase(), start: form.start ? fmtDMY(form.start) : '' };
+    if (p.start && !/^\d{2}\/\d{2}\/\d{4}$/.test(p.start)) return Swal.fire({ icon: 'info', title: 'วันเริ่มงานไม่ครบ', text: 'กรอก 8 หลัก เช่น 01012570 (วว/ดด/ปปปป พ.ศ.)', confirmButtonColor: themeHex('p') });
     if (!p.empId || !p.fname.trim() || !p.dept.trim()) return Swal.fire({ icon: 'info', title: 'ข้อมูลไม่ครบ', text: 'กรุณากรอกรหัส ชื่อ และแผนก', confirmButtonColor: themeHex('p') });
     const r = await sendToGoogleSheet('empSave', p);
     if (await after(r)) { setForm(null); if (form.isNew && p.password) Swal.fire({ icon: 'success', title: 'เพิ่มพนักงานแล้ว', html: `รหัส <b>${p.empId}</b> · รหัสผ่านเริ่มต้น <b>${p.password}</b><br><span style="font-size:13px;color:#64748b">แจ้งพนักงานแล้วให้เปลี่ยนเมื่อเข้าใช้ครั้งแรก</span>`, confirmButtonColor: themeHex('p') }); }
@@ -3685,7 +3698,7 @@ const EmpAdmin = ({ user, reload }) => {
               <label><span className={lab}>ระดับ</span><select value={form.level} onChange={e => F('level', e.target.value)} className={inp}>{EMP_LV.map(x => <option key={x}>{x}</option>)}</select></label></div>
             <div className="grid grid-cols-2 gap-3"><label><span className={lab}>ชื่อ</span><input value={form.fname} onChange={e => F('fname', e.target.value)} className={inp} /></label><label><span className={lab}>นามสกุล</span><input value={form.lname} onChange={e => F('lname', e.target.value)} className={inp} /></label></div>
             <div className="grid grid-cols-[3fr_2fr] gap-3"><label><span className={lab}>แผนก</span><input list="emp-depts" value={form.dept} onChange={e => F('dept', e.target.value)} placeholder="เลือกหรือพิมพ์" className={inp} /><datalist id="emp-depts">{depts.map(x => <option key={x} value={x} />)}</datalist></label>
-              <label><span className={lab}>วันเริ่มงาน (พ.ศ.)</span><input value={form.start} onChange={e => F('start', e.target.value)} placeholder="วว/ดด/ปปปป" inputMode="numeric" className={inp} /></label></div>
+              <label><span className={lab}>วันเริ่มงาน (พ.ศ.)</span><input value={form.start} onChange={e => F('start', fmtDMY(e.target.value))} placeholder="วว/ดด/ปปปป" inputMode="numeric" maxLength={10} className={inp} /></label></div>
             {form.level === 'หัวหน้า' && <label className="block"><span className={lab}>แผนกที่ดูแล (ถ้าดูแลหลายแผนก คั่นด้วย , · ว่าง = แผนกของตัวเอง)</span><input value={form.manage} onChange={e => F('manage', e.target.value)} placeholder="เช่น OPD,NA OPD" className={inp} /></label>}
             {form.isNew && <label className="block"><span className={lab}>รหัสผ่านเริ่มต้น</span><div className="flex gap-2"><input value={form.password} onChange={e => F('password', e.target.value)} placeholder="เว้นว่าง = ไม่ต้องใช้รหัส" className={inp} /><button type="button" onClick={() => F('password', String(100000 + Math.floor(Math.random() * 900000)))} className={`${BTN} h-11 shrink-0`}>สุ่ม</button></div></label>}
             {form.dept.trim() !== 'ADMIN' && <div className={`rounded-2xl border p-3.5 text-sm ${lvNow && !/inactive/i.test(lvNow.status) ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
