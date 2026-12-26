@@ -106,6 +106,8 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .swal2-popup .swal2-input,.swal2-popup .swal2-textarea{margin:16px 2px 0;width:100%;max-width:none;border-radius:16px;border:1.5px solid #e2e8f0;box-shadow:none;font-size:16px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
 .swal2-popup .swal2-textarea{height:96px}
 .swal2-popup .swal2-input:focus,.swal2-popup .swal2-textarea:focus{border-color:rgb(var(--primary))!important;box-shadow:0 0 0 3px rgb(var(--primary) / .14)!important}
+/* รูปสแกนใบหน้า (แตะรูปในหน้าลงเวลา) */
+.swal2-image.rt-scan-img{border-radius:24px;transform:scaleX(-1);max-width:100%;margin:6px auto 0}
 .swal2-validation-message{background:#fff1f2!important;color:#be123c!important;border-radius:12px;margin:10px 0 0!important;font-size:14px!important}
 .swal2-validation-message::before{background:#e11d48!important}
 .swal2-timer-progress-bar-container{border-radius:0 0 28px 28px}
@@ -192,7 +194,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '26/12/69-ฌ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '26/12/69-ญ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -497,6 +499,67 @@ const StatusSwitch = ({ tone }) => (
     <span className={`absolute top-[3px] w-4 h-4 rounded-full bg-white transition-all ${tone === 'ok' ? 'right-[3px]' : 'left-[3px]'}`}></span>
   </span>
 );
+// เปลี่ยนรูปโปรไฟล์ (26/12/69-ญ): เลือก ถ่ายรูป / อัลบั้ม -> จัดตำแหน่งในวงกลม (ลาก + ซูม) -> บันทึก 480x480
+const AvatarEditor = ({ user, hasPic, onClose, onSaved }) => {
+  const [src, setSrc] = useState(null), [z, setZ] = useState(1), [off, setOff] = useState({ x: 0, y: 0 }), [nat, setNat] = useState(null), [busy, setBusy] = useState(false);
+  const cam = useRef(null), alb = useRef(null), drag = useRef(null), V = 260;
+  const pick = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (!/^image\//.test(f.type)) return Swal.fire({ icon: 'info', text: 'เลือกได้เฉพาะไฟล์รูปภาพ', confirmButtonColor: themeHex('p') }); const r = new FileReader(); r.onload = () => { setSrc(r.result); setZ(1); setOff({ x: 0, y: 0 }); }; r.readAsDataURL(f); };
+  const base = nat ? V / Math.min(nat.w, nat.h) : 1, s = base * z, dw = nat ? nat.w * s : V, dh = nat ? nat.h * s : V;
+  const clamp = (o, zz = z) => { const ss = base * zz, w = nat ? nat.w * ss : V, h = nat ? nat.h * ss : V, mx = Math.max(0, (w - V) / 2), my = Math.max(0, (h - V) / 2); return { x: Math.min(mx, Math.max(-mx, o.x)), y: Math.min(my, Math.max(-my, o.y)) }; };
+  const save = async () => {
+    if (!nat || busy) return; setBusy(true);
+    try {
+      const img = new Image(); img.src = src; await img.decode();
+      const N = 480, k = N / V, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, N, N);
+      g.drawImage(img, (V / 2 - dw / 2 + off.x) * k, (V / 2 - dh / 2 + off.y) * k, dw * k, dh * k);
+      const url = c.toDataURL('image/jpeg', .86);
+      const r = await sendToGoogleSheet('setAvatar', { token: user.st, photoBase64: url.split(',')[1] });
+      if (r?.status === 'success') { onSaved(url); Swal.fire({ icon: 'success', title: 'เปลี่ยนรูปโปรไฟล์แล้ว' }); }
+      else Swal.fire({ icon: 'error', text: r?.message === 'SESSION_EXPIRED' ? 'หมดเวลาการใช้งาน กรุณาออกจากระบบแล้วเข้าใหม่' : (r?.message || 'บันทึกไม่สำเร็จ'), confirmButtonColor: themeHex('p') });
+    } catch (e) { Swal.fire({ icon: 'error', text: 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น', confirmButtonColor: themeHex('p') }); }
+    setBusy(false);
+  };
+  const remove = async () => {
+    const c = await Swal.fire({ icon: 'question', title: 'ลบรูปโปรไฟล์?', text: 'จะกลับไปใช้รูปสแกนใบหน้าล่าสุดแทน', showCancelButton: true, confirmButtonText: 'ลบรูป', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#b91c1c' });
+    if (!c.isConfirmed) return;
+    const r = await sendToGoogleSheet('setAvatar', { token: user.st, remove: true });
+    if (r?.status === 'success') onSaved(null); else Swal.fire({ icon: 'error', text: r?.message || 'ไม่สำเร็จ', confirmButtonColor: themeHex('p') });
+  };
+  const opt = 'w-full h-14 flex items-center gap-3.5 px-4 rounded-2xl text-[16px] font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100';
+  return <ToBody><div className="fixed inset-0 z-[210] bg-slate-900/40 backdrop-blur-[6px] flex items-end sm:items-center justify-center animate-fade-in" onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    <input ref={cam} type="file" accept="image/*" capture="user" className="hidden" onChange={pick} />
+    <input ref={alb} type="file" accept="image/*" className="hidden" onChange={pick} />
+    <div role="dialog" aria-modal="true" aria-label="เปลี่ยนรูปโปรไฟล์" className="w-full sm:max-w-sm bg-white rounded-t-[30px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
+      <div aria-hidden="true" className="mx-auto w-10 h-1.5 rounded-full bg-slate-200 -mt-1 mb-4 sm:hidden"></div>
+      {!src ? <>
+        <h3 className="text-lg font-bold text-slate-900 text-center mb-3">รูปโปรไฟล์</h3>
+        <button type="button" className={opt} onClick={() => cam.current.click()}><span className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-primary"><i className="fa-solid fa-camera"></i></span>ถ่ายรูปใหม่</button>
+        <button type="button" className={opt} onClick={() => alb.current.click()}><span className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-primary"><i className="fa-regular fa-images"></i></span>เลือกจากอัลบั้ม</button>
+        {hasPic && <button type="button" className={`${opt} !text-rose-700`} onClick={remove}><span className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center"><i className="fa-regular fa-trash-can"></i></span>ลบรูปโปรไฟล์</button>}
+        <p className="text-xs text-slate-500 text-center mt-2 mb-3">รูปสแกนตอนลงเวลายังแสดงในหน้าลงเวลาเข้า/ออกเหมือนเดิม</p>
+        <button type="button" className="w-full h-12 rounded-2xl bg-slate-100 text-slate-700 font-semibold" onClick={onClose}>ยกเลิก</button>
+      </> : <>
+        <h3 className="text-lg font-bold text-slate-900 text-center">จัดตำแหน่งรูป</h3>
+        <p className="text-xs text-slate-500 text-center mb-3">ลากเพื่อเลื่อน · ใช้แถบด้านล่างเพื่อซูม</p>
+        <div className="relative mx-auto rounded-full overflow-hidden bg-slate-100 touch-none select-none ring-4 ring-primary/20" style={{ width: V, height: V }}
+          onPointerDown={e => { drag.current = { x: e.clientX, y: e.clientY, o: off }; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerMove={e => { const d = drag.current; if (!d) return; setOff(clamp({ x: d.o.x + e.clientX - d.x, y: d.o.y + e.clientY - d.y })); }}
+          onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+          <img src={src} alt="" draggable="false" onLoad={e => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+            className="absolute max-w-none pointer-events-none" style={{ width: dw, height: dh, left: V / 2 - dw / 2 + off.x, top: V / 2 - dh / 2 + off.y }} />
+        </div>
+        <div className="flex items-center gap-3 mt-4 px-2"><i className="fa-solid fa-image text-slate-400 text-xs"></i>
+          <input type="range" min="1" max="3" step="0.01" value={z} aria-label="ซูม" onChange={e => { const v = +e.target.value; setZ(v); setOff(o => clamp(o, v)); }} className="flex-1 accent-primary" />
+          <i className="fa-solid fa-image text-slate-400 text-lg"></i></div>
+        <div className="grid grid-cols-2 gap-2.5 mt-5">
+          <button type="button" disabled={busy} className="h-12 rounded-2xl bg-slate-100 text-slate-700 font-semibold" onClick={() => setSrc(null)}>เลือกรูปอื่น</button>
+          <button type="button" disabled={busy || !nat} className="h-12 rounded-2xl bg-primary text-white font-semibold disabled:opacity-60" onClick={save}>บันทึกรูป</button>
+        </div>
+      </>}
+    </div>
+  </div></ToBody>;
+};
 // หัวหน้าลงเวลาเข้า/ออก (26/12/69-ช แบบ A): แคบลง ~100px · ชื่อหน้า+วันที่ย่อ · การ์ดเดียวรวมสถานะ คำอธิบาย และเวลา
 const TH_DOW_S = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => (
@@ -507,7 +570,8 @@ const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => (
         <h2 className="text-xl font-bold leading-tight truncate">{title}</h2>
         <p className="text-[13px] text-white/70 leading-snug">{TH_DOW_S[now.getDay()]} {now.getDate()} {TH_MON_S[now.getMonth()]} {now.getFullYear() + 543}</p>
       </div>
-      {avatar && <img src={avatar} alt="" className="w-10 h-10 shrink-0 rounded-full object-cover border-2 border-white/70 bg-white transform scale-x-[-1]" />}
+      {avatar && !/drive\.google/.test(avatar) && <img src={avatar} alt="" className="w-10 h-10 shrink-0 rounded-full object-cover border-2 border-white/70 bg-white" />}
+      {avatar && /drive\.google/.test(avatar) && <button type="button" aria-label="ดูรูปสแกนใบหน้า" onClick={() => Swal.fire({ title: 'รูปสแกนใบหน้า', imageUrl: avatar.replace('w400-h400', 'w800-h800'), imageAlt: 'รูปสแกนใบหน้า', confirmButtonText: 'ปิด', confirmButtonColor: themeHex('p'), customClass: { image: 'rt-scan-img' } })} className="w-10 h-10 shrink-0 rounded-full overflow-hidden border-2 border-white/70 bg-white"><img src={avatar} alt="" className="w-full h-full object-cover transform scale-x-[-1]" /></button>}
     </div>
     <div role="status" aria-live="polite" className="mt-3.5 flex items-center gap-3 rounded-[18px] bg-white/10 px-3.5 py-2.5">
       <div className="flex-1 min-w-0">
@@ -1976,7 +2040,7 @@ function JaChat({ user, ctx, msgs, setMsgs, left, setLeft, init, onClose }) {
 }
 
 function App() {
-  const [authUser, setUser] = useState(null), [tab, setTab] = useState('home'), [imgErr, setImgErr] = useState(false), [formOpen, setFormOpen] = useState(false);
+  const [authUser, setUser] = useState(null), [tab, setTab] = useState('home'), [imgErr, setImgErr] = useState(false), [formOpen, setFormOpen] = useState(false), [picNow, setPicNow] = useState(undefined);
   const [now, setNow] = useState(new Date()), [loading, setLoading] = useState(true), [syncedAt, setSyncedAt] = useState(null), [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink'), [themeOpen, setThemeOpen] = useState(false), [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
   const [records, setRecords] = useState([]), [employees, setEmployees] = useState({}), [schedules, setSchedules] = useState({}), [swaps, setSwaps] = useState([]);
   const mgKey = authUser ? mgOf(authUser, employees).join('|') : '';
@@ -2165,7 +2229,11 @@ function App() {
   const role = user.dept === 'ADMIN' ? 'admin' : user.mg.length ? 'supervisor' : 'employee';
   const swapBadge = isManager ? swPendingCount(swaps, employees, role, user) + pubAlerts(settings, employees, role === 'admin' ? [...new Set(Object.values(employees).map(e => e.dept).filter(d => d && d !== 'ADMIN'))] : user.mg).length : 0;
   const lastPhoto = records.reduce((b, r) => r.empId === user.id && r.photoInUrl && (!b || r.id > b.id) ? r : b, null);
-  const avatar = lastPhoto && !imgErr ? driveImg(lastPhoto.photoInUrl, 'w400-h400') : `https://ui-avatars.com/api/?name=${user.fname}+${user.lname}&background=${theme === 'navy' ? 'e8ecf7' : 'fbcfe8'}&color=1e293b&size=150`;
+  // รูปโปรไฟล์ (26/12/69-ญ): รูปที่เลือกเอง > รูปสแกนล่าสุด > ตัวอักษรย่อ · หน้าลงเวลาเข้า/ออกแสดงรูปสแกน
+  const scanPic = lastPhoto && !imgErr ? driveImg(lastPhoto.photoInUrl, 'w400-h400') : null;
+  const myPic = picNow !== undefined ? picNow : (employees[user.id]?.pic ? driveImg(employees[user.id].pic, 'w400-h400') : null);
+  const initials = `https://ui-avatars.com/api/?name=${user.fname}+${user.lname}&background=${theme === 'navy' ? 'e8ecf7' : 'fbcfe8'}&color=1e293b&size=150`;
+  const avatar = myPic || scanPic || initials, mirror = !myPic && !!scanPic;
   const compact = tab === 'home' && formOpen;
   const plain = !compact && tab !== 'home';   // ตารางเวร / ประวัติ / จัดการ: หัวขาวเรียบ ไม่มีภาพหัว (ภาพหัวมีเฉพาะหน้าแรกและหน้า Login)
   const fest = festivalFor(now);   // หน้าลงเวลาเข้า/ออก: ย่อแถบชมพู
@@ -2175,7 +2243,7 @@ function App() {
     setTheme(t);
   };
   const applyHead = k => { try { localStorage.setItem('rt_head', k); } catch (e) {} setHeadArt(k); };
-  const logout = () => { setUser(null); setTab('home'); setImgErr(false); };
+  const logout = () => { setUser(null); setTab('home'); setImgErr(false); setPicNow(undefined); };
   const askLogout = async () => {   // ถามก่อนออกจากระบบ (เหมือนระบบลา)
     const r = await Swal.fire({ title: 'ออกจากระบบ', text: 'คุณต้องการออกจากระบบหรือไม่?', icon: 'question', showCancelButton: true, confirmButtonText: 'ยืนยัน', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p') });
     if (r.isConfirmed) logout();
@@ -2215,7 +2283,7 @@ function App() {
             {(tab === 'home' && !compact || tab === 'manager') && <PubAlert key={tab === 'manager' ? 'm' : 'h'} user={user} role={role} settings={settings} employees={employees} keep={tab === 'manager'} onGo={isManager ? x => { setMgrStart({ tab: 'schedules', month: x.ym, dept: x.dept, k: Date.now() }); setTab('manager'); } : null} />}
             {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.mg[0], diff: true, k: Date.now() }); setTab('manager'); }} />}
           </div>
-          {tab === 'home' && <ActionPanelView leave={leave} user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} />}
+          {tab === 'home' && <ActionPanelView leave={leave} user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} mirror={mirror} scanPic={scanPic || initials} hasPic={!!myPic} canPic={!!settings.avatar} onPic={v => { setPicNow(v); reload(); }} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} />}
           {tab === 'calendar' && <MyCalendarView user={user} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} ensureRange={ensureRange} />}
           {tab === 'swap' && <MySwapView user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
           {tab === 'leave' && <MyLeaveView user={user} leave={leave} openFull={openLeave} />}
@@ -2601,8 +2669,8 @@ function SlideClock({ out, label, onDone }) {
   </>);
 }
 
-function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, setTab, onForm, syncedAt }) {
-  const [type, setType] = useState(null);
+function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt }) {
+  const [type, setType] = useState(null), [picEdit, setPicEdit] = useState(false);
   useEffect(() => { onForm(type || false); return () => onForm(false); }, [type]);   // 'in' | 'out' — หน้าออกงานใช้แถบสีแดง
   const fest = festivalFor(now);
   // ป้ายสถานะของวันนี้
@@ -2622,11 +2690,13 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
   if (!type) return (
     <div className="-mx-4 sm:mx-auto sm:max-w-md mt-[60px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-16 sm:pb-8 min-h-[calc(100dvh-14rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
       <div className="relative -mt-[72px] mb-3 shrink-0">
-        <div className="w-[144px] h-[144px] rounded-full border-[5px] border-white overflow-hidden bg-slate-100 shadow-lg">
-          <img src={avatar} alt="Profile" className="w-full h-full object-cover transform scale-x-[-1]" />
-        </div>
-        {fest && <span className="absolute bottom-1 right-1 text-4xl drop-shadow select-none">{fest.emoji}</span>}
+        <button type="button" disabled={!canPic} onClick={() => setPicEdit(true)} aria-label="เปลี่ยนรูปโปรไฟล์" className="block w-[144px] h-[144px] rounded-full border-[5px] border-white overflow-hidden bg-slate-100 shadow-lg disabled:cursor-default">
+          <img src={avatar} alt="Profile" className={`w-full h-full object-cover ${mirror ? 'transform scale-x-[-1]' : ''}`} />
+        </button>
+        {canPic && <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-10 h-10 rounded-full bg-slate-100 border-[3px] border-white text-slate-700 flex items-center justify-center shadow"><i className="fa-solid fa-camera text-[15px]"></i></span>}
+        {fest && <span className={`absolute ${canPic ? 'top-0 right-0' : 'bottom-1 right-1'} text-4xl drop-shadow select-none`}>{fest.emoji}</span>}
       </div>
+      {picEdit && <AvatarEditor user={user} hasPic={hasPic} onClose={() => setPicEdit(false)} onSaved={v => { setPicEdit(false); onPic && onPic(v); }} />}
       <h2 className="text-xl font-bold text-slate-800">{user.fname} {user.lname}</h2>
       <p className="text-sm text-slate-500 mb-4 font-medium">แผนก {user.dept}</p>
       <div className="rt-clock text-[64px] leading-none font-bold text-primary tracking-tight tabular-nums mb-2">{formatTime24(now)}</div>
@@ -2649,7 +2719,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
       <p className="mt-4 text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
     </div>
   );
-  const props = { user, now, records, setRecords, avatar, onBack: () => setType(null), onDone: () => setType(null) };
+  const props = { user, now, records, setRecords, avatar: scanPic || avatar, onBack: () => setType(null), onDone: () => setType(null) };   // หน้าลงเวลาเข้า/ออก: รูปสแกนล่าสุด
   return (
     <div className="max-w-md mx-auto">
       {type === 'in' ? <ClockInModule {...props} schedules={schedules} /> : <ClockOutModule {...props} />}
@@ -2788,7 +2858,7 @@ function ClockOutModule({ user, now, records, setRecords, onDone, onBack, avatar
 
   return (
     <>
-      <ClockHero title="ลงเวลาออก" onBack={onBack} avatar={avatar} now={now} status={found ? 'พบประวัติเข้างาน' : 'ยังไม่พบประวัติเข้างาน'} tone={found ? 'ok' : 'bad'}
+      <ClockHero title="ลงเวลาออก" onBack={onBack} avatar={found?.photoInUrl ? driveImg(found.photoInUrl, 'w400-h400') : avatar} now={now} status={found ? 'พบประวัติเข้างาน' : 'ยังไม่พบประวัติเข้างาน'} tone={found ? 'ok' : 'bad'}
         detail={found ? `เข้างานเมื่อ ${displaySafeTime(found.timeIn)} · ${formatDisplayDate(found.date)}` : (err || 'เลือกวันที่เข้างานด้านล่าง')} />
       <Sheet tight>
         <SheetHandle />
