@@ -20,13 +20,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&family=Prompt:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&family=Prompt:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 const twRgb = n => `rgb(var(--${n}) / <alpha-value>)`;
 const twScale = p => Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(k => [k, twRgb(p + k)]));
 tailwind.config = { theme: { extend: {
-  fontFamily: { sans: ['Anuphan', 'Sarabun', 'sans-serif'] },
+  fontFamily: { sans: ['Kanit', 'Sarabun', 'sans-serif'] },
   boxShadow: { soft: '0 4px 20px -2px rgba(0,0,0,0.04)', subtle: '0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03)' },
   colors: { primary: twRgb('primary'), secondary: twRgb('secondary'), pink: twScale('p'), rose: twScale('r'), dark: '#1e293b' }
 } } }
@@ -44,10 +44,13 @@ tailwind.config = { theme: { extend: {
 html[data-theme="navy"]{--primary:42 60 118;--secondary:214 57 63;--hex-p:#2A3C76;--hex-s:#D6393F;
 --p50:243 245 251;--p100:232 236 247;--p200:211 218 238;--p300:182 195 230;--p400:137 160 207;--p500:91 115 179;--p600:42 60 118;--p700:36 52 104;--p800:31 44 88;--p900:24 35 74;
 --r50:255 241 241;--r100:255 227 228;--r200:255 201 203;--r300:255 163 166;--r400:254 105 110;--r500:240 73 79;--r600:214 57 63;--r700:184 45 51;--r800:165 38 43;--r900:143 29 33}
-/* ทั้งแอปใช้ Anuphan (25/12/69) · ตัวเลขนาฬิกาหน้าลงเวลาคง Prompt (.rt-clock) · หน้าพิมพ์ตารางเวรยังใช้ Sarabun */
-:is(h1,h2,h3,h4), .font-head, .swal2-title, .swal2-confirm, .swal2-cancel { font-family: 'Anuphan', 'Sarabun', sans-serif; letter-spacing: .1px; }
-html body .rt-clock { font-family: 'Prompt', sans-serif; font-weight: 600; }
-.swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea { font-family: 'Anuphan', 'Sarabun', sans-serif !important; }
+/* ทั้งแอปใช้ Kanit (26/12/69 · เดิม Anuphan) · ตัวเลขนาฬิกาหน้าลงเวลาคง Prompt (.rt-clock) · หน้าพิมพ์ตารางเวรยังใช้ Sarabun */
+:is(h1,h2,h3,h4), .font-head, .swal2-title, .swal2-confirm, .swal2-cancel { font-family: 'Kanit', 'Sarabun', sans-serif; letter-spacing: .1px; }
+html body .rt-clock { font-family: 'Prompt', sans-serif; font-weight: 600 !important; }
+/* Kanit (26/12/69) ตัวหนากว่า Anuphan ที่น้ำหนักเดียวกัน: ลดลง 1 ระดับให้โปร่งแบบตัวอย่าง · ไม่แตะหน้าพิมพ์ (Sarabun) */
+body .font-medium:not([style*="Sarabun"] *){font-weight:400} body .font-semibold:not([style*="Sarabun"] *){font-weight:500} body .font-bold:not([style*="Sarabun"] *){font-weight:600} body :is(.font-extrabold,.font-black):not([style*="Sarabun"] *){font-weight:700}
+
+.swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea { font-family: 'Kanit', 'Sarabun', sans-serif !important; }
 body.rt-pend .rt-leave-fab { display: none !important; }
 /* แถบเมนูลอยยุบเป็นวงกลมเมื่อเลื่อนลง (คล้าย X) */
 .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: all .32s cubic-bezier(.2,.8,.2,1); }
@@ -60,7 +63,7 @@ body.rt-pend .rt-leave-fab { display: none !important; }
 .rt-ja-dot { animation: rtJaDot 1.2s infinite; }
 @media (prefers-reduced-motion: reduce) { .rt-ja { transition: none; } .rt-ja-bob, .rt-ja-dot { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: none; } }
-body { font-family: 'Anuphan', 'Sarabun', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
+body { font-family: 'Kanit', 'Sarabun', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
 input[type=date], input[type=month], input[type=time] { min-width: 0; max-width: 100%; box-sizing: border-box; }
 input:focus, select:focus { outline: none; border-color: rgb(var(--primary)) !important; box-shadow: 0 0 0 3px rgb(var(--primary) / .2); }
@@ -104,7 +107,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '26/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '26/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2220,7 +2223,7 @@ function MyLeaveView({ user, leave, openFull }) {
 
 // ================= Login =================
 function LoginView({ employees, onLogin }) {
-  // หน้าเข้าสู่ระบบแบบใหม่ (ฟอนต์ Anuphan ทั้งหน้า)
+  // หน้าเข้าสู่ระบบแบบใหม่ (ฟอนต์ Kanit ทั้งหน้า)
   const [empId, setEmpId] = useState(() => { try { return localStorage.getItem('rt_emp') || ''; } catch (e) { return ''; } });
   const [remember, setRemember] = useState(() => { try { return !!localStorage.getItem('rt_emp'); } catch (e) { return false; } });
   const [password, setPassword] = useState(''), [err, setErr] = useState(''), [showPw, setShowPw] = useState(false), [themeOpen, setThemeOpen] = useState(false);
@@ -2250,7 +2253,7 @@ function LoginView({ employees, onLogin }) {
   };
 
   return (
-    <div className="min-h-screen bg-white relative overflow-hidden flex justify-center" style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif" }}>
+    <div className="min-h-screen bg-white relative overflow-hidden flex justify-center" style={{ fontFamily: "'Kanit', 'Sarabun', sans-serif" }}>
       <div className="absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-pink-100" aria-hidden="true"></div>
       <div className="relative w-full max-w-md px-7 flex flex-col min-h-screen">
         <div className="absolute top-10 right-[34px] w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30" aria-hidden="true">
