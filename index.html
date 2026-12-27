@@ -71,7 +71,17 @@ input[type=date], input[type=month], input[type=time] { min-width: 0; max-width:
 .no-sb{scrollbar-width:none}.no-sb::-webkit-scrollbar{display:none}
 /* มือถือ: กล่องที่กำลังใช้งานขึ้นกรอบเขียว (แบบ 1 · ขอบเขียว + เงาจาง) */
 .rt-box{transition:border-color .2s,box-shadow .2s}
-@media (max-width:639px){.rt-box[data-rt-on]{border-color:#10b981!important;box-shadow:0 0 0 3px rgba(16,185,129,.18)!important}}
+@media (max-width:639px){
+  /* แบบ 3: ขอบเขียว 2px + เงา + พื้นเขียวอ่อนด้านบน + ป้ายชื่อกล่อง + กล่องอื่นจาง (สปอตไลต์) */
+  .rt-box{position:relative;transition:border-color .2s,box-shadow .2s}
+  .rt-box[data-rt-on]{border-color:#10b981!important;background-image:linear-gradient(#f0fdf7,rgba(255,255,255,0) 64px)!important;box-shadow:0 0 0 1px #10b981,0 0 0 5px rgba(16,185,129,.16),0 10px 24px rgba(16,185,129,.14)!important}
+  .rt-box[data-rt-on][data-rt-name]::before{content:attr(data-rt-name);position:absolute;left:14px;top:-12px;height:22px;line-height:22px;padding:0 10px 0 22px;border-radius:999px;background:#10b981;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;box-shadow:0 3px 8px rgba(16,185,129,.35);z-index:6;pointer-events:none}
+  .rt-box[data-rt-on][data-rt-name]::after{content:"";position:absolute;left:23px;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff;z-index:7;pointer-events:none;animation:rtPulse 1.6s ease-in-out infinite}
+  /* กล่องอื่นจาง: ใช้ม่านโปร่งทับ (ไม่ใช้ opacity/filter เพราะจะทำให้ปุ่มลอยในกล่องจางและเลื่อนตำแหน่ง) */
+  html[data-rt-has] .rt-box:not([data-rt-on])::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:rgba(244,246,251,.62);pointer-events:none;z-index:40}
+}
+@keyframes rtPulse{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.rt-box[data-rt-on]::after{animation:none}}
 input:focus, select:focus { outline: none; border-color: rgb(var(--primary)) !important; box-shadow: 0 0 0 3px rgb(var(--primary) / .2); }
 select { -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e"); background-position: right .75rem center; background-repeat: no-repeat; background-size: 1.25em; padding-right: 2.5rem; }
 .print-show { display: none; }
@@ -208,11 +218,12 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
 (() => {
   const pick = t => { const b = t && t.closest ? t.closest('.rt-box') : null;
     document.querySelectorAll('.rt-box[data-rt-on]').forEach(x => { if (x !== b) x.removeAttribute('data-rt-on'); });
-    if (b && !b.hasAttribute('data-rt-on')) b.setAttribute('data-rt-on', ''); };
+    if (b && !b.hasAttribute('data-rt-on')) b.setAttribute('data-rt-on', '');
+    document.documentElement.toggleAttribute('data-rt-has', !!b); };
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '27/12/69-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '27/12/69-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1888,7 +1899,7 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
   }
   const cap = more ? 99 : 5;
   return (
-    <div className={`${CARD} rt-box p-4 mb-3 print-hide`}>
+    <div data-rt-name="ภาพรวมวันนี้" className={`${CARD} rt-box p-4 mb-3 print-hide`}>
       <button onClick={toggle} aria-expanded={open} className="w-full flex items-center justify-between gap-2 text-left">
         <span className="text-base font-bold text-slate-800">ภาพรวมวันนี้{adm ? ' · ทุกแผนก' : ''} <span className="text-xs font-semibold text-slate-500">{formatTime24(now)} น.</span></span>
         <span className="flex items-center gap-2">{!open && missing.length > 0 && <span className="text-xs font-bold rounded-full px-2.5 py-1 bg-rose-100 text-rose-800">ยังไม่ลงเวลา {missing.length}</span>}<i className={`fa-solid fa-chevron-down text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true"></i></span>
@@ -4752,8 +4763,8 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const exportBtn = (fn, ico = 'fa-file-csv') => <button onClick={fn} className={BTN}><i className={`fa-solid ${ico} mr-1.5 text-emerald-600`}></i>ส่งออก</button>;
   const title = adminTab === 'logs' ? 'ประวัติลงเวลา' : adminTab === 'summary' ? 'สรุปภาพรวมแผนกและการเบิก OT' : adminTab === 'schedules' ? 'ตารางเวรปฏิบัติงาน' : (exFilter === 'late' ? 'รายงานพนักงานผู้มาสาย' : 'รายงานพนักงานลืมลงเวลาออก');
   const isMatrix = adminTab === 'summary' || adminTab === 'schedules';
-  // มือถือ: ปุ่มลอยมุมขวาล่างเฉพาะแท็บที่มีปุ่มหลัก (เพิ่มย้อนหลัง / จัดเวรออโต้) · แท็บอื่นปุ่ม ⋯ อยู่ท้ายการ์ดตัวกรอง
-  const fab = (adminTab === 'logs' && role === 'admin') || (adminTab === 'schedules' && !!filterDept && !locked);
+    // แท็บตาราง (สรุป OT / ตารางเวร ที่ไม่มีปุ่มหลัก): ปุ่ม ⋯ อยู่ข้างแถบเดือน · แท็บอื่นลอยมุมขวาล่าง (ไม่ชนน้องจา)
+  const fab = (adminTab === 'logs' && role === 'admin') || (adminTab === 'schedules' && !!filterDept && !locked) || !isMatrix;
   const chipCls = { worked: 'text-blue-900 bg-blue-100 border-blue-300', pending: 'text-emerald-900 bg-emerald-50 border-emerald-200', absent: 'text-red-900 bg-red-100 border-red-300', leave: 'text-amber-900 bg-amber-50 border-amber-300' };
   const showLate = adminTab === 'summary' && role === 'admin';
   const dayName = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
@@ -4762,8 +4773,10 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const pendingSw = swPendingCount(swaps, employees, role, user), swTabLabel = 'ขอเปลี่ยนเวร';
   // แถบเมนูแนวนอนจัด 3 กลุ่ม: งานประจำวัน · ตารางและ OT · รายงานและตั้งค่า
   const TAB_GROUPS = [[['logs', 'ประวัติ'], ['exceptions', 'รายงานผิดปกติ'], ['swaps', 'ขอเปลี่ยนเวร']], [['schedules', 'ตารางเวร'], ['summary', 'สรุป OT'], ['audit', 'ประวัติแก้เวร']], [['year', 'สรุปทั้งปี'], ...(role === 'admin' ? [['emps', 'พนักงาน']] : [])]];
-  const tabBar = <div ref={tabBarRef} className="rt-box print-hide mb-3 flex items-center gap-1 overflow-x-auto no-sb bg-white border border-slate-200 rounded-2xl p-1.5 shadow-sm" role="group" aria-label="เมนูจัดการ">
-    {TAB_GROUPS.map((g, i) => <React.Fragment key={i}>{i > 0 && <span className="w-px h-6 bg-slate-200 mx-1 shrink-0" aria-hidden="true"></span>}{g.map(([k, l]) => tabBtn(k, l))}</React.Fragment>)}
+  const tabBar = <div data-rt-name="เมนู" className="rt-box print-hide mb-3 bg-white border border-slate-200 rounded-2xl p-1.5 shadow-sm">
+    <div ref={tabBarRef} className="flex items-center gap-1 overflow-x-auto no-sb rounded-xl" role="group" aria-label="เมนูจัดการ">
+      {TAB_GROUPS.map((g, i) => <React.Fragment key={i}>{i > 0 && <span className="w-px h-6 bg-slate-200 mx-1 shrink-0" aria-hidden="true"></span>}{g.map(([k, l]) => tabBtn(k, l))}</React.Fragment>)}
+    </div>
   </div>;
   const swapCells = new Set();
   const swapDone = new Set();   // ช่องที่เปลี่ยนจากคำขอที่อนุมัติแล้ว (จุดเขียว)
@@ -4937,11 +4950,11 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
 
 
       {tabBar}
-      <div className="rt-box bg-white p-3 sm:p-4 rounded-[24px] shadow-sm border border-slate-200 mb-4 print-hide">
+      <div data-rt-name="ตัวกรอง" className="rt-box relative bg-white p-3 sm:p-4 rounded-[24px] shadow-sm border border-slate-200 mb-4 print-hide">
         <div className="flex flex-col lg:flex-row lg:items-start gap-3">
           <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2.5 text-sm">
             {isMatrix
-              ? <MonthNav value={matrixMonth} onChange={setMatrixMonth} className="col-span-2 md:col-span-1" />
+              ? <MonthNav value={matrixMonth} onChange={setMatrixMonth} className={`col-span-2 md:col-span-1 ${fab ? '' : 'max-sm:mr-[52px]'}`} />
               : <><input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} aria-label="ตั้งแต่วันที่" className={IN} /><input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} aria-label="ถึงวันที่" className={IN} /></>}
             {isMatrix && (() => { const hs = Object.keys(TH_HOLIDAYS).filter(k => k.startsWith(matrixMonth)); return hs.length > 0 && <p className="col-span-2 md:col-span-4 md:order-last text-xs font-semibold text-slate-600 flex flex-wrap items-center gap-2">
               <span><i className="fa-solid fa-flag text-primary mr-1" aria-hidden="true"></i>วันหยุดนักขัตฤกษ์เดือนนี้:</span>
@@ -4977,12 +4990,12 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
               </div>
             )}
           </div>
-          <div className={`gap-2 items-center sm:flex sm:static sm:z-auto sm:flex-wrap sm:justify-end sm:shrink-0 ${fab ? `${pendN > 0 ? 'hidden' : 'flex'} fixed z-[55] right-3 bottom-[calc(96px+env(safe-area-inset-bottom))]` : 'flex self-end -mt-1 sm:mt-0'}`}>
+          <div className={`gap-2 items-center sm:flex sm:static sm:z-auto sm:flex-wrap sm:justify-end sm:shrink-0 ${fab ? `${pendN > 0 ? 'hidden' : 'flex'} fixed z-[55] right-3 bottom-[calc(96px+env(safe-area-inset-bottom))]` : 'flex absolute top-3 right-3 z-[5]'}`}>
             {adminTab === 'logs' && role === 'admin' && <button onClick={() => setAddData({ empId: '', date: '', shiftId: '', timeIn: '', timeOut: '' })} className="h-12 sm:h-10 px-5 sm:px-4 bg-primary hover:opacity-90 text-white rounded-full text-sm sm:text-xs font-bold transition-colors shadow-lg sm:shadow-sm"><i className="fa-solid fa-plus mr-1.5"></i>เพิ่มย้อนหลัง</button>}
             {adminTab === 'schedules' && <button onClick={openAuto} disabled={!filterDept || locked} title={locked ? 'ตารางเวรส่งแล้ว' : ''} className="h-12 sm:h-10 px-5 sm:px-4 bg-primary hover:opacity-90 text-white rounded-full text-sm sm:text-xs font-bold disabled:opacity-50 disabled:hidden sm:disabled:inline-block transition-colors shadow-lg sm:shadow-sm"><i className="fa-solid fa-wand-magic-sparkles mr-1.5"></i>จัดเวรออโต้</button>}
             <div className="relative">
               <button onClick={e => { if (window.innerWidth < 640) return setMoreOpen(o => o ? false : { sheet: true }); const r = e.currentTarget.getBoundingClientRect(); setMoreOpen(o => o ? false : { right: Math.max(8, window.innerWidth - r.right), ...(window.innerHeight - r.bottom > 320 ? { top: r.bottom + 8 } : { bottom: window.innerHeight - r.top + 8 }) }); }} aria-label="เมนูเพิ่มเติม: ส่งออก พิมพ์ PDF รายงาน" aria-haspopup="menu" aria-expanded={!!moreOpen} title="ส่งออก / พิมพ์ / รายงาน"
-                className={`h-12 w-12 sm:h-10 sm:w-10 rounded-full border text-slate-600 shadow-lg sm:shadow-sm transition-colors ${moreOpen ? 'bg-slate-100 border-slate-300' : 'bg-white border-slate-200 hover:bg-slate-50'}`}><i className="fa-solid fa-ellipsis-vertical text-base" aria-hidden="true"></i></button>
+                className={`h-12 w-12 sm:h-10 sm:w-10 rounded-full border text-slate-600 shadow-lg sm:shadow-sm transition-colors ${fab ? '' : 'max-sm:!h-11 max-sm:!w-11 max-sm:!rounded-2xl max-sm:!shadow-none'} ${moreOpen ? 'bg-slate-100 border-slate-300' : 'bg-white border-slate-200 hover:bg-slate-50'}`}><i className="fa-solid fa-ellipsis-vertical text-base" aria-hidden="true"></i></button>
               {moreOpen && <ToBody>
                 <div className={`fixed inset-0 z-[240] print-hide ${moreOpen.sheet ? 'bg-slate-900/40' : ''}`} onClick={() => setMoreOpen(false)} onWheel={() => setMoreOpen(false)} onTouchMove={() => !moreOpen.sheet && setMoreOpen(false)}></div>
                 <div role="menu" style={moreOpen.sheet ? { paddingBottom: 'max(16px, env(safe-area-inset-bottom))' } : moreOpen} className={`fixed z-[245] print-hide bg-white text-sm ${moreOpen.sheet ? 'rt-msheet inset-x-0 bottom-0 rounded-t-[26px] px-3 pt-2 shadow-[0_-10px_30px_rgba(15,23,42,0.18)] [&_[role=menuitem]]:h-[52px] [&_[role=menuitem]]:text-[15px]' : 'w-60 max-w-[calc(100vw-16px)] rounded-2xl border border-slate-200 shadow-xl p-1.5'}`} onKeyDown={e => e.key === 'Escape' && setMoreOpen(false)}>
@@ -5013,7 +5026,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       </div>
 
       {adminTab === 'logs' && (
-        <div className="rt-box bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"><div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper"><table className="min-w-full text-sm text-left">
+        <div data-rt-name="ตาราง" className="rt-box bg-white border border-slate-200 rounded-2xl shadow-sm"><div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper rounded-2xl"><table className="min-w-full text-sm text-left">
           <thead className={`${THEAD} sticky top-0 z-20`}><tr><th className={TH}>วันที่</th><th className={TH}>พนักงาน</th><th className={TH}>กะ</th><th className={`${TH} text-center`}>เข้า</th><th className={`${TH} text-center`}>ออก</th><th className={`${TH} text-center`}>สาย</th><th className={`${TH} text-center print-hide`}>รูป</th>{role === 'admin' && <th className={`${TH} text-right print-hide`}>จัดการ</th>}</tr></thead>
           <tbody className="divide-y divide-slate-100">{filteredRecords.map(r => (
             <tr key={r.id} className="hover:bg-pink-50/50 transition-colors">
@@ -5027,11 +5040,11 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       )}
 
       {adminTab === 'exceptions' && (
-        <div className="rt-box bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-          <div className="p-4 bg-slate-50 border-b border-slate-200 flex gap-2 print-hide">
+        <div data-rt-name="รายงานผิดปกติ" className="rt-box bg-white border border-slate-200 rounded-2xl shadow-sm">
+          <div className="p-4 bg-slate-50 border-b border-slate-200 flex gap-2 print-hide rounded-t-2xl">
             {[['late', 'พนักงานผู้มาสาย'], ['missing_out', 'ลืมลงเวลาออก']].map(([k, l]) => <button key={k} onClick={() => setExFilter(k)} className={`font-head h-10 px-4 rounded-full text-sm font-medium transition-all ${exFilter === k ? 'bg-primary text-white shadow-sm' : 'bg-pink-50 text-pink-800 hover:bg-pink-100'}`}>{l}</button>)}
           </div>
-          <div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper"><table className="min-w-full text-sm text-left">
+          <div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper rounded-b-2xl"><table className="min-w-full text-sm text-left">
             <thead className={`${THEAD} sticky top-0 z-20`}><tr><th className={TH}>วันที่</th><th className={TH}>พนักงาน</th><th className={TH}>กะ</th><th className={`${TH} text-center`}>เข้า</th><th className={`${TH} text-center`}>ออก</th><th className={`${TH} text-center`}>สถานะ</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {exceptionRecords.map(r => (
@@ -5059,13 +5072,13 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         </div>
       )}
       {isMatrix && filterDept && (
-        <div className={`rt-box bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm ${isMatrix ? 'print-hide' : 'print-table-wrapper'}`}>
+        <div data-rt-name="ตาราง" className={`rt-box bg-white border border-slate-200 rounded-2xl shadow-sm ${isMatrix ? 'print-hide' : 'print-table-wrapper'}`}>
           {adminTab === 'schedules' && <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 border-b border-slate-100 text-xs font-semibold text-slate-500">
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-sky-500"></span>มีคำขอรออนุมัติ</span>
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>เปลี่ยนจากคำขอแล้ว</span>
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-400"></span>แก้จากค่าเดิม</span>
           </div>}
-          <div className="overflow-auto max-h-[70dvh] scroll-frame">
+          <div className={`overflow-auto max-h-[70dvh] scroll-frame ${adminTab === 'schedules' ? 'rounded-b-2xl' : 'rounded-2xl'}`}>
           <table className="min-w-full text-left" style={{ tableLayout: 'fixed' }}>
             <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-30">
               <tr>
