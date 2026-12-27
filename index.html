@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '27/12/69-ญ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '27/12/69-ฎ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1771,7 +1771,7 @@ const SwapCard = ({ sw, employees, schedules, records, settings, user, reload, o
     else if (!s.axis) { if (dxR.current) { setX(0); setOpenId(null); } else setExp(v => !v); }
   };
   if (done) return (
-    <div className="flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-0" role="status">
+    <div className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-slate-200 bg-white" role="status">
       <i className={`fa-solid ${done.ok ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-500'} text-xl`} aria-hidden="true"></i>
       <div className="min-w-0"><p className="font-bold text-slate-800 truncate">{nameOf(sw.empId)}</p><p className="text-sm text-slate-600">{done.t}</p></div>
     </div>
@@ -1780,7 +1780,7 @@ const SwapCard = ({ sw, employees, schedules, records, settings, user, reload, o
   const title = isAdj ? swAdjTitle(sw, nameOf) : sw.type === 'move' ? <>{nameOf(sw.empId)} ขอย้ายวันหยุด</> : sw.type === 'give' ? <>{nameOf(sw.empId)} <span className="text-secondary">→</span> ยกกะ {sw.part} ให้ {nameOf(sw.friendId)}</> : <>{nameOf(sw.empId)} <span className="text-secondary">⇄</span> {nameOf(sw.friendId)}</>;
   const c0 = !chk.plan.err && chk.plan.changes?.find(c => c.emp === sw.empId);
   return (
-    <div className="relative overflow-hidden border-t border-slate-100 first:border-0">
+    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white">
       {!mine && <div className="absolute inset-y-0 right-0 flex" style={{ width: SW_ACT_W }}>
         <button onClick={quickApprove} disabled={blocked || busy} tabIndex={dx ? 0 : -1} className="flex-1 bg-emerald-600 disabled:bg-slate-300 text-white text-xs font-bold flex flex-col items-center justify-center gap-1"><i className="fa-solid fa-check text-base" aria-hidden="true"></i>{blocked ? 'อนุมัติไม่ได้' : 'อนุมัติ'}</button>
         <button onClick={quickReject} disabled={busy} tabIndex={dx ? 0 : -1} className="flex-1 bg-rose-600 disabled:opacity-50 text-white text-xs font-bold flex flex-col items-center justify-center gap-1"><i className="fa-solid fa-xmark text-base" aria-hidden="true"></i>ไม่อนุมัติ</button>
@@ -1837,13 +1837,13 @@ const SwapApprovals = ({ role, user, employees, schedules, records, settings, sw
     <div className="space-y-3 max-w-2xl">
       <div className="flex justify-end"><button onClick={() => setAdjOpen(true)} className="h-11 px-4 rounded-full bg-primary hover:bg-pink-700 text-white text-sm font-bold transition-colors"><i className="fa-solid fa-plus mr-1.5"></i>เพิ่ม / แก้เวรพนักงาน</button></div>
       {adjOpen && <AdjustModal user={user} employees={employees} schedules={schedules} records={records} settings={settings} targets={staff} onClose={() => setAdjOpen(false)} onSent={async () => { setAdjOpen(false); await reload(); }} />}
-      {pend.length ? <div className={`${CARD} overflow-hidden`}>
-          <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2"><p className="text-sm font-bold text-slate-800">รออนุมัติ {pend.length} รายการ</p><p className="text-xs text-slate-500">ปัดซ้ายเพื่ออนุมัติ · แตะเพื่อดูรายละเอียด</p></div>
-          {pend.map(s => <SwapCard key={s.id} sw={s} employees={employees} schedules={schedules} records={records} settings={settings} user={user} reload={reload} openId={openId} setOpenId={setOpenId} />)}
+      {pend.length ? <div>
+          <div className="px-0.5 pb-2 flex items-center justify-between gap-2"><p className="text-sm font-bold text-slate-800">รออนุมัติ {pend.length} รายการ</p><p className="text-xs text-slate-500">ปัดซ้ายเพื่ออนุมัติ · แตะเพื่อดูรายละเอียด</p></div>
+          <div className="space-y-2">{pend.map(s => <SwapCard key={s.id} sw={s} employees={employees} schedules={schedules} records={records} settings={settings} user={user} reload={reload} openId={openId} setOpenId={setOpenId} />)}</div>
         </div>
         : <div className={`${CARD} p-8 text-center text-slate-500 text-sm font-medium`}>ไม่มีคำขอเปลี่ยน / ยกเวรที่รอพิจารณา</div>}
-      {done.length > 0 && <div className={`${CARD} p-4`}>
-        <p className="text-[15px] font-bold text-slate-800 mb-2">ที่ดำเนินการแล้ว (ล่าสุด)</p>
+      {done.length > 0 && <div>
+        <p className="px-0.5 text-[15px] font-bold text-slate-800 mb-2">ที่ดำเนินการแล้ว (ล่าสุด)</p>
         <div className="space-y-2">{done.map(s => { const st = SW_STATUS[s.status] || [s.status, 'bg-slate-100 text-slate-700']; return (
           // การ์ดแยกรายการ แบบเดียวกับ "ใบลาของฉัน": ชื่อเรื่อง · รายละเอียด · หมายเหตุ · ป้ายสถานะขวาบน
           <div key={s.id} className="rounded-2xl border border-slate-200 bg-white p-3">
