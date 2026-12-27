@@ -201,7 +201,7 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-const APP_BUILD = '27/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '27/12/69-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -4435,8 +4435,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const [otOpen, setOtOpen] = useState(false);
   const tabBarRef = useRef(null);
   useEffect(() => {   // มือถือ: เลื่อนแท็บที่เลือกให้อยู่ในจอ
-    const bar = tabBarRef.current, a = bar && bar.querySelector(`[data-tab="${adminTab}"]`);
-    if (a && bar.scrollWidth > bar.clientWidth) bar.scrollLeft += a.getBoundingClientRect().left - bar.getBoundingClientRect().left - 48;
+    const go = () => { const bar = tabBarRef.current, a = bar && bar.querySelector(`[data-tab="${adminTab}"]`);
+      if (a && bar.scrollWidth > bar.clientWidth) bar.scrollLeft += a.getBoundingClientRect().left - bar.getBoundingClientRect().left - 48; };
+    go(); const t = setTimeout(go, 450); return () => clearTimeout(t);   // รอบสองหลังฟอนต์/ข้อมูลโหลดเสร็จ
   }, [adminTab]);
   const [moreOpen, setMoreOpen] = useState(false);   // เมนูสามจุด: ส่งออก / พิมพ์ / PDF / รายงาน
   const [diffOpen, setDiffOpen] = useState(!!start?.diff);   // ส่วนต่างหลังปิดรอบจ่าย OT     // แบบขออนุมัติ OT ('ot') / สรุปเวรรายวัน ('temp')
