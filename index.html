@@ -78,7 +78,7 @@ input[type=date], input[type=month], input[type=time] { min-width: 0; max-width:
   .rt-box[data-rt-on][data-rt-name]::before{content:attr(data-rt-name);position:absolute;left:14px;top:-12px;height:22px;line-height:22px;padding:0 10px 0 22px;border-radius:999px;background:#10b981;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;box-shadow:0 3px 8px rgba(16,185,129,.35);z-index:6;pointer-events:none}
   .rt-box[data-rt-on][data-rt-name]::after{content:"";position:absolute;left:23px;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff;z-index:7;pointer-events:none;animation:rtPulse 1.6s ease-in-out infinite}
   /* กล่องอื่นจาง: ใช้ม่านโปร่งทับ (ไม่ใช้ opacity/filter เพราะจะทำให้ปุ่มลอยในกล่องจางและเลื่อนตำแหน่ง) */
-  html[data-rt-has] .rt-box:not([data-rt-on])::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:rgba(244,246,251,.62);pointer-events:none;z-index:40}
+  html[data-rt-has] .rt-box:not([data-rt-on])::after, body:has(.rt-box[data-rt-on]) .rt-box:not([data-rt-on])::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:rgba(244,246,251,.62);pointer-events:none;z-index:40}
 }
 @keyframes rtPulse{0%,100%{opacity:1}50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.rt-box[data-rt-on]::after{animation:none}}
@@ -214,16 +214,16 @@ const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','ม�
 const TH_MON_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const THAI_DAYS = ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
 
-// กล่องที่กำลังใช้งาน: แตะหรือโฟกัสในกล่อง .rt-box → ใส่ data-rt-on (CSS แสดงกรอบเขียวเฉพาะจอมือถือ) · แตะนอกกล่องกรอบหาย
+// กล่องที่กำลังใช้งาน: แตะหรือโฟกัสในกล่อง .rt-box → ใส่ data-rt-on (CSS แสดงกรอบเขียวเฉพาะจอมือถือ) · แตะนอกกล่อง → กลับไปกล่องหลัก (data-rt-default)
 (() => {
-  const pick = t => { const b = t && t.closest ? t.closest('.rt-box') : null;
+  const pick = t => { const b = (t && t.closest ? t.closest('.rt-box') : null) || document.querySelector('.rt-box[data-rt-default]');
     document.querySelectorAll('.rt-box[data-rt-on]').forEach(x => { if (x !== b) x.removeAttribute('data-rt-on'); });
     if (b && !b.hasAttribute('data-rt-on')) b.setAttribute('data-rt-on', '');
     document.documentElement.toggleAttribute('data-rt-has', !!b); };
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '27/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '27/12/69-ซ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -4764,7 +4764,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const title = adminTab === 'logs' ? 'ประวัติลงเวลา' : adminTab === 'summary' ? 'สรุปภาพรวมแผนกและการเบิก OT' : adminTab === 'schedules' ? 'ตารางเวรปฏิบัติงาน' : (exFilter === 'late' ? 'รายงานพนักงานผู้มาสาย' : 'รายงานพนักงานลืมลงเวลาออก');
   const isMatrix = adminTab === 'summary' || adminTab === 'schedules';
     // แท็บตาราง (สรุป OT / ตารางเวร ที่ไม่มีปุ่มหลัก): ปุ่ม ⋯ อยู่ข้างแถบเดือน · แท็บอื่นลอยมุมขวาล่าง (ไม่ชนน้องจา)
-  const fab = (adminTab === 'logs' && role === 'admin') || (adminTab === 'schedules' && !!filterDept && !locked) || !isMatrix;
+  const fab = (adminTab === 'logs' && role === 'admin') || (adminTab === 'schedules' && !!filterDept && !locked);
   const chipCls = { worked: 'text-blue-900 bg-blue-100 border-blue-300', pending: 'text-emerald-900 bg-emerald-50 border-emerald-200', absent: 'text-red-900 bg-red-100 border-red-300', leave: 'text-amber-900 bg-amber-50 border-amber-300' };
   const showLate = adminTab === 'summary' && role === 'admin';
   const dayName = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
@@ -4781,8 +4781,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   // เมนู + ตัวกรอง + ตาราง รวมเป็นกล่องเดียว · เลือกเมนูไหนแสดงเฉพาะของเมนูนั้น · มือถือ: กล่องที่ใช้ขึ้นขอบเขียว + ป้ายชื่อเมนู
   const tabName = (TAB_GROUPS.flat().find(([k]) => k === adminTab) || [0, ''])[1];
   const PANEL = 'rt-box bg-white border border-slate-200 rounded-[24px] shadow-sm print:border-0 print:shadow-none print:rounded-none';
-  const PBODY = 'border-t border-dashed border-slate-200 bg-slate-50/60 rounded-b-[23px] p-2 sm:p-3 print:bg-transparent print:p-0 print:border-0';
-  const panel = body => <div data-rt-name={tabName} className={PANEL}>{tabBar}<div className={PBODY}>{body}</div></div>;
+  const PBODY = 'border-t border-dashed border-emerald-100 sm:border-slate-200 sm:bg-slate-50/60 rounded-b-[23px] p-3 print:bg-transparent print:p-0 print:border-0';
+  const secHead = (ic, t) => <p className="sm:hidden h-8 flex items-center gap-1.5 text-xs font-bold text-emerald-700 mb-1.5"><i className={`fa-solid ${ic}`} aria-hidden="true"></i>{t}</p>;
+  const panel = body => <div data-rt-name={tabName} data-rt-default="" data-rt-on="" className={PANEL}>{tabBar}<div className={PBODY}>{secHead('fa-table', tabName)}{body}</div></div>;
   const swapCells = new Set();
   const swapDone = new Set();   // ช่องที่เปลี่ยนจากคำขอที่อนุมัติแล้ว (จุดเขียว)
   const cellsOf = s => [[s.empId, s.dateA], [s.empId, s.dateB], ...(s.friendId ? [[s.friendId, s.dateA], [s.friendId, s.dateB]] : [])];
@@ -4950,13 +4951,14 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       </div></div></Modal>}
 
 
-      <div data-rt-name={tabName} className={PANEL}>
+      <div data-rt-name={tabName} data-rt-default="" data-rt-on="" className={PANEL}>
       {tabBar}
-      <div className="relative p-3 sm:p-4 border-t border-dashed border-slate-200 print-hide">
+      <div className="relative p-3 sm:p-4 border-t border-dashed border-emerald-100 sm:border-slate-200 print-hide">
+        {secHead('fa-filter', `ตัวกรองของ ${tabName}`)}
         <div className="flex flex-col lg:flex-row lg:items-start gap-3">
           <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2.5 text-sm">
             {isMatrix
-              ? <MonthNav value={matrixMonth} onChange={setMatrixMonth} className={`col-span-2 md:col-span-1 ${fab ? '' : 'max-sm:mr-[52px]'}`} />
+              ? <MonthNav value={matrixMonth} onChange={setMatrixMonth} className="col-span-2 md:col-span-1" />
               : <><input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} aria-label="ตั้งแต่วันที่" className={IN} /><input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} aria-label="ถึงวันที่" className={IN} /></>}
             {isMatrix && (() => { const hs = Object.keys(TH_HOLIDAYS).filter(k => k.startsWith(matrixMonth)); return hs.length > 0 && <p className="col-span-2 md:col-span-4 md:order-last text-xs font-semibold text-slate-600 flex flex-wrap items-center gap-2">
               <span><i className="fa-solid fa-flag text-primary mr-1" aria-hidden="true"></i>วันหยุดนักขัตฤกษ์เดือนนี้:</span>
@@ -4997,7 +4999,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
             {adminTab === 'schedules' && <button onClick={openAuto} disabled={!filterDept || locked} title={locked ? 'ตารางเวรส่งแล้ว' : ''} className="h-12 sm:h-10 px-5 sm:px-4 bg-primary hover:opacity-90 text-white rounded-full text-sm sm:text-xs font-bold disabled:opacity-50 disabled:hidden sm:disabled:inline-block transition-colors shadow-lg sm:shadow-sm"><i className="fa-solid fa-wand-magic-sparkles mr-1.5"></i>จัดเวรออโต้</button>}
             <div className="relative">
               <button onClick={e => { if (window.innerWidth < 640) return setMoreOpen(o => o ? false : { sheet: true }); const r = e.currentTarget.getBoundingClientRect(); setMoreOpen(o => o ? false : { right: Math.max(8, window.innerWidth - r.right), ...(window.innerHeight - r.bottom > 320 ? { top: r.bottom + 8 } : { bottom: window.innerHeight - r.top + 8 }) }); }} aria-label="เมนูเพิ่มเติม: ส่งออก พิมพ์ PDF รายงาน" aria-haspopup="menu" aria-expanded={!!moreOpen} title="ส่งออก / พิมพ์ / รายงาน"
-                className={`h-12 w-12 sm:h-10 sm:w-10 rounded-full border text-slate-600 shadow-lg sm:shadow-sm transition-colors ${fab ? '' : 'max-sm:!h-11 max-sm:!w-11 max-sm:!rounded-2xl max-sm:!shadow-none'} ${moreOpen ? 'bg-slate-100 border-slate-300' : 'bg-white border-slate-200 hover:bg-slate-50'}`}><i className="fa-solid fa-ellipsis-vertical text-base" aria-hidden="true"></i></button>
+                className={`h-12 w-12 sm:h-10 sm:w-10 rounded-full border text-slate-600 shadow-lg sm:shadow-sm transition-colors ${fab ? '' : 'max-sm:!h-8 max-sm:!w-8 max-sm:!rounded-xl max-sm:!shadow-none max-sm:text-sm'} ${moreOpen ? 'bg-slate-100 border-slate-300' : 'bg-white border-slate-200 hover:bg-slate-50'}`}><i className="fa-solid fa-ellipsis-vertical text-base" aria-hidden="true"></i></button>
               {moreOpen && <ToBody>
                 <div className={`fixed inset-0 z-[240] print-hide ${moreOpen.sheet ? 'bg-slate-900/40' : ''}`} onClick={() => setMoreOpen(false)} onWheel={() => setMoreOpen(false)} onTouchMove={() => !moreOpen.sheet && setMoreOpen(false)}></div>
                 <div role="menu" style={moreOpen.sheet ? { paddingBottom: 'max(16px, env(safe-area-inset-bottom))' } : moreOpen} className={`fixed z-[245] print-hide bg-white text-sm ${moreOpen.sheet ? 'rt-msheet inset-x-0 bottom-0 rounded-t-[26px] px-3 pt-2 shadow-[0_-10px_30px_rgba(15,23,42,0.18)] [&_[role=menuitem]]:h-[52px] [&_[role=menuitem]]:text-[15px]' : 'w-60 max-w-[calc(100vw-16px)] rounded-2xl border border-slate-200 shadow-xl p-1.5'}`} onKeyDown={e => e.key === 'Escape' && setMoreOpen(false)}>
@@ -5027,6 +5029,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         {adminTab === 'summary' && <PayrollBar role={role} user={user} ym={matrixMonth} dept={filterDept} employees={employees} records={records} schedules={schedules} settings={settings} sendToGoogleSheet={sendToGoogleSheet} reload={reload} openDiff={() => setDiffOpen(true)} />}
       </div>
       <div className={`${PBODY} space-y-3`}>
+        {secHead('fa-table', tabName)}
 
       {adminTab === 'logs' && (
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm"><div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper rounded-2xl"><table className="min-w-full text-sm text-left">
