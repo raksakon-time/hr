@@ -223,7 +223,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '27/12/69-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '27/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -4773,37 +4773,38 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const pendingSw = swPendingCount(swaps, employees, role, user), swTabLabel = 'ขอเปลี่ยนเวร';
   // แถบเมนูแนวนอนจัด 3 กลุ่ม: งานประจำวัน · ตารางและ OT · รายงานและตั้งค่า
   const TAB_GROUPS = [[['logs', 'ประวัติ'], ['exceptions', 'รายงานผิดปกติ'], ['swaps', 'ขอเปลี่ยนเวร']], [['schedules', 'ตารางเวร'], ['summary', 'สรุป OT'], ['audit', 'ประวัติแก้เวร']], [['year', 'สรุปทั้งปี'], ...(role === 'admin' ? [['emps', 'พนักงาน']] : [])]];
-  const tabBar = <div data-rt-name="เมนู" className="rt-box print-hide mb-3 bg-white border border-slate-200 rounded-2xl p-1.5 shadow-sm">
+  const tabBar = <div className="print-hide p-1.5">
     <div ref={tabBarRef} className="flex items-center gap-1 overflow-x-auto no-sb rounded-xl" role="group" aria-label="เมนูจัดการ">
       {TAB_GROUPS.map((g, i) => <React.Fragment key={i}>{i > 0 && <span className="w-px h-6 bg-slate-200 mx-1 shrink-0" aria-hidden="true"></span>}{g.map(([k, l]) => tabBtn(k, l))}</React.Fragment>)}
     </div>
   </div>;
+  // เมนู + ตัวกรอง + ตาราง รวมเป็นกล่องเดียว · เลือกเมนูไหนแสดงเฉพาะของเมนูนั้น · มือถือ: กล่องที่ใช้ขึ้นขอบเขียว + ป้ายชื่อเมนู
+  const tabName = (TAB_GROUPS.flat().find(([k]) => k === adminTab) || [0, ''])[1];
+  const PANEL = 'rt-box bg-white border border-slate-200 rounded-[24px] shadow-sm print:border-0 print:shadow-none print:rounded-none';
+  const PBODY = 'border-t border-dashed border-slate-200 bg-slate-50/60 rounded-b-[23px] p-2 sm:p-3 print:bg-transparent print:p-0 print:border-0';
+  const panel = body => <div data-rt-name={tabName} className={PANEL}>{tabBar}<div className={PBODY}>{body}</div></div>;
   const swapCells = new Set();
   const swapDone = new Set();   // ช่องที่เปลี่ยนจากคำขอที่อนุมัติแล้ว (จุดเขียว)
   const cellsOf = s => [[s.empId, s.dateA], [s.empId, s.dateB], ...(s.friendId ? [[s.friendId, s.dateA], [s.friendId, s.dateB]] : [])];
   swaps.forEach(s => { if (s.status === 'pending') cellsOf(s).forEach(([e, d]) => swapCells.add(d + '_' + e)); else if (s.status === 'approved') cellsOf(s).forEach(([e, d]) => swapDone.add(d + '_' + e)); });
   if (adminTab === 'year') return (
     <div className="space-y-4">
-      {tabBar}
-      <YearReport ensureRange={ensureRange} role={role} user={user} employees={employees} records={records} schedules={schedules} settings={settings} />
+      {panel(<YearReport ensureRange={ensureRange} role={role} user={user} employees={employees} records={records} schedules={schedules} settings={settings} />)}
     </div>
   );
   if (adminTab === 'emps' && role === 'admin') return (
     <div className="space-y-4">
-      {tabBar}
-      <EmpAdmin user={user} reload={reload} />
+      {panel(<EmpAdmin user={user} reload={reload} />)}
     </div>
   );
   if (adminTab === 'audit') return (
     <div className="space-y-4">
-      {tabBar}
-      <AuditHistory role={role} user={user} employees={employees} initDept={filterDept} initMonth={matrixMonth} />
+      {panel(<AuditHistory role={role} user={user} employees={employees} initDept={filterDept} initMonth={matrixMonth} />)}
     </div>
   );
   if (adminTab === 'swaps') return (
     <div className="space-y-4">
-      {tabBar}
-      <SwapApprovals role={role} user={user} employees={employees} schedules={schedules} records={records} settings={settings} swaps={swaps} reload={reload} />
+      {panel(<SwapApprovals role={role} user={user} employees={employees} schedules={schedules} records={records} settings={settings} swaps={swaps} reload={reload} />)}
     </div>
   );
 
@@ -4949,8 +4950,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       </div></div></Modal>}
 
 
+      <div data-rt-name={tabName} className={PANEL}>
       {tabBar}
-      <div data-rt-name="ตัวกรอง" className="rt-box relative bg-white p-3 sm:p-4 rounded-[24px] shadow-sm border border-slate-200 mb-4 print-hide">
+      <div className="relative p-3 sm:p-4 border-t border-dashed border-slate-200 print-hide">
         <div className="flex flex-col lg:flex-row lg:items-start gap-3">
           <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2.5 text-sm">
             {isMatrix
@@ -5024,9 +5026,10 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         )}
         {adminTab === 'summary' && <PayrollBar role={role} user={user} ym={matrixMonth} dept={filterDept} employees={employees} records={records} schedules={schedules} settings={settings} sendToGoogleSheet={sendToGoogleSheet} reload={reload} openDiff={() => setDiffOpen(true)} />}
       </div>
+      <div className={`${PBODY} space-y-3`}>
 
       {adminTab === 'logs' && (
-        <div data-rt-name="ตาราง" className="rt-box bg-white border border-slate-200 rounded-2xl shadow-sm"><div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper rounded-2xl"><table className="min-w-full text-sm text-left">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm"><div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper rounded-2xl"><table className="min-w-full text-sm text-left">
           <thead className={`${THEAD} sticky top-0 z-20`}><tr><th className={TH}>วันที่</th><th className={TH}>พนักงาน</th><th className={TH}>กะ</th><th className={`${TH} text-center`}>เข้า</th><th className={`${TH} text-center`}>ออก</th><th className={`${TH} text-center`}>สาย</th><th className={`${TH} text-center print-hide`}>รูป</th>{role === 'admin' && <th className={`${TH} text-right print-hide`}>จัดการ</th>}</tr></thead>
           <tbody className="divide-y divide-slate-100">{filteredRecords.map(r => (
             <tr key={r.id} className="hover:bg-pink-50/50 transition-colors">
@@ -5040,7 +5043,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       )}
 
       {adminTab === 'exceptions' && (
-        <div data-rt-name="รายงานผิดปกติ" className="rt-box bg-white border border-slate-200 rounded-2xl shadow-sm">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm">
           <div className="p-4 bg-slate-50 border-b border-slate-200 flex gap-2 print-hide rounded-t-2xl">
             {[['late', 'พนักงานผู้มาสาย'], ['missing_out', 'ลืมลงเวลาออก']].map(([k, l]) => <button key={k} onClick={() => setExFilter(k)} className={`font-head h-10 px-4 rounded-full text-sm font-medium transition-all ${exFilter === k ? 'bg-primary text-white shadow-sm' : 'bg-pink-50 text-pink-800 hover:bg-pink-100'}`}>{l}</button>)}
           </div>
@@ -5060,7 +5063,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       )}
 
       {isMatrix && filterDept && adminTab === 'schedules' && pub.st !== 'legacy' && (
-        <div className={`mb-3 rounded-2xl border p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print-hide ${locked ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+        <div className={`rounded-2xl border p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print-hide ${locked ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
           <div className="min-w-0 text-sm font-semibold">
             <p className="font-head font-semibold text-base flex items-center gap-2"><i className={`fa-solid ${locked ? 'fa-lock' : 'fa-pen-to-square'}`} aria-hidden="true"></i>{locked ? 'ส่งตารางเวรแล้ว' : pub.st === 'reopened' ? 'ปลดล็อกกลับมาแก้ไข (ฉบับร่าง)' : 'ฉบับร่าง · พนักงานยังไม่เห็น'}</p>
             {locked ? <p>ส่งเมื่อ {formatDisplayDate(pub.at?.slice(0, 10))} {pub.at?.slice(11, 16)} น. โดย {pub.name || pub.by} · แตะช่องเพื่อเพิ่ม / แก้เวร (เก็บประวัติในคำขอเปลี่ยนเวร)</p>
@@ -5072,7 +5075,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         </div>
       )}
       {isMatrix && filterDept && (
-        <div data-rt-name="ตาราง" className={`rt-box bg-white border border-slate-200 rounded-2xl shadow-sm ${isMatrix ? 'print-hide' : 'print-table-wrapper'}`}>
+        <div className={`bg-white border border-slate-200 rounded-2xl shadow-sm ${isMatrix ? 'print-hide' : 'print-table-wrapper'}`}>
           {adminTab === 'schedules' && <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 border-b border-slate-100 text-xs font-semibold text-slate-500">
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-sky-500"></span>มีคำขอรออนุมัติ</span>
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>เปลี่ยนจากคำขอแล้ว</span>
@@ -5139,6 +5142,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
           <p className="text-slate-500 font-medium">กรุณาเลือกแผนกจากเมนูด้านบนเพื่อดูตารางเวร</p>
         </div>
       )}
+      </div></div>
     </div>
   );
 }
