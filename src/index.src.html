@@ -81,7 +81,8 @@ input[type=date], input[type=month], input[type=time] { min-width: 0; max-width:
 :root{--sat:env(safe-area-inset-top,0px)}
 /* iOS 27 (เว็บแอปที่ติดตั้งใหม่): ระบบกันแถบนาฬิกาไว้เอง หน้าเว็บเริ่มใต้แถบ แต่ยังรายงาน safe-area-inset-top ซ้ำ -> ไม่เว้นซ้ำ และให้แถบเป็นสีหลักของแอป (28/12/69-ณ) */
 html[data-rt-inset]{--sat:0px}
-html[data-rt-app],html[data-rt-app] body{background:rgb(var(--primary))}   /* iOS 27: แถบนาฬิกาที่ระบบวาดเองใช้สีพื้นของ body -> ให้เป็นสีหลัก (เนื้อหาแต่ละหน้ามีพื้นของตัวเองอยู่แล้ว) */   /* เว็บแอปบน iPhone: แถบนาฬิกาที่ระบบกันไว้ใช้สีพื้นของหน้า -> ให้เป็นสีหลัก */
+html{--head-top:#BE185D}html[data-theme="navy"]{--head-top:#25356C}   /* = HEAD_PAL.top สีบนสุดของภาพหัวแอป */
+html[data-rt-app],html[data-rt-app] body{background:var(--head-top)}   /* iOS 27: แถบนาฬิกาที่ระบบวาดเองใช้สีพื้นของ body -> ให้เป็นสีหลัก (เนื้อหาแต่ละหน้ามีพื้นของตัวเองอยู่แล้ว) */   /* เว็บแอปบน iPhone: แถบนาฬิกาที่ระบบกันไว้ใช้สีพื้นของหน้า -> ให้เป็นสีหลัก */
 html[data-rt-inset] .rt-sbar{display:none}
 .rt-sbar{position:fixed;top:0;left:0;right:0;height:var(--sat);background:rgb(var(--primary));z-index:9999;pointer-events:none;transition:background-color .2s}
 html[data-rt-hero]:not([data-rt-scrolled]) .rt-sbar{background:transparent}
@@ -245,7 +246,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ท';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ธ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2357,7 +2358,7 @@ function App() {
   return (
     <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
       <PullRefresh off={compact} onRefresh={async () => { window.dispatchEvent(new Event('rt-pull')); await sync(); }} />
-      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
+      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
       </div>}
