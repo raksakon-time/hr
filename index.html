@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ฎ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ฏ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3769,8 +3769,9 @@ const OnTimeSheet = ({ rows, ym, dept, person }) => {
 };
 // ค่าขึ้นเวร บ / ด (SuperAdmin): เฉพาะแผนก OPD, IPD · นับชั่วโมงจริงตามเวลากะ ตั้งแต่ 16.00 (บ่าย 16-24 · ดึก 00-08 เฉพาะกะที่ต่อจากกลางคืน หรือเริ่ม 00.00) · ชั่วโมงละ 12.50 บาท (28/12/69-ฎ)
 const NIGHT_DEPTS = ['OPD', 'IPD'], NIGHT_RATE_H = 12.5;
+const NIGHT_EXCLUDE = ['ช917'];   // กะที่ไม่นับค่าขึ้นเวร แม้เลิกหลัง 16.00 (28/12/69-ฏ)
 const nightPart = s => {   // ชั่วโมง { b: ช่วง 16.00-24.00, d: ช่วง 00.00-08.00 } ของกะนั้น · กะเช้า (เช่น ช6 06-14, ช716 07-16) = 0
-  const t = SHIFT_TYPES[s]; if (!t) return { b: 0, d: 0 };
+  const t = SHIFT_TYPES[s]; if (!t || NIGHT_EXCLUDE.includes(s)) return { b: 0, d: 0 };
   const m = x => { const [h, mm] = x.split(':').map(Number); return h * 60 + mm; };
   const a = m(t.start); let z = m(t.end); if (z <= a) z += 1440;
   const ov = (lo, hi) => Math.max(0, Math.min(z, hi) - Math.max(a, lo)) / 60;
@@ -3804,7 +3805,7 @@ const NightSheet = ({ rows, ym, dept, person }) => {
           {list.length > 0 && sumRow(list, 'รวมทั้งหมด', true)}
         </tbody>
       </table>
-      <div style={{ marginTop: 6, fontSize: '7.5pt', color: '#475569', lineHeight: 1.5 }}>หมายเหตุ: นับชั่วโมงจริงตามเวลากะ ตั้งแต่ 16.00 น. เป็นต้นไป (บ่าย 16.00-24.00 · ดึก 00.00-08.00) เช่น บ = 8 ชม. · ด = 8 ชม. · ชบ = 8 ชม. · บด = 16 ชม. · ช21 / ช9 = 5 ชม. · บ4 = 4 ชม. · ช917 = 1 ชม. · ช716 / ช7 / ช6 / ช = 0 · คิดจากการลงเวลาจริง และรวมเวรในตารางที่ยังไม่ถึงวัน (ล่วงหน้า) ถึงวันที่พิมพ์</div>
+      <div style={{ marginTop: 6, fontSize: '7.5pt', color: '#475569', lineHeight: 1.5 }}>หมายเหตุ: นับชั่วโมงจริงตามเวลากะ ตั้งแต่ 16.00 น. เป็นต้นไป (บ่าย 16.00-24.00 · ดึก 00.00-08.00) เช่น บ = 8 ชม. · ด = 8 ชม. · ชบ = 8 ชม. · บด = 16 ชม. · ช21 / ช9 = 5 ชม. · บ4 = 4 ชม. · ช917 / ช716 / ช7 / ช6 / ช = 0 · คิดจากการลงเวลาจริง และรวมเวรในตารางที่ยังไม่ถึงวัน (ล่วงหน้า) ถึงวันที่พิมพ์</div>
       {sheetFoot(['ผู้จัดทำ', 'ผู้ตรวจสอบ (ฝ่ายบุคคล)', 'ผู้อนุมัติ'])}
     </div>);
 };
