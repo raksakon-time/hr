@@ -74,9 +74,9 @@ input[type=date], input[type=month], input[type=time] { min-width: 0; max-width:
 html[data-rt-hero]:not([data-rt-scrolled]) .rt-sbar{background:transparent}
 body:has([role=dialog][aria-modal=true]) .rt-sbar{background:rgb(var(--primary))!important}
 @media print{.rt-sbar{display:none}}
-/* มือถือ: กล่องที่กำลังใช้งานขึ้นกรอบเขียว (แบบ 1 · ขอบเขียว + เงาจาง) */
+/* กล่องที่กำลังใช้งานขึ้นกรอบเขียว · มือถือและ PC เหมือนกัน (28/12/69-ฐ) · ไม่แสดงตอนพิมพ์ */
 .rt-box{transition:border-color .2s,box-shadow .2s}
-@media (max-width:639px){
+@media screen{
   /* แบบ 3: ขอบเขียว 2px + เงา + พื้นเขียวอ่อนด้านบน + ป้ายชื่อกล่อง + กล่องอื่นจาง (สปอตไลต์) */
   .rt-box{position:relative;transition:border-color .2s,box-shadow .2s}
   .rt-box[data-rt-on]{border-color:#10b981!important;background-image:linear-gradient(#f0fdf7,rgba(255,255,255,0) 64px)!important;box-shadow:0 0 0 1px #10b981,0 0 0 5px rgba(16,185,129,.16),0 10px 24px rgba(16,185,129,.14)!important}
@@ -223,7 +223,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
 // แถบบน: เลื่อนลงจากบนสุดแล้วแถบสีธีมขึ้นแทนภาพหัวแอป
 (() => { let on = false; const f = () => { const v = window.scrollY > 24; if (v !== on) { on = v; document.documentElement.toggleAttribute('data-rt-scrolled', v); } };
   window.addEventListener('scroll', f, { passive: true }); f(); })();
-// กล่องที่กำลังใช้งาน: แตะหรือโฟกัสในกล่อง .rt-box → ใส่ data-rt-on (CSS แสดงกรอบเขียวเฉพาะจอมือถือ) · แตะนอกกล่อง → กลับไปกล่องหลัก (data-rt-default)
+// กล่องที่กำลังใช้งาน: แตะหรือโฟกัสในกล่อง .rt-box → ใส่ data-rt-on (CSS แสดงกรอบเขียวทั้งมือถือและ PC) · แตะนอกกล่อง → กลับไปกล่องหลัก (data-rt-default)
 (() => {
   const pick = t => { const b = (t && t.closest ? t.closest('.rt-box') : null) || document.querySelector('.rt-box[data-rt-default]');
     document.querySelectorAll('.rt-box[data-rt-on]').forEach(x => { if (x !== b) x.removeAttribute('data-rt-on'); });
@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ฏ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ฐ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -5089,7 +5089,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   // เมนู + ตัวกรอง + ตาราง รวมเป็นกล่องเดียว · เลือกเมนูไหนแสดงเฉพาะของเมนูนั้น · มือถือ: กล่องที่ใช้ขึ้นขอบเขียว + ป้ายชื่อเมนู
   const tabName = (TAB_GROUPS.flat().find(([k]) => k === adminTab) || [0, ''])[1];
   const PANEL = 'rt-box bg-white border border-slate-200 rounded-[24px] shadow-sm print:border-0 print:shadow-none print:rounded-none';
-  const PBODY = 'border-t border-dashed border-emerald-100 sm:border-slate-200 sm:bg-slate-50/60 rounded-b-[23px] p-3 print:bg-transparent print:p-0 print:border-0';
+  const PBODY = 'border-t border-dashed border-emerald-100 sm:bg-slate-50/60 rounded-b-[23px] p-3 print:bg-transparent print:p-0 print:border-0';
   const secHead = (ic, t) => <p className="sm:hidden h-8 flex items-center gap-1.5 text-xs font-bold text-emerald-700 mb-1.5"><i className={`fa-solid ${ic}`} aria-hidden="true"></i>{t}</p>;
   const panel = body => <div data-rt-name={tabName} data-rt-default="" data-rt-on="" className={PANEL}>{tabBar}<div className={PBODY}>{secHead('fa-table', tabName)}{body}</div></div>;
   const swapCells = new Set();
@@ -5268,7 +5268,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
 
       <div data-rt-name={tabName} data-rt-default="" data-rt-on="" className={PANEL}>
       {tabBar}
-      <div className="relative p-3 sm:p-4 border-t border-dashed border-emerald-100 sm:border-slate-200 print-hide">
+      <div className="relative p-3 sm:p-4 border-t border-dashed border-emerald-100 print-hide">
         {secHead('fa-filter', `ตัวกรองของ ${tabName}`)}
         <div className="flex flex-col lg:flex-row lg:items-start gap-3">
           <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2.5 text-sm">
