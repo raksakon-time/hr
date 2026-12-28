@@ -77,7 +77,10 @@ body.rt-pend .rt-leave-fab { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: none; } }
 body { font-family: 'Anuphan', 'Kanit', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
-input[type=date], input[type=month], input[type=time] { min-width: 0; max-width: 100%; box-sizing: border-box; }
+input[type=date], input[type=month], input[type=time] { min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+/* iPhone: ช่องวันที่มีความกว้างขั้นต่ำของตัวเอง ล้นกรอบ / ชนกันในตาราง 2 คอลัมน์ (28/12/69-ป) */
+input[type=date]::-webkit-date-and-time-value, input[type=month]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { text-align: left; }
+.rt-dates > * { min-width: 0; } .rt-dates input { display: block; width: 100%; }
 .no-sb{scrollbar-width:none}.no-sb::-webkit-scrollbar{display:none}
 /* แถบบนเต็มจอแบบเฟซบุ๊ก (27/12/69-ญ): แอปวาดใต้แถบนาฬิกา/แบต · แถบสีธีมรองหลังตัวเลขสีขาว · หน้าแรกตอนอยู่บนสุดให้ภาพหัวแอปโชว์เต็ม */
 :root{--sat:env(safe-area-inset-top,0px)}
@@ -248,7 +251,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-บ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ป';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1401,7 +1404,7 @@ const AdjustForm = ({ user, employees, schedules, records, settings, mode, targe
     {add && e && date && <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">{[[false, 'เพิ่มทั้งกะ'], [true, 'ระบุช่วงเวลา']].map(([k, l]) => <button key={l} type="button" onClick={() => setByTime(k)} className={`h-10 rounded-lg text-sm font-bold ${byTime === k ? 'bg-white text-primary shadow-sm' : 'text-slate-600'}`}>{l}</button>)}</div>}
     {add && e && date && byTime && <div>
       <label className={LABEL}>ช่วงเวลา OT <span className="font-normal text-slate-400">(นอกเหนือกะ เช่น 16.00 - 17.00)</span></label>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="rt-dates grid grid-cols-2 gap-3">
         <div><span className="block text-xs text-slate-500 mb-1">ตั้งแต่</span><input type="time" value={tFrom} onChange={ev => setTFrom(ev.target.value)} className={`${FIELD} focus:border-primary`} /></div>
         <div><span className="block text-xs text-slate-500 mb-1">ถึง</span><input type="time" value={tTo} onChange={ev => setTTo(ev.target.value)} className={`${FIELD} focus:border-primary`} /></div>
       </div>
@@ -2584,13 +2587,13 @@ function LeaveForm({ leave, onDone }) {
       {hourly ? <div className="space-y-2">
         <label className="block"><span className={lab}>วันที่ลา</span><input type="date" className={inp + vCls(vm.start)} value={start} onChange={e => setStart(e.target.value)} /></label>
         <FieldHint m={vm.start} />
-        <div className="grid grid-cols-2 gap-2">
+        <div className="rt-dates grid grid-cols-2 gap-2">
           <label><span className={lab}>ตั้งแต่เวลา</span><input type="time" className={inp + vCls(vm.time)} value={from} onChange={e => setFrom(e.target.value)} /></label>
           <label><span className={lab}>ถึงเวลา</span><input type="time" className={inp + vCls(vm.time)} value={to} onChange={e => setTo(e.target.value)} /></label>
         </div>
         <FieldHint m={vm.time} />
       </div> : <div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="rt-dates grid grid-cols-2 gap-2">
           <label><span className={lab}>ตั้งแต่วันที่</span><input type="date" className={inp + vCls(vm.start)} value={start} onChange={e => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} /></label>
           <label><span className={lab}>ถึงวันที่</span><input type="date" className={inp + vCls(vm.end)} value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} /></label>
         </div>
@@ -3984,7 +3987,7 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
             : <select value={dept} onChange={e => setDept(e.target.value)} className={`${FIELD} focus:border-primary`}>{(role === 'supervisor' ? user.mg : depts).map(d => <option key={d} value={d}>{d}</option>)}</select>}
         </div>
         <div><label className={LABEL}>เดือนเงินเดือน</label><input type="month" value={month} onChange={e => pickMonth(e.target.value)} className={`${FIELD} focus:border-primary`} /></div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="rt-dates grid grid-cols-2 gap-3">
           <div><label className={LABEL}>ตั้งแต่วันที่</label><input type="date" value={from} onChange={e => setFrom(e.target.value)} className={`${FIELD} focus:border-primary`} /></div>
           <div><label className={LABEL}>ถึงวันที่</label><input type="date" value={to} onChange={e => setTo(e.target.value)} className={`${FIELD} focus:border-primary`} /></div>
         </div>
@@ -4575,7 +4578,7 @@ const AuditHistory = ({ role, user, employees, initDept = '', initMonth }) => {
             <button onClick={exportCsv} className={BTN}><i className="fa-solid fa-file-excel mr-1.5 text-emerald-600" aria-hidden="true"></i>ส่งออก</button>
           </div>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+        <div className="rt-dates grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
           <input type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} aria-label="เดือน" className={IN} />
           <select value={dept} onChange={e => setDept(e.target.value)} disabled={role === 'supervisor' && user.mg.length < 2} aria-label="แผนก" className={`${IN} bg-white disabled:bg-slate-100 disabled:text-slate-500`}>{role === 'admin' && <option value="">ทุกแผนก</option>}{(role === 'supervisor' ? user.mg : DEPARTMENTS).map(d => <option key={d} value={d}>{d}</option>)}</select>
           <select value={emp} onChange={e => setEmp(e.target.value)} aria-label="พนักงาน" className={`col-span-2 md:col-span-1 ${IN}`}><option value="">ทุกคน ({people.length})</option>{people.map(p => <option key={p.id} value={p.id}>{nm(p.id)} ({p.n})</option>)}</select>
