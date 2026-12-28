@@ -54,6 +54,7 @@ html[data-theme="navy"]{--primary:42 60 118;--secondary:214 57 63;--hex-p:#2A3C7
 /* ฟอนต์ผสม (28/12/69-ท): ข้อความทั่วไป Anuphan · หัวข้อ ชื่อ ปุ่ม ตัวหนา หัวตาราง Kanit · ตัวเลขนาฬิกา Prompt (.rt-clock) · ใบพิมพ์ใช้แบบเดียวกัน (เดิม Sarabun) */
 :is(h1,h2,h3,h4,h5,h6,button,th,strong,b,.font-head,.font-semibold,.font-bold,.font-extrabold,.font-black), .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', 'Anuphan', sans-serif; letter-spacing: .1px; }
 html body .rt-clock { font-family: 'Prompt', sans-serif; font-weight: 600 !important; }
+.rt-anu, .rt-anu :not(.rt-clock):not(i) { font-family: 'Anuphan', sans-serif !important; }   /* ตารางเวร (ปฏิทินของฉัน · ตารางจัดเวร · ใบพิมพ์ตารางเวร): Anuphan ทั้งหมด (28/12/69-น) */
 /* Kanit (26/12/69) ตัวหนากว่า Anuphan ที่น้ำหนักเดียวกัน: ลดลง 1 ระดับให้โปร่งแบบตัวอย่าง · ไม่แตะหน้าพิมพ์ (Sarabun) */
 body .font-medium:not([style*="Sarabun"] *){font-weight:400} body .font-semibold:not([style*="Sarabun"] *){font-weight:500} body .font-bold:not([style*="Sarabun"] *){font-weight:600} body :is(.font-extrabold,.font-black):not([style*="Sarabun"] *){font-weight:700}
 
@@ -246,7 +247,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ธ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-น';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3105,7 +3106,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
         <span className="rounded-full px-2.5 py-1 bg-slate-100 text-slate-700">เครดิต {f3s(credit)}</span>
         <span className={`rounded-full px-2.5 py-1 ${otM > 0 ? 'bg-pink-50 text-pink-800' : 'bg-slate-100 text-slate-700'}`}>OT {otM > 0 ? '+' : ''}{f3s(otM)}</span>
       </div>
-      {mode !== 'month' && <div className="grid grid-cols-7 gap-1.5">
+      {mode !== 'month' && <div className="rt-anu grid grid-cols-7 gap-1.5">
         {week.map(dt => {
           const ds = fmtInput(dt), sh = shiftsOf(schedules, ds, user.id), isT = ds === todayStr, isSel = ds === sel, wk = [0, 6].includes(dt.getDay());
           const main = sh.find(s => SHIFT_TYPES[s]) || sh[0] || '-';
@@ -3126,10 +3127,10 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
         <button aria-label="เดือนถัดไป" onClick={() => setCur(new Date(y, m + 1, 1))} className={arrow}><i className="fa-solid fa-chevron-right"></i></button>
       </div>
       <div className={`${CARD} p-2`}>
-        <div className="grid grid-cols-7 gap-1 mb-1">
+        <div className="rt-anu grid grid-cols-7 gap-1 mb-1">
           {['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((d, i) => <div key={d} className={`text-center text-xs font-bold py-1 ${i === 0 || i === 6 ? 'text-rose-700' : 'text-slate-600'}`}>{d}</div>)}
         </div>
-        <div className="grid grid-cols-7 gap-1">
+        <div className="rt-anu grid grid-cols-7 gap-1">
           {Array.from({ length: blanks }, (_, i) => <div key={`b${i}`}></div>)}
           {Array.from({ length: days }, (_, i) => i + 1).map(day => {
             const dateStr = ymd(y, m + 1, day), dayShifts = schedules[dateStr]?.[user.id]?.shifts || [];
@@ -3469,7 +3470,7 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
       <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr .8fr .9fr 1.5fr 1.2fr', marginTop: 6, border: '1.5px solid #E2E8F0', borderRadius: 8, background: '#F8FAFC' }}>
         {info.map(([k, v], i) => <div key={k} style={{ padding: '3px 8px', borderLeft: i ? '1px solid #E2E8F0' : 'none', minWidth: 0 }}><div style={{ fontSize: '7pt', color: '#64748B' }}>{k}</div><div style={{ fontSize: '9.5pt', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</div></div>)}
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 6 }}>
+      <table className="rt-anu" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 6 }}>
         <colgroup><col style={{ width: '2%' }} /><col style={{ width: '11.5%' }} />{daysArray.map(d => <col key={d} />)}{types.map(t => <col key={t} style={{ width: '2%' }} />)}<col style={{ width: '3%' }} /><col style={{ width: '2.6%' }} /><col style={{ width: '3.4%' }} />{hasExtra && <col style={{ width: '3%' }} />}{showLate && <col style={{ width: '2.8%' }} />}</colgroup>
         <thead>
           <tr>
@@ -5458,7 +5459,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-400"></span>แก้จากค่าเดิม</span>
           </div>}
           <div className={`overflow-auto max-h-[70dvh] scroll-frame ${adminTab === 'schedules' ? 'rounded-b-2xl' : 'rounded-2xl'}`}>
-          <table className="min-w-full text-left" style={{ tableLayout: 'fixed' }}>
+          <table className="rt-anu min-w-full text-left" style={{ tableLayout: 'fixed' }}>
             <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-30">
               <tr>
                 <th rowSpan="2" className="px-2 py-3 font-extrabold text-slate-800 text-sm sticky left-0 bg-slate-50 z-20 border-r border-slate-200" style={{ width: '13%' }}>พนักงาน</th>
