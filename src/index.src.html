@@ -29,13 +29,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&family=Prompt:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Anuphan:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&family=Prompt:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 const twRgb = n => `rgb(var(--${n}) / <alpha-value>)`;
 const twScale = p => Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(k => [k, twRgb(p + k)]));
 tailwind.config = { theme: { extend: {
-  fontFamily: { sans: ['Kanit', 'Sarabun', 'sans-serif'] },
+  fontFamily: { sans: ['Anuphan', 'Kanit', 'sans-serif'] },
   boxShadow: { soft: '0 4px 20px -2px rgba(0,0,0,0.04)', subtle: '0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03)' },
   colors: { primary: twRgb('primary'), secondary: twRgb('secondary'), pink: twScale('p'), rose: twScale('r'), dark: '#1e293b' }
 } } }
@@ -51,13 +51,14 @@ tailwind.config = { theme: { extend: {
 html[data-theme="navy"]{--primary:42 60 118;--secondary:214 57 63;--hex-p:#2A3C76;--hex-s:#D6393F;
 --p50:243 245 251;--p100:232 236 247;--p200:211 218 238;--p300:182 195 230;--p400:137 160 207;--p500:91 115 179;--p600:42 60 118;--p700:36 52 104;--p800:31 44 88;--p900:24 35 74;
 --r50:255 241 241;--r100:255 227 228;--r200:255 201 203;--r300:255 163 166;--r400:254 105 110;--r500:240 73 79;--r600:214 57 63;--r700:184 45 51;--r800:165 38 43;--r900:143 29 33}
-/* ทั้งแอปใช้ Kanit (26/12/69 · เดิม Anuphan) · ตัวเลขนาฬิกาหน้าลงเวลาคง Prompt (.rt-clock) · หน้าพิมพ์ตารางเวรยังใช้ Sarabun */
-:is(h1,h2,h3,h4), .font-head, .swal2-title, .swal2-confirm, .swal2-cancel { font-family: 'Kanit', 'Sarabun', sans-serif; letter-spacing: .1px; }
+/* ฟอนต์ผสม (28/12/69-ท): ข้อความทั่วไป Anuphan · หัวข้อ ชื่อ ปุ่ม ตัวหนา หัวตาราง Kanit · ตัวเลขนาฬิกา Prompt (.rt-clock) · ใบพิมพ์ใช้แบบเดียวกัน (เดิม Sarabun) */
+:is(h1,h2,h3,h4,h5,h6,button,th,strong,b,.font-head,.font-semibold,.font-bold,.font-extrabold,.font-black), .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', 'Anuphan', sans-serif; letter-spacing: .1px; }
 html body .rt-clock { font-family: 'Prompt', sans-serif; font-weight: 600 !important; }
 /* Kanit (26/12/69) ตัวหนากว่า Anuphan ที่น้ำหนักเดียวกัน: ลดลง 1 ระดับให้โปร่งแบบตัวอย่าง · ไม่แตะหน้าพิมพ์ (Sarabun) */
 body .font-medium:not([style*="Sarabun"] *){font-weight:400} body .font-semibold:not([style*="Sarabun"] *){font-weight:500} body .font-bold:not([style*="Sarabun"] *){font-weight:600} body :is(.font-extrabold,.font-black):not([style*="Sarabun"] *){font-weight:700}
 
-.swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea { font-family: 'Kanit', 'Sarabun', sans-serif !important; }
+.swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea { font-family: 'Anuphan', 'Kanit', sans-serif !important; }
+.swal2-popup :is(b,strong,th,.font-semibold,.font-bold){ font-family: 'Kanit', 'Anuphan', sans-serif !important; }
 body.rt-pend .rt-leave-fab { display: none !important; }
 /* แถบเมนูลอยยุบเป็นวงกลมเมื่อเลื่อนลง (คล้าย X) */
 .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: all .32s cubic-bezier(.2,.8,.2,1); }
@@ -72,7 +73,7 @@ body.rt-pend .rt-leave-fab { display: none !important; }
 .rt-ja-blink { opacity: 0; animation: rtJaBlink 4.6s infinite; }
 @media (prefers-reduced-motion: reduce) { .rt-ja { transition: none; } .rt-ja-bob, .rt-ja-dot, .rt-ja-blink { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: none; } }
-body { font-family: 'Kanit', 'Sarabun', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
+body { font-family: 'Anuphan', 'Kanit', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
 input[type=date], input[type=month], input[type=time] { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .no-sb{scrollbar-width:none}.no-sb::-webkit-scrollbar{display:none}
@@ -244,7 +245,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ถ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ท';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2725,7 +2726,7 @@ function LoginView({ employees, onLogin, ready = true, waitData }) {
   };
 
   return (
-    <div className="min-h-screen bg-white relative overflow-hidden flex justify-center" style={{ fontFamily: "'Kanit', 'Sarabun', sans-serif", paddingTop: 'var(--sat)' }}>
+    <div className="min-h-screen bg-white relative overflow-hidden flex justify-center" style={{ fontFamily: "'Anuphan', 'Kanit', sans-serif", paddingTop: 'var(--sat)' }}>
       <div className="absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-pink-100" aria-hidden="true"></div>
       <div className="relative w-full max-w-md px-7 flex flex-col min-h-screen">
         <div className="absolute top-10 right-[34px] w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30" aria-hidden="true">
@@ -3451,7 +3452,7 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
     : e.type === 'pending' && SHIFT_TYPES[e.shift] ? <div key={i} style={{ color: '#94A3B8', fontWeight: 600, fontSize: prSize(e.shift) }}>{e.shift}</div>
     : shiftCell(e.shift, i);
   return (
-    <div className="sched-sheet" style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
+    <div className="sched-sheet" style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 6, borderBottom: '2px solid #FBCFE8' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={RSK_LOGO} alt="โลโก้โรงพยาบาลรักษ์สกล" style={{ height: 38, width: 'auto' }} />
@@ -3533,7 +3534,7 @@ const OtApprovalSheet = ({ items, extra = [], employees, dept, from, to }) => {
   const nm = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
   const sign = (t, sub) => <div style={{ textAlign: 'center', fontSize: '9pt' }}><div style={{ borderBottom: '1.5px dotted #64748B', height: 22 }}></div><div style={{ marginTop: 3, fontWeight: 700 }}>{t}</div><div style={{ color: '#475569' }}>(..............................................)</div><div style={{ color: '#475569' }}>{sub}</div><div style={{ color: '#475569' }}>วันที่ ......../......../........</div></div>;
   return (
-    <div style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
+    <div style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8, borderBottom: '2px solid #FBCFE8' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={RSK_LOGO} alt="โลโก้โรงพยาบาลรักษ์สกล" style={{ height: 38, width: 'auto' }} />
@@ -3631,7 +3632,7 @@ const TempWorkSheet = ({ items, employees, dept, from, to }) => {
   const T = Object.values(per).reduce((a, p) => ({ n: a.n + p.n, cr: a.cr + p.cr, h: a.h + p.h, ot: a.ot + p.ot }), { n: 0, cr: 0, h: 0, ot: 0 });
   const sign = (t, sub) => <div style={{ textAlign: 'center', fontSize: '9pt' }}><div style={{ borderBottom: '1.5px dotted #64748B', height: 22 }}></div><div style={{ marginTop: 3, fontWeight: 700 }}>{t}</div><div style={{ color: '#475569' }}>(..............................................)</div><div style={{ color: '#475569' }}>{sub}</div><div style={{ color: '#475569' }}>วันที่ ......../......../........</div></div>;
   return (
-    <div style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
+    <div style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8, borderBottom: '2px solid #FBCFE8' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={RSK_LOGO} alt="โลโก้โรงพยาบาลรักษ์สกล" style={{ height: 38, width: 'auto' }} />
@@ -3723,7 +3724,7 @@ const PaySheet = ({ rows, rates, ym, dept, workDays, person }) => {
   const tot = arr => arr.reduce((a, x) => ({ shifts: a.shifts + x.c.shifts, gross: a.gross + x.c.gross }), { shifts: 0, gross: 0 });
   const sumRow = (arr, label, strong) => { const g = tot(arr); return <tr style={{ background: strong ? '#FEF3C7' : '#FFFBEB' }}><td colSpan="5" style={{ ...PTD, textAlign: 'right', fontWeight: strong ? 700 : 600, color: strong ? '#0F172A' : '#475569' }}>{label}</td><td style={{ ...PTD, fontWeight: 700 }}>{prDec(r2(g.shifts))}</td><td style={{ ...PTD, fontWeight: 700, color: strong ? '#92400E' : '#0F172A' }}>{baht(g.gross)}</td></tr>; };
   return (
-    <div style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
+    <div style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       {sheetHead(`สรุปค่าตอบแทน OT ประจำเดือน${ymTh(ym)}`, `${person ? `${person} · ` : ''}แผนก ${dept || 'ทุกแผนก'} · วันทำการมาตรฐาน ${workDays} วัน`)}
       <table style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr><th style={PTH}>ที่</th><th style={{ ...PTH, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={PTH}>ค่าเวร<br />(บาท)</th><th style={PTH}>OT / รวม<br />(เวร)</th><th style={PTH}>Extra<br />(เวร)</th><th style={PTH}>เวรที่จ่าย</th><th style={{ ...PTH, background: '#FEF3C7', color: '#92400E' }}>เป็นเงิน (บาท)</th></tr></thead>
@@ -3760,7 +3761,7 @@ const LateSheet = ({ rows, ym, dept, person }) => {
   const tot = arr => arr.reduce((a, x) => ({ n: a.n + x.r.count, min: a.min + x.r.minutes, b: a.b + lateBaht(x.r) }), { n: 0, min: 0, b: 0 });
   const sumRow = (arr, label, strong) => { const g = tot(arr); return <tr style={{ background: strong ? '#FEE2E2' : '#FEF2F2' }}><td colSpan="3" style={{ ...PTD, textAlign: 'right', fontWeight: strong ? 700 : 600, color: strong ? '#0F172A' : '#475569' }}>{label}</td><td style={{ ...PTD, fontWeight: 700 }}>{g.n}</td><td style={{ ...PTD, fontWeight: 700 }}>{g.min}</td><td style={PTD}></td><td style={{ ...PTD, fontWeight: 700, color: '#B91C1C' }}>{baht(g.b)}</td></tr>; };
   return (
-    <div style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
+    <div style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       {sheetHead(`รายงานมาสาย ประจำเดือน${ymTh(ym)}`, `${person ? `${person} · ` : ''}แผนก ${dept || 'ทุกแผนก'} · พนักงานประจำหักนาทีละ ${LATE_BAHT} บาท · Parttime / รายวัน นาทีละ ${LATE_BAHT_TEMP} บาท`)}
       <table style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr><th style={PTH}>ที่</th><th style={{ ...PTH, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={{ ...PTH, textAlign: 'left' }}>วันที่สาย (นาที)</th><th style={PTH}>ครั้ง</th><th style={PTH}>นาทีรวม</th><th style={PTH}>บาท/<br />นาที</th><th style={{ ...PTH, background: '#FEE2E2', color: '#B91C1C' }}>หักเงิน (บาท)</th></tr></thead>
@@ -3793,7 +3794,7 @@ const OnTimeSheet = ({ rows, ym, dept, person }) => {
   const grouped = !dept && !person && new Set(list.map(x => x.r.dept)).size > 1;
   const sumRow = (arr, label, strong) => <tr style={{ background: strong ? '#D1FAE5' : '#ECFDF5' }}><td colSpan="3" style={{ ...PTD, textAlign: 'right', fontWeight: strong ? 700 : 600, color: strong ? '#0F172A' : '#475569' }}>{label}</td><td style={{ ...PTD, fontWeight: 700 }}>{arr.reduce((a, x) => a + x.r.days, 0)}</td><td style={{ ...PTD, fontWeight: 700 }}>{arr.reduce((a, x) => a + x.r.logs, 0)}</td><td style={{ ...PTD, fontWeight: 700, color: '#047857' }}>{arr.length} คน</td></tr>;
   return (
-    <div style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
+    <div style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       {sheetHead(`รายงานผู้ไม่มาสาย ประจำเดือน${ymTh(ym)}`, `${person ? `${person} · ` : ''}แผนก ${dept || 'ทุกแผนก'} · ลงเวลาตรงเวลาทุกครั้งในเดือนนี้`)}
       <table style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr><th style={PTH}>ที่</th><th style={{ ...PTH, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={PTH}>ประเภท</th><th style={PTH}>วันที่มาทำงาน<br />(วัน)</th><th style={PTH}>ลงเวลา<br />(ครั้ง)</th><th style={{ ...PTH, background: '#D1FAE5', color: '#047857' }}>มาสาย</th></tr></thead>
@@ -3835,7 +3836,7 @@ const NightSheet = ({ rows, ym, dept, person }) => {
   const tot = arr => arr.reduce((a, x) => ({ b: a.b + x.r.b, d: a.d + x.r.d, h: a.h + x.r.hours }), { b: 0, d: 0, h: 0 });
   const sumRow = (arr, label, strong) => { const g = tot(arr); return <tr style={{ background: strong ? '#E0E7FF' : '#EEF2FF' }}><td colSpan="3" style={{ ...PTD, textAlign: 'right', fontWeight: strong ? 700 : 600, color: strong ? '#0F172A' : '#475569' }}>{label}</td><td style={{ ...PTD, fontWeight: 700 }}>{prDec(r2(g.b))}</td><td style={{ ...PTD, fontWeight: 700 }}>{prDec(r2(g.d))}</td><td style={{ ...PTD, fontWeight: 700 }}>{prDec(r2(g.h))}</td><td style={{ ...PTD, fontWeight: 700, color: '#3730A3' }}>{baht(g.h * NIGHT_RATE_H)}</td></tr>; };
   return (
-    <div style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
+    <div style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       {sheetHead(`ค่าขึ้นเวรบ่าย / ดึก ประจำเดือน${ymTh(ym)}`, `${person ? `${person} · ` : ''}แผนก ${dept || NIGHT_DEPTS.join(', ')} · ตั้งแต่ 16.00 น. ชั่วโมงละ ${NIGHT_RATE_H.toFixed(2)} บาท`)}
       <table style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr><th style={PTH}>ที่</th><th style={{ ...PTH, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={{ ...PTH, textAlign: 'left' }}>กะที่ขึ้น (จำนวน)</th><th style={PTH}>ชม. บ่าย<br />(16-24)</th><th style={PTH}>ชม. ดึก<br />(00-08)</th><th style={PTH}>ชั่วโมงรวม</th><th style={{ ...PTH, background: '#E0E7FF', color: '#3730A3' }}>เป็นเงิน (บาท)</th></tr></thead>
@@ -4082,7 +4083,7 @@ const PayDiffSheet = ({ items, employees, ym, snap, dept }) => {
   const sign = (t, sub) => <div style={{ textAlign: 'center', fontSize: '9pt' }}><div style={{ borderBottom: '1.5px dotted #64748B', height: 22 }}></div><div style={{ marginTop: 3, fontWeight: 700 }}>{t}</div><div style={{ color: '#475569' }}>(..............................................)</div><div style={{ color: '#475569' }}>{sub}</div><div style={{ color: '#475569' }}>วันที่ ......../......../........</div></div>;
   const col = n => n > 0 ? '#047857' : n < 0 ? '#DC2626' : '#64748B';
   return (
-    <div style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
+    <div style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8, borderBottom: '2px solid #FBCFE8' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={RSK_LOGO} alt="โลโก้โรงพยาบาลรักษ์สกล" style={{ height: 38, width: 'auto' }} />
