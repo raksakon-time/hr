@@ -265,7 +265,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "28/12/69-ด";
+const APP_BUILD = "28/12/69-ต";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -2860,7 +2860,12 @@ const scrDiag = () => {
   const sat = t.offsetHeight;
   t.remove();
   const m = (q) => matchMedia(q).matches ? "Y" : "n", h = document.documentElement;
-  Swal.fire({ title: "ค่าจอ", html: `<div style="text-align:left;font-size:13px;line-height:1.7">standalone: ${navigator.standalone} · dm-standalone: ${m("(display-mode: standalone)")} · fullscreen: ${m("(display-mode: fullscreen)")}<br>inner: ${innerWidth}×${innerHeight} · screen: ${screen.width}×${screen.height}<br>safe-top: ${sat}px · inset: ${h.hasAttribute("data-rt-inset") ? "Y" : "n"} · app: ${h.hasAttribute("data-rt-app") ? "Y" : "n"}<br>${(navigator.userAgent.match(/OS [\d_]+/) || [""])[0]}</div>`, confirmButtonColor: themeHex("p") });
+  Swal.fire({ title: "ค่าจอ", html: `<div style="text-align:left;font-size:13px;line-height:1.7">standalone: ${navigator.standalone} · dm-standalone: ${m("(display-mode: standalone)")} · fullscreen: ${m("(display-mode: fullscreen)")}<br>inner: ${innerWidth}×${innerHeight} · screen: ${screen.width}×${screen.height}<br>safe-top: ${sat}px · inset: ${h.hasAttribute("data-rt-inset") ? "Y" : "n"} · app: ${h.hasAttribute("data-rt-app") ? "Y" : "n"}<br>${(navigator.userAgent.match(/OS [\d_]+/) || [""])[0]} · scrollY ${Math.round(scrollY)}<br>top: ${document.elementsFromPoint(innerWidth / 2, 8).slice(0, 4).map((e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + String(e.className || "").split(" ").slice(0, 2).join(".") + " [" + getComputedStyle(e).backgroundColor.replace(/\s/g, "") + " " + Math.round(e.getBoundingClientRect().top) + "]").join("<br>")}<br>root.top ${Math.round(document.getElementById("root").getBoundingClientRect().top)} · sbar ${(() => {
+    const b = document.querySelector(".rt-sbar");
+    if (!b) return "-";
+    const c = getComputedStyle(b);
+    return c.display + " " + c.height + " " + c.backgroundColor.replace(/\s/g, "");
+  })()}</div>`, confirmButtonColor: themeHex("p") });
 };
 function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt }) {
   const [type, setType] = useState(null), [picEdit, setPicEdit] = useState(false);
