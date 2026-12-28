@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ญ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ฎ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3767,9 +3767,15 @@ const OnTimeSheet = ({ rows, ym, dept, person }) => {
       {sheetFoot(['ผู้จัดทำ', 'ผู้ตรวจสอบ (ฝ่ายบุคคล)', 'ผู้อนุมัติ'])}
     </div>);
 };
-// ค่าขึ้นเวร บ / ด (SuperAdmin): เฉพาะแผนก OPD, IPD · คิดจากเครดิตช่วงบ่าย/ดึกของทุกกะที่ขึ้น (ตั้งแต่ 16.00) · เครดิต 1 = 8 ชม. · ชั่วโมงละ 12.50 บาท
+// ค่าขึ้นเวร บ / ด (SuperAdmin): เฉพาะแผนก OPD, IPD · นับชั่วโมงจริงตามเวลากะ ตั้งแต่ 16.00 (บ่าย 16-24 · ดึก 00-08 เฉพาะกะที่ต่อจากกลางคืน หรือเริ่ม 00.00) · ชั่วโมงละ 12.50 บาท (28/12/69-ฎ)
 const NIGHT_DEPTS = ['OPD', 'IPD'], NIGHT_RATE_H = 12.5;
-const nightPart = s => { const c = SHIFT_CATEGORY_MAP[s] || {}; return { b: c['บ'] || 0, d: c['ด'] || 0 }; };
+const nightPart = s => {   // ชั่วโมง { b: ช่วง 16.00-24.00, d: ช่วง 00.00-08.00 } ของกะนั้น · กะเช้า (เช่น ช6 06-14, ช716 07-16) = 0
+  const t = SHIFT_TYPES[s]; if (!t) return { b: 0, d: 0 };
+  const m = x => { const [h, mm] = x.split(':').map(Number); return h * 60 + mm; };
+  const a = m(t.start); let z = m(t.end); if (z <= a) z += 1440;
+  const ov = (lo, hi) => Math.max(0, Math.min(z, hi) - Math.max(a, lo)) / 60;
+  return { b: ov(960, 1440), d: ov(1440, 1920) + (a === 0 ? ov(0, 480) : 0) };
+};
 const NightSheet = ({ rows, ym, dept, person }) => {
   const list = sortRows(rows, dept).map(r => ({ r }));
   const grouped = !dept && !person && new Set(list.map(x => x.r.dept)).size > 1;
@@ -3779,7 +3785,7 @@ const NightSheet = ({ rows, ym, dept, person }) => {
     <div style={{ fontFamily: "'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
       {sheetHead(`ค่าขึ้นเวรบ่าย / ดึก ประจำเดือน${ymTh(ym)}`, `${person ? `${person} · ` : ''}แผนก ${dept || NIGHT_DEPTS.join(', ')} · ตั้งแต่ 16.00 น. ชั่วโมงละ ${NIGHT_RATE_H.toFixed(2)} บาท`)}
       <table style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse' }}>
-        <thead><tr><th style={PTH}>ที่</th><th style={{ ...PTH, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={{ ...PTH, textAlign: 'left' }}>กะที่ขึ้น (จำนวน)</th><th style={PTH}>เวรบ่าย<br />(เครดิต)</th><th style={PTH}>เวรดึก<br />(เครดิต)</th><th style={PTH}>ชั่วโมง</th><th style={{ ...PTH, background: '#E0E7FF', color: '#3730A3' }}>เป็นเงิน (บาท)</th></tr></thead>
+        <thead><tr><th style={PTH}>ที่</th><th style={{ ...PTH, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={{ ...PTH, textAlign: 'left' }}>กะที่ขึ้น (จำนวน)</th><th style={PTH}>ชม. บ่าย<br />(16-24)</th><th style={PTH}>ชม. ดึก<br />(00-08)</th><th style={PTH}>ชั่วโมงรวม</th><th style={{ ...PTH, background: '#E0E7FF', color: '#3730A3' }}>เป็นเงิน (บาท)</th></tr></thead>
         <tbody>
           {list.map(({ r }, i) => { const g = groupRows(list, i, grouped, 7, (arr, d) => sumRow(arr, `รวมแผนก ${d}`)); return <React.Fragment key={r.empId}>
             {g.head}
@@ -3798,7 +3804,7 @@ const NightSheet = ({ rows, ym, dept, person }) => {
           {list.length > 0 && sumRow(list, 'รวมทั้งหมด', true)}
         </tbody>
       </table>
-      <div style={{ marginTop: 6, fontSize: '7.5pt', color: '#475569', lineHeight: 1.5 }}>หมายเหตุ: นับทุกกะที่ขึ้นตามเครดิตเวรช่วงตั้งแต่ 16.00 น. (เครดิตบ่าย + ดึก, เครดิต 1 = 8 ชั่วโมง) เช่น บ = 8 ชม. · ด = 8 ชม. · ชบ = 8 ชม. · บด = 16 ชม. · คิดจากการลงเวลาจริง และรวมเวรในตารางที่ยังไม่ถึงวัน (ล่วงหน้า) ถึงวันที่พิมพ์</div>
+      <div style={{ marginTop: 6, fontSize: '7.5pt', color: '#475569', lineHeight: 1.5 }}>หมายเหตุ: นับชั่วโมงจริงตามเวลากะ ตั้งแต่ 16.00 น. เป็นต้นไป (บ่าย 16.00-24.00 · ดึก 00.00-08.00) เช่น บ = 8 ชม. · ด = 8 ชม. · ชบ = 8 ชม. · บด = 16 ชม. · ช21 / ช9 = 5 ชม. · บ4 = 4 ชม. · ช917 = 1 ชม. · ช716 / ช7 / ช6 / ช = 0 · คิดจากการลงเวลาจริง และรวมเวรในตารางที่ยังไม่ถึงวัน (ล่วงหน้า) ถึงวันที่พิมพ์</div>
       {sheetFoot(['ผู้จัดทำ', 'ผู้ตรวจสอบ (ฝ่ายบุคคล)', 'ผู้อนุมัติ'])}
     </div>);
 };
@@ -5169,7 +5175,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         buildOnTime={ids => ids.map(empId => { const e = employees[empId], rs = (recByEmp[empId] || []).filter(x => x.timeIn); return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, temp: isTempLevel(e.level), logs: rs.length, days: new Set(rs.map(x => x.date)).size, late: rs.some(x => x.isLate && Number(x.lateMinutes) > 0) }; }).filter(r => r.logs && !r.late)}
         buildNight={ids => ids.map(empId => { const e = employees[empId], c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr), cnt = {}; let b = 0, d = 0;
           Object.values(c.shiftsByDay).forEach(x => x.ui.forEach(u => { if ((u.type !== 'worked' && u.type !== 'pending') || !SHIFT_TYPES[u.shift]) return; const p = nightPart(u.shift); if (!p.b && !p.d) return; b += p.b; d += p.d; const k = cnt[u.shift] = cnt[u.shift] || { s: u.shift, n: 0, pend: 0 }; k.n++; if (u.type === 'pending') k.pend++; }));
-          return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, b: r2(b), d: r2(d), hours: r2((b + d) * 8), items: Object.values(cnt) }; }).filter(r => r.hours > 0)} />}
+          return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, b: r2(b), d: r2(d), hours: r2(b + d), items: Object.values(cnt) }; }).filter(r => r.hours > 0)} />}
       {otOpen && <OtReportModal ensureRange={ensureRange} kind={otOpen} schedules={schedules} role={role} user={user} employees={employees} swaps={swaps} records={records} defMonth={matrixMonth} defDept={filterDept} onClose={() => setOtOpen(false)} />}
       {adjCell && <AdjustModal user={user} employees={employees} schedules={schedules} records={records} settings={settings} targetId={adjCell.empId} fixedDate={adjCell.ds} onClose={() => setAdjCell(null)} onSent={async () => { setAdjCell(null); await reload(); }} />}
       {cellData && <Modal><div className="p-6">
