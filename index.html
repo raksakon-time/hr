@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3352,12 +3352,6 @@ const prTxt = s => PR_ABBR[s] || s;
 const prLen = s => [...s].filter(ch => !/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)).length;   // นับเฉพาะตัวที่กินที่ (ไม่นับสระบน-ล่าง วรรณยุกต์)
 const prSize = s => { const n = prLen(s); return n <= 1 ? '8.5pt' : n === 2 ? '7.5pt' : n === 3 ? '6.6pt' : '6pt'; };
 const prDec = n => `${+(+n).toFixed(2)}`;   // ช่องรวม / OT ใช้ทศนิยมเหมือนบนจอ: 38.5, +15.5
-const prFrac = n => {   // 2.625 -> 2 5/8 (ตัวเศษเล็ก) อ่านง่ายและไม่ล้นช่อง
-  const e = Math.round(n * 8); if (Math.abs(n * 8 - e) > 0.01) return Math.round(n * 100) / 100;
-  const w = Math.floor(e / 8), r = e % 8; if (!r) return w;
-  const g = r % 4 === 0 ? 4 : r % 2 === 0 ? 2 : 1, fr = <span style={{ fontSize: '5.6pt', fontWeight: 700, marginLeft: w ? 1 : 0 }}>{r / g}/{8 / g}</span>;
-  return <>{w ? w : ''}{fr}</>;
-};
 const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, daysArray, dayStr, schedules, getDaily, my, mm, dept, matrixMonth, workDays, pub, user }) => {
   const sum = mode === 'summary';   // หน้าสรุป OT: แสดงกะที่ลงเวลาจริง
   const now = new Date(), wkd = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], isWk = d => [0, 6].includes(new Date(my, mm - 1, d).getDay());
@@ -3428,12 +3422,12 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
           {cats.map((c, i) => (
             <tr key={c} style={{ pageBreakInside: 'avoid', background: '#FFFBEB' }}>
               <td colSpan="2" style={{ ...cell, textAlign: 'right', paddingRight: 5, fontWeight: 700 }}>{i === 0 && <span style={{ color: '#92400E', fontWeight: 600, marginRight: 6 }}>อัตรากำลัง/วัน</span>}กะ{c}</td>
-              {daysArray.map(d => { const n = getDaily(d)[c]; return <td key={d} style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: n ? '#0F172A' : '#CBD5E1' }}>{n ? prFrac(n) : '-'}</td>; })}
+              {daysArray.map(d => { const n = getDaily(d)[c]; return <td key={d} style={{ ...cell, fontSize: Number.isInteger(+n) ? '8pt' : '6.5pt', fontWeight: 700, color: n ? '#0F172A' : '#CBD5E1', letterSpacing: Number.isInteger(+n) ? 0 : '-0.2px' }}>{n ? prDec(n) : '-'}</td>; })}
               <td colSpan={types.length + (showLate ? 4 : 3)} style={cell}></td>
             </tr>))}
         </tbody>
       </table>
-      {used.length > 0 && <div style={{ marginTop: 4, fontSize: '7.5pt', color: '#475569' }}><b style={{ color: '#0F172A' }}>สัญลักษณ์:</b> {used.map(s => `${s} ${SHIFT_TYPES[s].start.replace(':', '.')}-${SHIFT_TYPES[s].end.replace(':', '.')}`).join(' · ')}{usedLeave.map(s => ` · ${PR_ABBR[s]} = ${s === 'Vac' ? 'พักร้อน' : s}`).join('')} · <span style={{ display: 'inline-block', padding: '0 3px', background: OFF_BG, border: '1px solid #CBD5E1', color: '#DC2626', fontWeight: 700, fontSize: '6.5pt', verticalAlign: 'middle' }}>Off</span> = วันหยุด · ช่องสีชมพู = เสาร์-อาทิตย์ · ตัวเลขเศษ เช่น 2<span style={{ fontSize: '5.6pt', fontWeight: 700 }}>5/8</span> = 2.625{sum && <> · <b style={{ color: '#DC2626', textDecoration: 'line-through' }}>ตัวแดงขีดฆ่า</b> = ขาดงาน · <span style={{ color: '#94A3B8' }}>สีเทา</span> = กะล่วงหน้า (ยังไม่ถึงวัน)</>}</div>}
+      {used.length > 0 && <div style={{ marginTop: 4, fontSize: '7.5pt', color: '#475569' }}><b style={{ color: '#0F172A' }}>สัญลักษณ์:</b> {used.map(s => `${s} ${SHIFT_TYPES[s].start.replace(':', '.')}-${SHIFT_TYPES[s].end.replace(':', '.')}`).join(' · ')}{usedLeave.map(s => ` · ${PR_ABBR[s]} = ${s === 'Vac' ? 'พักร้อน' : s}`).join('')} · <span style={{ display: 'inline-block', padding: '0 3px', background: OFF_BG, border: '1px solid #CBD5E1', color: '#DC2626', fontWeight: 700, fontSize: '6.5pt', verticalAlign: 'middle' }}>Off</span> = วันหยุด · ช่องสีชมพู = เสาร์-อาทิตย์{sum && <> · <b style={{ color: '#DC2626', textDecoration: 'line-through' }}>ตัวแดงขีดฆ่า</b> = ขาดงาน · <span style={{ color: '#94A3B8' }}>สีเทา</span> = กะล่วงหน้า (ยังไม่ถึงวัน)</>}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 36, marginTop: 26, padding: '0 24px', textAlign: 'center', fontSize: '9pt', pageBreakInside: 'avoid' }}>
         {[sum ? 'ผู้รับรอง (หัวหน้าแผนก)' : 'ผู้จัดตาราง (หัวหน้าแผนก)', 'ผู้ตรวจสอบ (ฝ่ายบุคคล)', 'ผู้อนุมัติ'].map(t => <div key={t}><div style={{ borderBottom: '1.5px dotted #64748B', height: 22 }}></div><div style={{ marginTop: 3, fontWeight: 700 }}>{t}</div><div style={{ color: '#475569' }}>(..................................................)</div><div style={{ color: '#475569' }}>วันที่ ......../......../........</div></div>)}
       </div>
