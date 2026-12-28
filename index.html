@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ซ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -4234,7 +4234,9 @@ const EmpAdmin = ({ user, reload, superUser = false }) => {
   const list = all.filter(e => (f === 'all' ? !e.off && !e.orphan : f === 'none' ? e.st === 'none' : f === 'check' ? CHECK.includes(e.st) : e.off)
     && (!dept || e.dept === dept) && (!ql || (e.id + ' ' + e.fname + ' ' + e.lname).toLowerCase().includes(ql)))
     .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
-  const after = async r => { if (r?.status !== 'success') return false; if (r.warn) await Swal.fire({ icon: 'warning', title: 'บันทึกแล้วบางส่วน', text: r.warn, confirmButtonColor: themeHex('p') }); await load(); reload && reload(); return true; };
+  // บันทึกเร็วขึ้น (28/12/69-ซ): ไม่รอโหลดรายชื่อ / ข้อมูลทั้งแอปใหม่ก่อนปิดหน้าต่าง — แก้รายการบนจอทันที แล้วดึงข้อมูลจริงตามหลังเงียบ ๆ
+  const refresh = () => { load(); reload && reload(); };
+  const after = async r => { if (r?.status !== 'success') return false; if (r.warn) Swal.fire({ icon: 'warning', title: 'บันทึกแล้วบางส่วน', text: r.warn, confirmButtonColor: themeHex('p') }); refresh(); return true; };
   const ST = {
     ok: ['fa-check', 'bg-emerald-50 text-emerald-800 border-emerald-200', e => 'มีบัญชี · ' + (lvOf(e).role || 'User')],
     none: ['fa-plus', 'bg-amber-50 text-amber-900 border-amber-200', () => 'ยังไม่มีบัญชี'],
@@ -4248,18 +4250,33 @@ const EmpAdmin = ({ user, reload, superUser = false }) => {
   };
   const chip = e => { const [ic, cl, t] = ST[e.st]; return <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold ${cl}`}><i className={`fa-solid ${ic}`} aria-hidden="true"></i>{t(e)}</span>; };
   const openNew = () => setForm({ isNew: true, empId: '', fname: '', lname: '', dept: dept && dept !== 'ADMIN' ? dept : '', level: 'เจ้าหน้าที่', start: '', manage: '', password: '', createLeave: true });
-  const openEdit = e => { if (e.orphan) return; setForm({ isNew: false, rate: rates[e.id] ?? '', empId: e.id, fname: e.fname, lname: e.lname, dept: e.dept, level: EMP_LV.includes(e.level) ? e.level : 'เจ้าหน้าที่', start: e.start, manage: e.manage, off: e.off, st: e.st, createLeave: e.st === 'none' }); };
+  const openEdit = e => { if (e.orphan) return; const f0 = { isNew: false, rate: rates[e.id] ?? '', empId: e.id, fname: e.fname, lname: e.lname, dept: e.dept, level: EMP_LV.includes(e.level) ? e.level : 'เจ้าหน้าที่', start: e.start, manage: e.manage, off: e.off, st: e.st, createLeave: e.st === 'none' }; setForm({ ...f0, orig: f0 }); };
+  const EMP_KEYS = ['fname', 'lname', 'dept', 'level', 'start', 'manage'];
   const save = async () => {
     const p = { ...form, token: user.st, empId: form.empId.trim().toUpperCase(), start: form.start ? fmtDMY(form.start) : '' };
-    delete p.tried; delete p.rate;
+    delete p.tried; delete p.rate; delete p.orig; delete p.st; delete p.off;
     if (fmBad || !p.empId || !p.fname.trim() || !p.dept.trim()) { setForm(s => ({ ...s, tried: true })); return; }   // ข้อความเตือนขึ้นใต้ช่องที่ผิด
-    const r = await sendToGoogleSheet('empSave', p);
-    if (r?.status === 'success' && superUser && String(form.rate ?? '') !== String(rates[p.empId] ?? '')) {   // ค่าเวรบันทึกแยกในชีต Rates (SuperAdmin)
-      const rr = await postToSheet_('setRate', { token: user.st, empId: p.empId, rate: form.rate === '' ? '' : Number(form.rate) });
+    const o = form.orig, rateCh = superUser && String(form.rate ?? '') !== String(rates[p.empId] ?? '');
+    const empCh = !o || form.createLeave !== o.createLeave || EMP_KEYS.some(k => String(form[k] ?? '').trim() !== String(o[k] ?? '').trim());
+    if (!empCh && !rateCh) { setForm(null); return; }   // ไม่ได้แก้อะไร ปิดได้เลย
+    if (o && o.st === 'mismatch') p.syncLeave = true;   // แผนกในระบบลาไม่ตรง: บันทึกแล้วปรับให้ตรงด้วย
+    const saveRate = () => postToSheet_('setRate', { token: user.st, empId: p.empId, rate: form.rate === '' ? '' : Number(form.rate) }).then(rr => {   // ค่าเวรบันทึกแยกในชีต Rates (SuperAdmin)
       if (rr?.status === 'success') setRates(m => { const n = { ...m }; if (rr.rate) n[p.empId] = rr.rate; else delete n[p.empId]; return n; });
       else Swal.fire({ icon: 'warning', title: 'บันทึกค่าเวรไม่สำเร็จ', text: rr?.message || 'ลองใหม่อีกครั้ง' });
-    }
-    if (await after(r)) { setForm(null); if (form.isNew && p.password) Swal.fire({ icon: 'success', title: 'เพิ่มพนักงานแล้ว', html: `รหัส <b>${p.empId}</b> · รหัสผ่านเริ่มต้น <b>${p.password}</b><br><span style="font-size:13px;color:#64748b">แจ้งพนักงานแล้วให้เปลี่ยนเมื่อเข้าใช้ครั้งแรก</span>`, confirmButtonColor: themeHex('p') }); }
+      return rr;
+    });
+    let r;
+    if (!empCh) { busyAdd(1); try { r = await saveRate(); } finally { busyAdd(-1); } if (r?.status === 'success') setForm(null); return; }   // แก้แค่ค่าเวร
+    if (rateCh && !p.isNew) { const [a] = await Promise.all([sendToGoogleSheet('empSave', p), saveRate()]); r = a; }   // ส่งพร้อมกัน
+    else { r = await sendToGoogleSheet('empSave', p); if (r?.status === 'success' && rateCh) saveRate(); }
+    if (r?.status !== 'success') return;
+    const row = { id: p.empId, fname: p.fname.trim(), lname: (p.lname || '').trim(), dept: p.dept.trim(), level: p.level, start: p.start, manage: (p.manage || '').trim() };
+    setD(x => x && ({ ...x, emps: p.isNew ? [...x.emps, { ...row, off: false, hasPw: !!p.password }] : x.emps.map(e => e.id === p.empId ? { ...e, ...row } : e),
+      leave: r.leave?.ok && x.leave ? { ...x.leave, [p.empId]: { ...(x.leave[p.empId] || { status: 'active' }), name: `${row.fname} ${row.lname}`.trim(), department: row.dept, role: x.leave[p.empId]?.role || (row.level === 'หัวหน้า' ? 'HOD' : 'User') } } : x.leave }));
+    setForm(null);
+    if (form.isNew && p.password) Swal.fire({ icon: 'success', title: 'เพิ่มพนักงานแล้ว', html: `รหัส <b>${p.empId}</b> · รหัสผ่านเริ่มต้น <b>${p.password}</b><br><span style="font-size:13px;color:#64748b">แจ้งพนักงานแล้วให้เปลี่ยนเมื่อเข้าใช้ครั้งแรก</span>`, confirmButtonColor: themeHex('p') });
+    if (r.warn) Swal.fire({ icon: 'warning', title: 'บันทึกแล้วบางส่วน', text: r.warn, confirmButtonColor: themeHex('p') });
+    refresh();
   };
   const reset = async () => {
     const ok = await Swal.fire({ icon: 'question', title: 'รีเซ็ตรหัสผ่าน?', text: `ตั้งรหัสผ่านชั่วคราวใหม่ให้ ${form.empId} (ใช้ทั้งระบบลงเวลาและระบบลา)`, showCancelButton: true, confirmButtonText: 'รีเซ็ต', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p') });
@@ -4282,13 +4299,13 @@ const EmpAdmin = ({ user, reload, superUser = false }) => {
     const mm = all.filter(e => e.st === 'mismatch');
     const ok = await Swal.fire({ icon: 'question', title: `ปรับแผนกในระบบลา ${mm.length} คน?`, text: 'ใช้แผนกตามระบบลงเวลา', showCancelButton: true, confirmButtonText: 'ปรับให้ตรง', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p') });
     if (!ok.isConfirmed) return;
-    for (const e of mm) await sendToGoogleSheet('empSave', { token: user.st, isNew: false, empId: e.id, fname: e.fname, lname: e.lname, dept: e.dept, level: EMP_LV.includes(e.level) ? e.level : 'เจ้าหน้าที่', start: e.start, manage: e.manage });
-    await load(); reload && reload();
+    await Promise.all(mm.map(e => sendToGoogleSheet('empSave', { token: user.st, isNew: false, syncLeave: true, empId: e.id, fname: e.fname, lname: e.lname, dept: e.dept, level: EMP_LV.includes(e.level) ? e.level : 'เจ้าหน้าที่', start: e.start, manage: e.manage })));
+    refresh();
   };
   const offLv = async () => {   // ลาออกแล้ว แต่บัญชีระบบลายังเปิด
     const xs = all.filter(e => e.st === 'offlv');
-    for (const e of xs) await sendToGoogleSheet('empClose', { token: user.st, empId: e.id, active: false });
-    await load();
+    await Promise.all(xs.map(e => sendToGoogleSheet('empClose', { token: user.st, empId: e.id, active: false })));
+    load();
   };
   const canPick = e => e.st === 'none';
   const F = (k, v) => setForm(s => ({ ...s, [k]: v }));
@@ -5030,7 +5047,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   );
   if (adminTab === 'emps' && role === 'admin') return (
     <div className="space-y-4">
-      {panel(<EmpAdmin user={user} reload={reload} superUser={isSuper} />)}
+      {panel(<EmpAdmin user={user} reload={reload0} superUser={isSuper} />)}
     </div>
   );
   if (adminTab === 'audit') return (
