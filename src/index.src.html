@@ -80,7 +80,7 @@ input[type=date], input[type=month], input[type=time] { min-width: 0; max-width:
 :root{--sat:env(safe-area-inset-top,0px)}
 /* iOS 27 (เว็บแอปที่ติดตั้งใหม่): ระบบกันแถบนาฬิกาไว้เอง หน้าเว็บเริ่มใต้แถบ แต่ยังรายงาน safe-area-inset-top ซ้ำ -> ไม่เว้นซ้ำ และให้แถบเป็นสีหลักของแอป (28/12/69-ณ) */
 html[data-rt-inset]{--sat:0px}
-html[data-rt-app]{background:rgb(var(--primary))}   /* เว็บแอปบน iPhone: แถบนาฬิกาที่ระบบกันไว้ใช้สีพื้นของหน้า -> ให้เป็นสีหลัก */
+html[data-rt-app],html[data-rt-app] body{background:rgb(var(--primary))}   /* iOS 27: แถบนาฬิกาที่ระบบวาดเองใช้สีพื้นของ body -> ให้เป็นสีหลัก (เนื้อหาแต่ละหน้ามีพื้นของตัวเองอยู่แล้ว) */   /* เว็บแอปบน iPhone: แถบนาฬิกาที่ระบบกันไว้ใช้สีพื้นของหน้า -> ให้เป็นสีหลัก */
 html[data-rt-inset] .rt-sbar{display:none}
 .rt-sbar{position:fixed;top:0;left:0;right:0;height:var(--sat);background:rgb(var(--primary));z-index:9999;pointer-events:none;transition:background-color .2s}
 html[data-rt-hero]:not([data-rt-scrolled]) .rt-sbar{background:transparent}
@@ -244,7 +244,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ต';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ถ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
