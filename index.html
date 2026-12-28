@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '27/12/69-ฎ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3351,6 +3351,7 @@ const PR_ABBR = { 'พักร้อน': 'พร', 'Vac': 'พร', 'ลาช
 const prTxt = s => PR_ABBR[s] || s;
 const prLen = s => [...s].filter(ch => !/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)).length;   // นับเฉพาะตัวที่กินที่ (ไม่นับสระบน-ล่าง วรรณยุกต์)
 const prSize = s => { const n = prLen(s); return n <= 1 ? '8.5pt' : n === 2 ? '7.5pt' : n === 3 ? '6.6pt' : '6pt'; };
+const prDec = n => `${+(+n).toFixed(2)}`;   // ช่องรวม / OT ใช้ทศนิยมเหมือนบนจอ: 38.5, +15.5
 const prFrac = n => {   // 2.625 -> 2 5/8 (ตัวเศษเล็ก) อ่านง่ายและไม่ล้นช่อง
   const e = Math.round(n * 8); if (Math.abs(n * 8 - e) > 0.01) return Math.round(n * 100) / 100;
   const w = Math.floor(e / 8), r = e % 8; if (!r) return w;
@@ -3419,9 +3420,9 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
               <td style={{ ...cell, textAlign: 'left', padding: '2px 4px', lineHeight: 1.15 }}><div style={{ fontWeight: 700 }}>{r.fname} {r.lname}</div><div style={{ color: '#64748B', fontSize: '6.5pt', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.empId} · {r.level}</div></td>
               {daysArray.map(d => { const sd = r.shiftsByDay[d] || { ui: [] }, list = sum ? sd.ui.map(e => e.shift) : (schedules[dayStr(d)]?.[r.empId]?.shifts || []).filter(Boolean), off = offOnly(list); return <td key={d} style={{ ...cell, background: sum && sd.absent ? '#FEF2F2' : off ? OFF_BG : isWk(d) ? pink : undefined }}>{sum ? (sd.ui.length ? sd.ui.map(sumCell) : <span style={{ color: '#CBD5E1' }}>-</span>) : list.map(shiftCell)}</td>; })}
               {types.map(t => <td key={t} style={{ ...cell, fontSize: '8pt', color: r.shiftCounts[t] ? '#9D174D' : '#CBD5E1', background: '#FFF7FB' }}>{r.shiftCounts[t] || 0}</td>)}
-              <td style={{ ...cell, fontSize: '8pt', fontWeight: 700 }}>{prFrac(r.credit)}</td>
+              <td style={{ ...cell, fontSize: '8pt', fontWeight: 700 }}>{prDec(r.credit)}</td>
               <td style={{ ...cell, color: '#64748B' }}>{r.temp ? '-' : workDays}</td>
-              <td style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: '#9D174D' }}>{r.temp ? '-' : r.ot > 0 ? <>+{prFrac(r.ot)}</> : r.ot < 0 ? <>-{prFrac(-r.ot)}</> : 0}</td>
+              <td style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: '#9D174D' }}>{r.temp ? '-' : r.ot > 0 ? `+${prDec(r.ot)}` : r.ot < 0 ? `-${prDec(-r.ot)}` : 0}</td>
               {showLate && <td style={{ ...cell, fontWeight: 700, color: '#DC2626' }}>{r.late > 0 ? r.late : '-'}</td>}
             </tr>))}
           {cats.map((c, i) => (
