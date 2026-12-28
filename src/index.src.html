@@ -15,8 +15,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="application-name" content="RStime">
 <script>(function () { try {   /* ตรวจว่า iOS กันแถบนาฬิกาไว้เองหรือไม่ (หน้าเว็บสั้นกว่าจอเท่าความสูงแถบ) */
-  var sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  var sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches;
   if (!sa || !/iP(hone|od|ad)/.test(navigator.userAgent)) return;
+  document.documentElement.setAttribute('data-rt-app', '');
   var f = function () { var p = innerHeight > innerWidth, gap = (p ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width)) - innerHeight;
     if (gap > 80) return;   /* คีย์บอร์ดเปิด: คงค่าเดิม */
     document.documentElement.toggleAttribute('data-rt-inset', p && gap >= 20); };
@@ -78,7 +79,8 @@ input[type=date], input[type=month], input[type=time] { min-width: 0; max-width:
 /* แถบบนเต็มจอแบบเฟซบุ๊ก (27/12/69-ญ): แอปวาดใต้แถบนาฬิกา/แบต · แถบสีธีมรองหลังตัวเลขสีขาว · หน้าแรกตอนอยู่บนสุดให้ภาพหัวแอปโชว์เต็ม */
 :root{--sat:env(safe-area-inset-top,0px)}
 /* iOS 27 (เว็บแอปที่ติดตั้งใหม่): ระบบกันแถบนาฬิกาไว้เอง หน้าเว็บเริ่มใต้แถบ แต่ยังรายงาน safe-area-inset-top ซ้ำ -> ไม่เว้นซ้ำ และให้แถบเป็นสีหลักของแอป (28/12/69-ณ) */
-html[data-rt-inset]{--sat:0px;background:rgb(var(--primary))}
+html[data-rt-inset]{--sat:0px}
+html[data-rt-app]{background:rgb(var(--primary))}   /* เว็บแอปบน iPhone: แถบนาฬิกาที่ระบบกันไว้ใช้สีพื้นของหน้า -> ให้เป็นสีหลัก */
 html[data-rt-inset] .rt-sbar{display:none}
 .rt-sbar{position:fixed;top:0;left:0;right:0;height:var(--sat);background:rgb(var(--primary));z-index:9999;pointer-events:none;transition:background-color .2s}
 html[data-rt-hero]:not([data-rt-scrolled]) .rt-sbar{background:transparent}
@@ -242,7 +244,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ณ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ด';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2789,6 +2791,14 @@ function SlideClock({ out, label, onDone }) {
   </>);
 }
 
+// แตะบรรทัดเวอร์ชัน 3 ครั้ง: แสดงค่าจอ (ช่วยตรวจแถบนาฬิกาบน iPhone)
+let scrTap = 0, scrTapT = 0;
+const scrDiag = () => {
+  const n = Date.now(); scrTap = n - scrTapT < 600 ? scrTap + 1 : 1; scrTapT = n; if (scrTap < 3) return; scrTap = 0;
+  const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden'; document.body.appendChild(t); const sat = t.offsetHeight; t.remove();
+  const m = q => matchMedia(q).matches ? 'Y' : 'n', h = document.documentElement;
+  Swal.fire({ title: 'ค่าจอ', html: `<div style="text-align:left;font-size:13px;line-height:1.7">standalone: ${navigator.standalone} · dm-standalone: ${m('(display-mode: standalone)')} · fullscreen: ${m('(display-mode: fullscreen)')}<br>inner: ${innerWidth}×${innerHeight} · screen: ${screen.width}×${screen.height}<br>safe-top: ${sat}px · inset: ${h.hasAttribute('data-rt-inset') ? 'Y' : 'n'} · app: ${h.hasAttribute('data-rt-app') ? 'Y' : 'n'}<br>${(navigator.userAgent.match(/OS [\d_]+/) || [''])[0]}</div>`, confirmButtonColor: themeHex('p') });
+};
 function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt }) {
   const [type, setType] = useState(null), [picEdit, setPicEdit] = useState(false);
   useEffect(() => { onForm(type || false); return () => onForm(false); }, [type]);   // 'in' | 'out' — หน้าออกงานใช้แถบสีแดง
@@ -2836,7 +2846,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
         <span className="text-xs font-bold text-primary whitespace-nowrap">ตารางเวร <i className="fa-solid fa-chevron-right ml-0.5" aria-hidden="true"></i></span>
       </button>
       {leave && <LeaveMini leave={leave} onOpen={() => setTab('leave')} />}
-      <p className="mt-4 text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
+      <p className="mt-4 text-xs text-slate-500" onClick={scrDiag}>ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
     </div>
   );
   const props = { user, now, records, setRecords, avatar: scanPic || avatar, onBack: () => setType(null), onDone: () => setType(null) };   // หน้าลงเวลาเข้า/ออก: รูปสแกนล่าสุด
