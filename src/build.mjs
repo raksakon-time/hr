@@ -1,5 +1,6 @@
 // สร้าง index.html (ใช้งานจริง) จาก src/index.src.html
-// แปลง JSX ล่วงหน้า (เดิมให้ Babel แปลงในเบราว์เซอร์ทุกครั้งที่เปิดแอป ช้า 1-5 วินาที) และตัดคอมเมนต์ / ช่องว่าง
+// แปลง JSX ล่วงหน้า (เดิมให้ Babel แปลงในเบราว์เซอร์ทุกครั้งที่เปิดแอป ช้า 1-5 วินาที) และตัดคอมเมนต์
+// ห้ามบีบโค้ดเป็นบรรทัดเดียว: Apps Script ตัดบรรทัดที่ยาวมากทิ้ง (หน้าเว็บใน Apps Script ว่างเปล่า)
 // วิธีใช้: node src/build.mjs   (ต้องมี esbuild)  · แก้โค้ดที่ src/index.src.html เท่านั้น แล้วสร้างใหม่
 import fs from 'fs';
 import path from 'path';
@@ -12,7 +13,7 @@ const re = /<script type="text\/babel" data-presets="react">([\s\S]*?)<\/script>
 let n = 0;
 const out = src.replace(re, (_, code) => {
   n++;
-  const r = esbuild.transformSync(code, { loader: 'jsx', jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment', target: 'es2020', minifyWhitespace: true, legalComments: 'none', charset: 'utf8' });
+  const r = esbuild.transformSync(code, { loader: 'jsx', jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment', target: 'es2020', legalComments: 'none', charset: 'utf8' });
   if (/<\/script/i.test(r.code)) throw new Error('compiled code contains </script');
   return '<script>' + r.code + '</script>';
 });
