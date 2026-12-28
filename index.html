@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3006,7 +3006,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
     return rs.some(r => !r.timeOut && ds < todayStr) ? 'miss' : rs.some(r => r.isLate) ? 'late' : rs.some(r => !r.timeOut) ? 'open' : 'ok'; };
   const DOT = { ok: 'bg-emerald-500', late: 'bg-amber-500', miss: 'bg-rose-600', open: 'bg-slate-400' };
   const mine = Object.keys(byDate).filter(d => d.startsWith(ym)).flatMap(d => byDate[d]);
-  const sumWork = parseInt(settings?.standardWorkDays?.[ym]) || 22;
+  const sumWork = wdOf(user.id, ym, parseInt(settings?.standardWorkDays?.[ym]) || 22);
   let credit = 0, nLeave = 0;
   for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
     const ds = ymd(y, m + 1, d), recs = byDate[ds] || [], sched = shiftsOf(schedules, ds, user.id), worked = recs.map(r => r.shiftId);
@@ -3014,7 +3014,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
     if (sched.some(s => ['Vac', 'พักร้อน', 'ลา', 'ป่วย', 'ลาชั่วโมง'].includes(s))) nLeave++;
     sched.filter(s => !worked.includes(s)).forEach(s => { credit += ds >= todayStr ? creditOf(s) : (PAID.includes(s) ? 1 : 0); });
   }
-  const f3s = n => +(+n).toFixed(3), otM = credit - sumWork;
+  const f3s = n => +(+n).toFixed(3), otM = otOf(user.id, credit, sumWork);
   const nOn = new Set(mine.filter(r => !r.isLate).map(r => r.date)).size, nLate = mine.filter(r => r.isLate).length;
   const nMiss = new Set(mine.filter(r => !r.timeOut && r.date < todayStr).map(r => r.date)).size;
   const selRecs = (byDate[sel] || []).slice().sort((a, b) => String(a.timeIn).localeCompare(String(b.timeIn)));
@@ -3022,7 +3022,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
   const t0 = new Date(), mon = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - ((t0.getDay() + 6) % 7) + (mode === 'next' ? 7 : 0));
   const week = Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
   // กราฟเครดิตสะสมของเดือนที่ดู
-  const workDays = parseInt(settings?.standardWorkDays?.[`${y}-${pad(m + 1)}`]) || 22;
+  const workDays = wdOf(user.id, ym, parseInt(settings?.standardWorkDays?.[`${y}-${pad(m + 1)}`]) || 22);
   const mc = monthCredits(y, m + 1, user.id, records, schedules, todayStr);
   let acc = 0; const cum = mc.map(x => (acc += x.c));
   const isThisMonth = todayStr.startsWith(`${y}-${pad(m + 1)}`), tIdx = isThisMonth ? new Date().getDate() - 1 : (todayStr > ymd(y, m + 1, 1) ? cum.length - 1 : -1);
@@ -3134,7 +3134,7 @@ function MyHistoryView({ user, records, schedules, settings, now, ensureRange })
   const late = mine.filter(r => r.isLate).length, lateMin = mine.reduce((a, r) => a + (r.isLate ? Number(r.lateMinutes) || 0 : 0), 0);
 
   // สรุปเดือน: เครดิตรวม (วิธีเดียวกับหน้าสรุป OT ของหัวหน้า), วันทำงาน, พักร้อน, ลา, OT
-  const [y, m] = month.split('-').map(Number), today = fmtInput(now), workDays = parseInt(settings?.standardWorkDays?.[month]) || 22;
+  const [y, m] = month.split('-').map(Number), today = fmtInput(now), workDays = wdOf(user.id, month, parseInt(settings?.standardWorkDays?.[month]) || 22);
   let credit = 0, vac = 0, leave = 0, hourly = 0;
   for (let d = 1, n = new Date(y, m, 0).getDate(); d <= n; d++) {
     const ds = ymd(y, m, d), recs = mine.filter(r => r.date === ds), sched = shiftsOf(schedules, ds, user.id), worked = recs.map(r => r.shiftId);
@@ -3144,7 +3144,7 @@ function MyHistoryView({ user, records, schedules, settings, now, ensureRange })
     if (sched.includes('ลาชั่วโมง')) hourly++;
     sched.filter(s => !worked.includes(s)).forEach(s => { credit += ds >= today ? creditOf(s) : (PAID.includes(s) ? 1 : 0); });
   }
-  const f = n => +n.toFixed(3), ot = credit - workDays;
+  const f = n => +n.toFixed(3), ot = otOf(user.id, credit, workDays);
   const daysWorked = new Set(mine.map(r => r.date)).size, onTimeDays = new Set(mine.filter(r => !r.isLate).map(r => r.date)).size;
   // กราฟแท่ง: ชั่วโมงทำงานรายวัน (เครดิต × 8) ของเดือนที่เลือก
   const nDays = new Date(y, m, 0).getDate(), hrs = Array.from({ length: nDays }, (_, i) => mine.filter(r => r.date === ymd(y, m, i + 1)).reduce((a, r) => a + (Number(r.credit) || 0) * 8, 0));
@@ -3242,6 +3242,10 @@ const EXTRA_MD = ['12-31', '01-01', '05-01'];
 const isExtraDay = d => EXTRA_MD.includes(String(d).slice(5, 10));
 const extraDaysIn = ym => EXTRA_MD.filter(md => md.slice(0, 2) === ym.slice(5, 7)).map(md => `${ym.slice(0, 4)}-${md}`);
 const extraOf = (schedules, empId, ym) => Math.round(extraDaysIn(ym).reduce((a, d) => a + (schedules[d]?.[empId]?.shifts || []).reduce((b, s) => b + workCredit(s), 0), 0) * 1000) / 1000;
+// กติกาเฉพาะคน: รหัส 4101 ได้วันหยุดเดือนละ 6 วัน (วันทำการ = จำนวนวันในเดือน − 6) และเครดิตเวร (OT) ไม่ติดลบ
+const EMP_WD_RULE = { '4101': { off: 6, noNeg: true } };
+const wdOf = (empId, ym, std) => { const r = EMP_WD_RULE[empId]; if (!r) return std; const [y, m] = String(ym).split('-').map(Number); return new Date(y, m, 0).getDate() - r.off; };
+const otOf = (empId, credit, wd) => { const v = credit - wd; return EMP_WD_RULE[empId]?.noNeg ? Math.max(0, v) : v; };
 const extraItems = (schedules, employees, records, dept, from, to) => {
   const out = [], today = fmtInput(new Date());
   Object.keys(schedules).filter(d => d >= from && d <= to && isExtraDay(d)).sort().forEach(d => Object.entries(schedules[d] || {}).forEach(([id, v]) => {
@@ -3433,7 +3437,7 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
               {daysArray.map(d => { const sd = r.shiftsByDay[d] || { ui: [] }, list = sum ? sd.ui.map(e => e.shift) : (schedules[dayStr(d)]?.[r.empId]?.shifts || []).filter(Boolean), off = offOnly(list); return <td key={d} style={{ ...cell, background: sum && sd.absent ? '#FEF2F2' : off ? OFF_BG : isWk(d) ? pink : undefined }}>{sum ? (sd.ui.length ? sd.ui.map(sumCell) : <span style={{ color: '#CBD5E1' }}>-</span>) : list.map(shiftCell)}</td>; })}
               {types.map(t => <td key={t} style={{ ...cell, fontSize: '8pt', color: r.shiftCounts[t] ? '#9D174D' : '#CBD5E1', background: '#FFF7FB' }}>{r.shiftCounts[t] || 0}</td>)}
               <td style={{ ...cell, fontSize: '8pt', fontWeight: 700 }}>{prDec(r.credit)}</td>
-              <td style={{ ...cell, color: '#64748B' }}>{r.temp ? '-' : workDays}</td>
+              <td style={{ ...cell, color: '#64748B' }}>{r.temp ? '-' : (r.wd ?? workDays)}</td>
               <td style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: '#9D174D' }}>{r.temp ? prDec(r.credit) : r.ot > 0 ? `+${prDec(r.ot)}` : r.ot < 0 ? `-${prDec(-r.ot)}` : 0}</td>
               {hasExtra && <td style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: '#92400E', background: '#FFFBEB' }}>{r.extra ? `+${prDec(r.extra)}` : '-'}</td>}
               {showLate && <td style={{ ...cell, fontWeight: 700, color: '#DC2626' }}>{r.late > 0 ? r.late : '-'}</td>}
@@ -3635,9 +3639,11 @@ const TempWorkSheet = ({ items, employees, dept, from, to }) => {
 const LATE_BAHT = 5;
 const payCalc = (r, rate) => { const base = r.temp ? r.credit : Math.max(0, r.ot || 0), shifts = r2(base + (r.extra || 0)), gross = r2(shifts * (rate || 0)), cut = (r.late || 0) * LATE_BAHT; return { base: r2(base), shifts, gross, cut, net: r2(gross - cut) }; };
 const baht = n => (+n || 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const PaySheet = ({ rows, rates, employees, ym, dept, workDays }) => {
+const PaySheet = ({ rows, rates, employees, ym, dept, workDays, person }) => {
   const B = '1px solid #E2E8F0', td = { border: B, padding: '3px 5px', fontSize: '8.5pt', textAlign: 'center' }, th = { ...td, fontWeight: 600, color: '#475569', background: '#F8FAFC', fontSize: '8pt' };
-  const list = rows.map(r => ({ r, rate: rates[r.empId] || 0, c: payCalc(r, rates[r.empId]) }));
+  const list = rows.slice().sort((a, b) => (dept ? 0 : String(a.dept).localeCompare(String(b.dept), 'th')) || String(a.empId).localeCompare(String(b.empId))).map(r => ({ r, rate: rates[r.empId] || 0, c: payCalc(r, rates[r.empId]) }));
+  const grouped = !dept && !person && new Set(list.map(x => x.r.dept)).size > 1;
+  const sub = arr => arr.reduce((a, x) => ({ gross: a.gross + x.c.gross, cut: a.cut + x.c.cut, net: a.net + x.c.net, late: a.late + (x.r.late || 0) }), { gross: 0, cut: 0, net: 0, late: 0 });
   const T = list.reduce((a, x) => ({ gross: a.gross + x.c.gross, cut: a.cut + x.c.cut, net: a.net + x.c.net, late: a.late + (x.r.late || 0) }), { gross: 0, cut: 0, net: 0, late: 0 });
   const sign = t => <div style={{ textAlign: 'center', fontSize: '9pt' }}><div style={{ borderBottom: '1.5px dotted #64748B', height: 22 }}></div><div style={{ marginTop: 3, fontWeight: 700 }}>{t}</div><div style={{ color: '#64748B', fontSize: '8pt' }}>วันที่ ........./........./.........</div></div>;
   return (
@@ -3647,21 +3653,25 @@ const PaySheet = ({ rows, rates, employees, ym, dept, workDays }) => {
         <div><div className="font-head" style={{ fontSize: '14pt', fontWeight: 600, lineHeight: 1.2 }}>โรงพยาบาลรักษ์สกล</div><div style={{ fontSize: '8.5pt', color: '#64748B' }}>ระบบลงเวลา · เอกสารลับ เฉพาะผู้มีสิทธิ์</div></div>
       </div>
       <div className="font-head" style={{ marginTop: 10, fontSize: '15pt', fontWeight: 600 }}>สรุปค่าตอบแทน OT ประจำเดือน{ymTh(ym)}</div>
-      <div style={{ fontSize: '10pt', color: '#475569' }}>แผนก {dept || 'ทุกแผนก'} · วันทำการมาตรฐาน {workDays} วัน · หักมาสายนาทีละ {LATE_BAHT} บาท</div>
+      <div style={{ fontSize: '10pt', color: '#475569' }}>{person ? `${person} · ` : ''}แผนก {dept || 'ทุกแผนก'} · วันทำการมาตรฐาน {workDays} วัน · หักมาสายนาทีละ {LATE_BAHT} บาท</div>
       <table style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr><th style={th}>ที่</th><th style={{ ...th, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={th}>ค่าเวร<br />(บาท)</th><th style={th}>OT / รวม<br />(เวร)</th><th style={th}>Extra<br />(เวร)</th><th style={th}>เวรที่จ่าย</th><th style={th}>เป็นเงิน</th><th style={th}>สาย<br />(นาที)</th><th style={th}>หักสาย<br />(×{LATE_BAHT})</th><th style={{ ...th, background: '#FEF3C7', color: '#92400E' }}>สุทธิ (บาท)</th></tr></thead>
         <tbody>
-          {list.map(({ r, rate, c }, i) => <tr key={r.empId} style={{ pageBreakInside: 'avoid', background: i % 2 ? '#FCFCFD' : '#fff' }}>
+          {list.map(({ r, rate, c }, i) => <React.Fragment key={r.empId}>
+            {grouped && (i === 0 || list[i - 1].r.dept !== r.dept) && <tr style={{ background: '#F1F5F9', pageBreakAfter: 'avoid' }}><td colSpan="10" style={{ ...td, textAlign: 'left', fontWeight: 700, color: '#334155' }}>แผนก {r.dept || '-'}</td></tr>}
+            <tr style={{ pageBreakInside: 'avoid', background: i % 2 ? '#FCFCFD' : '#fff' }}>
             <td style={{ ...td, color: '#64748B' }}>{i + 1}</td>
             <td style={{ ...td, textAlign: 'left' }}><b>{r.fname} {r.lname}</b><div style={{ fontSize: '7pt', color: '#94A3B8' }}>{r.empId} · {r.level || ''}</div></td>
-            <td style={{ ...td, color: rate ? '#0F172A' : '#DC2626' }}>{rate ? baht(rate) : 'ยังไม่ตั้ง'}</td>
+            <td style={{ ...td, color: rate ? '#0F172A' : '#DC2626' }}>{rate ? baht(rate) : 'ยังไม่ตั้ง'}{!r.temp && r.wd !== workDays && <div style={{ fontSize: '6.5pt', color: '#94A3B8' }}>ทำการ {r.wd} วัน</div>}</td>
             <td style={td}>{r.temp ? <>{prDec(c.base)}<div style={{ fontSize: '6.5pt', color: '#94A3B8' }}>รวม</div></> : (r.ot || 0) > 0 ? `+${prDec(r.ot)}` : <span style={{ color: '#94A3B8' }}>{prDec(r.ot || 0)}</span>}</td>
             <td style={td}>{r.extra ? `+${prDec(r.extra)}` : '-'}</td>
             <td style={{ ...td, fontWeight: 700 }}>{prDec(c.shifts)}</td>
             <td style={td}>{baht(c.gross)}</td>
             <td style={{ ...td, color: r.late ? '#DC2626' : '#94A3B8' }}>{r.late || '-'}</td>
             <td style={{ ...td, color: c.cut ? '#DC2626' : '#94A3B8' }}>{c.cut ? `-${baht(c.cut)}` : '-'}</td>
-            <td style={{ ...td, fontWeight: 700, background: '#FFFBEB' }}>{baht(c.net)}</td></tr>)}
+            <td style={{ ...td, fontWeight: 700, background: '#FFFBEB' }}>{baht(c.net)}</td></tr>
+            {grouped && (i === list.length - 1 || list[i + 1].r.dept !== r.dept) && (() => { const g = sub(list.filter(x => x.r.dept === r.dept)); return <tr style={{ background: '#FFFBEB' }}><td colSpan="6" style={{ ...td, textAlign: 'right', fontWeight: 600, color: '#475569' }}>รวมแผนก {r.dept}</td><td style={{ ...td, fontWeight: 600 }}>{baht(g.gross)}</td><td style={{ ...td, fontWeight: 600 }}>{g.late || '-'}</td><td style={{ ...td, fontWeight: 600, color: '#DC2626' }}>{g.cut ? `-${baht(g.cut)}` : '-'}</td><td style={{ ...td, fontWeight: 700 }}>{baht(g.net)}</td></tr>; })()}
+          </React.Fragment>)}
           <tr style={{ background: '#FEF3C7', fontWeight: 700 }}><td colSpan="6" style={{ ...td, textAlign: 'right', fontWeight: 700 }}>รวมทั้งหมด</td><td style={{ ...td, fontWeight: 700 }}>{baht(T.gross)}</td><td style={{ ...td, fontWeight: 700 }}>{T.late || '-'}</td><td style={{ ...td, fontWeight: 700, color: '#DC2626' }}>{T.cut ? `-${baht(T.cut)}` : '-'}</td><td style={{ ...td, fontWeight: 700, color: '#92400E' }}>{baht(T.net)}</td></tr>
         </tbody>
       </table>
@@ -3670,12 +3680,18 @@ const PaySheet = ({ rows, rates, employees, ym, dept, workDays }) => {
       <div style={{ marginTop: 10, paddingTop: 4, borderTop: '1px solid #E2E8F0', fontSize: '7pt', color: '#94A3B8' }}>พิมพ์จากระบบลงเวลา โรงพยาบาลรักษ์สกล · {formatFullThaiDate(new Date())}</div>
     </div>);
 };
-const PayReportModal = ({ rows, user, employees, ym, dept, workDays, onClose }) => {
+const PayReportModal = ({ build, user, employees, ym, defDept = '', workDays, onClose }) => {
   const [rates, setRates] = useState(null), [printing, setPrinting] = useState(false), [err, setErr] = useState('');
+  const [dept, setDept] = useState(defDept || ''), [emp, setEmp] = useState('');   // รายงานแยกแผนก / แยกรายคน
+  const live = id => employees[id] && !employees[id].off && employees[id].dept && employees[id].dept !== 'ADMIN';
+  const depts = useMemo(() => [...new Set(Object.keys(employees).filter(live).map(id => employees[id].dept))].sort((a, b) => a.localeCompare(b, 'th')), [employees]);
+  const people = useMemo(() => Object.keys(employees).filter(id => live(id) && (!dept || employees[id].dept === dept)).sort(), [employees, dept]);
+  const rows = useMemo(() => build(emp ? [emp] : people), [people, emp]);
+  const person = emp && employees[emp] ? `${employees[emp].fname} ${employees[emp].lname}` : '';
   useEffect(() => { postToSheet_('getRates', { token: user.st }).then(r => r?.status === 'success' ? setRates(r.rates || {}) : setErr(r?.message || 'โหลดค่าเวรไม่สำเร็จ')); }, []);
   useEffect(() => {
     if (!printing) return;
-    const old = document.title; document.title = `ค่าตอบแทนOT_${dept || 'ทุกแผนก'}_${ymTh(ym).replace(' ', '')}`;
+    const old = document.title; document.title = `ค่าตอบแทนOT_${person || dept || 'ทุกแผนก'}_${ymTh(ym).replace(' ', '')}`;
     document.body.classList.add('print-ot');
     const done = () => { document.body.classList.remove('print-ot'); document.title = old; setPrinting(false); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
@@ -3688,18 +3704,22 @@ const PayReportModal = ({ rows, user, employees, ym, dept, workDays, onClose }) 
     <ToBody><div className="fixed inset-0 z-[250] bg-slate-900/50 flex items-end sm:items-center justify-center print-hide" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="สรุปค่าตอบแทน OT" className="bg-white w-full max-w-3xl rounded-t-3xl sm:rounded-3xl overflow-y-auto p-5 space-y-3" style={{ maxHeight: '92dvh' }} onClick={ev => ev.stopPropagation()}>
         <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-slate-800">สรุปค่าตอบแทน OT · {ymTh(ym)}</h3><button onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full hover:bg-slate-100 text-slate-500"><i className="fa-solid fa-xmark text-lg"></i></button></div>
-        <p className="text-sm text-slate-500">แผนก {dept || 'ทุกแผนก'} · {rows.length} คน · เห็นเฉพาะ SuperAdmin · ตั้งค่าเวรได้ที่แท็บพนักงาน</p>
+        <div className="grid grid-cols-2 gap-2">
+          <label><span className={LABEL}>แผนก</span><select value={dept} onChange={e => { setDept(e.target.value); setEmp(''); }} className={`${FIELD} focus:border-primary`}><option value="">ทุกแผนก (แยกยอดรายแผนก)</option>{depts.map(d => <option key={d}>{d}</option>)}</select></label>
+          <label><span className={LABEL}>พนักงาน</span><select value={emp} onChange={e => setEmp(e.target.value)} className={`${FIELD} focus:border-primary`}><option value="">ทุกคน ({people.length})</option>{people.map(id => <option key={id} value={id}>{employees[id].fname} {employees[id].lname} · {id}</option>)}</select></label>
+        </div>
+        <p className="text-sm text-slate-500">{rows.length} คนที่มีเวร / ลงเวลาในเดือนนี้ · เห็นเฉพาะ SuperAdmin · ตั้งค่าเวรได้ที่แท็บพนักงาน</p>
         {!rates && !err && <p className="text-sm text-slate-500 py-6 text-center"><i className="fa-solid fa-spinner fa-spin mr-2"></i>กำลังโหลดค่าเวร</p>}
         {err && <p className="text-sm font-semibold rounded-xl p-3 bg-rose-50 text-rose-800">{err}</p>}
         {rates && <>
           <div className="grid grid-cols-2 gap-2"><div className="rounded-2xl bg-amber-50 border border-amber-200 p-3"><p className="text-xs text-amber-800">ยอดสุทธิ</p><p className="text-xl font-bold text-amber-900">{baht(net)} บาท</p></div>
             <div className={`rounded-2xl border p-3 ${noRate ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}`}><p className={`text-xs ${noRate ? 'text-rose-700' : 'text-emerald-700'}`}>ยังไม่ตั้งค่าเวร</p><p className={`text-xl font-bold ${noRate ? 'text-rose-800' : 'text-emerald-800'}`}>{noRate} คน</p></div></div>
-          <div className="overflow-x-auto rounded-2xl border border-slate-200"><PaySheet rows={rows} rates={rates} employees={employees} ym={ym} dept={dept} workDays={workDays} /></div>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200"><PaySheet rows={rows} rates={rates} employees={employees} ym={ym} dept={dept || (emp ? employees[emp]?.dept || '' : '')} workDays={workDays} person={person} /></div>
           <button onClick={() => setPrinting(true)} className="w-full h-12 rounded-xl bg-primary text-white font-bold"><i className="fa-solid fa-print mr-2"></i>พิมพ์ / บันทึก PDF</button>
         </>}
       </div>
     </div></ToBody>
-    {printing && rates && ReactDOM.createPortal(<div className="ot-print"><PaySheet rows={rows} rates={rates} employees={employees} ym={ym} dept={dept} workDays={workDays} /></div>, document.body)}
+    {printing && rates && ReactDOM.createPortal(<div className="ot-print"><PaySheet rows={rows} rates={rates} employees={employees} ym={ym} dept={dept || (emp ? employees[emp]?.dept || '' : '')} workDays={workDays} person={person} /></div>, document.body)}
   </>);
 };
 const ReportPreview = ({ title, sub, onPrint, onClose, children }) => {
@@ -3831,7 +3851,8 @@ const payrollRows = (employees, records, schedules, ym, cut, workDays, today) =>
     const e = employees[id], c = calcEmpMonth(e, id, recBy[id] || [], schedules, ym, from), ahead = {};
     for (let d = from; d <= end; d = nextDs(d)) { const s = [...new Set([...(schedules[d]?.[id]?.shifts || []), ...(recBy[id] || []).filter(r => r.date === d).map(r => r.shiftId)].filter(Boolean))]; if (s.length) ahead[d] = s; }   // เวรที่จ่ายไป: ตามตาราง + ที่ลงเวลาแล้ว
     if (!(recBy[id] || []).length && !Object.keys(ahead).length && !c.credit) return null;
-    return { empId: id, dept: e.dept, credit: r2(c.credit), workDays: c.temp ? 0 : workDays, ot: c.temp ? null : r2(c.credit - workDays), ahead };
+    const wdE = wdOf(id, ym, workDays);
+    return { empId: id, dept: e.dept, credit: r2(c.credit), workDays: c.temp ? 0 : wdE, ot: c.temp ? null : r2(otOf(id, c.credit, wdE)), ahead };
   }).filter(Boolean);
 };
 
@@ -3855,7 +3876,7 @@ const payrollDiff = (snap, ym, employees, records, schedules, today, depts = nul
     }
     const credit = r2(live.credit), was = row ? row.credit : 0, diff = r2(credit - was);
     if (Math.abs(diff) < 0.005 && !notes.length && row) return;
-    out.push({ empId: id, dept, temp, was, credit, diff, wasOt: row ? row.ot : null, ot: temp ? null : r2(credit - wd), notes, missing: !row });
+    out.push({ empId: id, dept, temp, was, credit, diff, wasOt: row ? row.ot : null, ot: temp ? null : r2(otOf(id, credit, wd)), notes, missing: !row });
   });
   return out.sort((a, b) => a.dept.localeCompare(b.dept) || (Math.abs(b.diff) - Math.abs(a.diff)) || a.empId.localeCompare(b.empId));
 };
@@ -4449,7 +4470,7 @@ const yearCalc = (employees, records, schedules, swapList, y, today, settings, d
       const p = P[id]; if (p.temp) return;
       const c = calcEmpMonth(employees[id], id, rb[id] || [], schedules, ym, after);
       if (!(rb[id] || []).length && !c.credit) return;
-      const ot = r2(c.credit - wd); p.ot = r2(p.ot + ot); M[ym].ot = r2(M[ym].ot + ot);
+      const ot = r2(otOf(id, c.credit, wdOf(id, ym, wd))); p.ot = r2(p.ot + ot); M[ym].ot = r2(M[ym].ot + ot);
     });
   });
   (swapList || []).forEach(([e, , , st, d, by]) => {   // คำขอเปลี่ยนเวรที่พนักงานยื่นเองและอนุมัติแล้ว
@@ -4633,7 +4654,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       daysArray.forEach(day => { (schedules[dayStr(day)]?.[empId]?.shifts || []).forEach(s => { if (s) shiftCounts[s] = (shiftCounts[s] || 0) + 1; credit += temp ? workCredit(s) : creditOf(s); }); shiftsByDay[day] = { absent: false, ui: [] }; });
       c = { shiftsByDay, shiftCounts, credit, late: 0 };
     } else c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr);   // กติกาเดียวกับการปิดรอบจ่าย OT
-    return { empId, fname: e.fname, lname: e.lname, dept: e.dept, level: e.level, shiftsByDay: c.shiftsByDay, credit: c.credit, late: c.late, ot: temp ? null : c.credit - localWorkDays, temp, shiftCounts: c.shiftCounts, extra: extraOf(schedules, empId, matrixMonth) };
+    return { empId, fname: e.fname, lname: e.lname, dept: e.dept, level: e.level, shiftsByDay: c.shiftsByDay, credit: c.credit, late: c.late, ot: temp ? null : otOf(empId, c.credit, wdOf(empId, matrixMonth, localWorkDays)), wd: wdOf(empId, matrixMonth, localWorkDays), temp, shiftCounts: c.shiftCounts, extra: extraOf(schedules, empId, matrixMonth) };
   }), [matrixEmployees.join(), recByEmp, schedules, employees, adminTab, matrixMonth, localWorkDays]);
 
   const getDaily = day => {
@@ -4873,7 +4894,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const exportSummary = () => {
     if (!summaryMatrix.length) return Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลสรุปสำหรับส่งออก", "info");
     const hdr = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', ...daysArray, ...types, 'รวมเวรทั้งหมด', 'วันทำการ', 'เวร OT', ...(hasExtra ? ['เวร Extra'] : []), ...(role === 'admin' ? ['รวมสาย (นาที)'] : [])].join(',');
-    const body = summaryMatrix.map(r => [r.empId, `${r.fname} ${r.lname}`, r.dept, ...daysArray.map(d => r.shiftsByDay[d].ui.map(e => e.shift).join(',') || '-'), ...types.map(t => r.shiftCounts[t] || 0), r.credit, r.temp ? '-' : localWorkDays, r.temp ? r.credit : r.ot, ...(hasExtra ? [r.extra] : []), ...(role === 'admin' ? [r.late] : [])]);
+    const body = summaryMatrix.map(r => [r.empId, `${r.fname} ${r.lname}`, r.dept, ...daysArray.map(d => r.shiftsByDay[d].ui.map(e => e.shift).join(',') || '-'), ...types.map(t => r.shiftCounts[t] || 0), r.credit, r.temp ? '-' : r.wd, r.temp ? r.credit : r.ot, ...(hasExtra ? [r.extra] : []), ...(role === 'admin' ? [r.late] : [])]);
     const sum = k => summaryMatrix.reduce((a, r) => a + r[k], 0);
     downloadCSV([[`สรุปภาพรวมแผนก: ${filterDept || 'ทุกแผนก'}`, `ประจำเดือน: ${matrixMonth}`], '', hdr, ...body, '',
       ['รวมยอดทั้งแผนก', ...Array(3 + daysArray.length + types.length - 1).fill(''), sum('credit'), '', summaryMatrix.reduce((a, r) => a + (r.temp ? r.credit : r.ot || 0), 0), ...(hasExtra ? [sum('extra')] : [])], '', ...dailyRows()], `สรุปภาพรวมแผนก_${matrixMonth}.csv`);
@@ -4993,7 +5014,8 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       </div></div></Modal>}
 
       {diffOpen && settings?.payroll?.[matrixMonth] && <PayDiffModal ym={matrixMonth} snap={settings.payroll[matrixMonth]} role={role} user={user} employees={employees} records={records} schedules={schedules} defDept={filterDept} onClose={() => setDiffOpen(false)} />}
-      {payRows && <PayReportModal rows={payRows} user={user} employees={employees} ym={matrixMonth} dept={filterDept} workDays={localWorkDays} onClose={() => setPayRows(null)} />}
+      {payRows && <PayReportModal user={user} employees={employees} ym={matrixMonth} defDept={filterDept} workDays={localWorkDays} onClose={() => setPayRows(null)}
+        build={ids => ids.map(empId => { const e = employees[empId], temp = isTempLevel(e?.level), c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr), wd = wdOf(empId, matrixMonth, localWorkDays); return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, temp, wd, credit: r2(c.credit), ot: temp ? null : r2(otOf(empId, c.credit, wd)), late: c.late || 0, extra: extraOf(schedules, empId, matrixMonth) }; }).filter(r => r.credit || r.extra || r.late)} />}
       {otOpen && <OtReportModal ensureRange={ensureRange} kind={otOpen} schedules={schedules} role={role} user={user} employees={employees} swaps={swaps} records={records} defMonth={matrixMonth} defDept={filterDept} onClose={() => setOtOpen(false)} />}
       {adjCell && <AdjustModal user={user} employees={employees} schedules={schedules} records={records} settings={settings} targetId={adjCell.empId} fixedDate={adjCell.ds} onClose={() => setAdjCell(null)} onSent={async () => { setAdjCell(null); await reload(); }} />}
       {cellData && <Modal><div className="p-6">
@@ -5143,7 +5165,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
                     '-',
                     ['fa-file-signature', 'text-primary', 'ขออนุมัติ OT', () => setOtOpen('ot')],
                     ['fa-user-clock', 'text-primary', 'สรุปเวรรายวัน', () => setOtOpen('temp')],
-                    isSuper && ['fa-sack-dollar', 'text-amber-600', 'สรุปค่าตอบแทน OT', () => setPayRows(matrixEmployees.map(empId => { const e = employees[empId], temp = isTempLevel(e?.level), c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr); return { empId, fname: e.fname, lname: e.lname, level: e.level, temp, credit: r2(c.credit), ot: temp ? null : r2(c.credit - localWorkDays), late: c.late || 0, extra: extraOf(schedules, empId, matrixMonth) }; }))],
+                    isSuper && ['fa-sack-dollar', 'text-amber-600', 'สรุปค่าตอบแทน OT', () => setPayRows(true)],
                   ].filter(Boolean).map((it, i) => it === '-' ? <div key={i} className="my-1 border-t border-slate-100" role="separator"></div> :
                     <button key={it[2]} role="menuitem" onClick={() => { setMoreOpen(false); it[3](); }} className="w-full h-11 px-3 flex items-center gap-3 rounded-xl text-left font-semibold text-slate-700 hover:bg-slate-50 focus:bg-slate-50 outline-none">
                       <i className={`fa-solid ${it[0]} w-4 text-center ${it[1]}`} aria-hidden="true"></i>{it[2]}</button>)}
@@ -5252,7 +5274,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
                   })}
                   {types.map(t => <td key={t} className="px-1 py-2 text-center font-bold text-primary bg-pink-50/30 border-x border-slate-50 text-xs">{row.shiftCounts[t] || 0}</td>)}
                   <td className="px-1 py-2 text-center font-extrabold text-slate-800 bg-slate-50/50 border-l border-slate-200">{row.credit}</td>
-                  <td className="px-1 py-2 text-center font-bold text-slate-500 bg-slate-50/50 border-l border-slate-200 text-xs">{row.temp ? '-' : localWorkDays}</td>
+                  <td className="px-1 py-2 text-center font-bold text-slate-500 bg-slate-50/50 border-l border-slate-200 text-xs">{row.temp ? '-' : row.wd}</td>
                   <td className="px-1 py-2 text-center font-extrabold text-primary bg-pink-50 border-l border-pink-100" title={row.temp ? 'รายวัน / Parttime: ยกยอดรวมมาเป็นเวรที่จ่าย' : undefined}>{row.temp ? row.credit : row.ot > 0 ? `+${row.ot}` : row.ot}</td>
                   {hasExtra && <td className="px-1 py-2 text-center font-extrabold text-amber-800 bg-amber-50 border-l border-amber-200">{row.extra ? `+${row.extra}` : '-'}</td>}
                   {showLate && <td className="px-1 py-2 text-center font-extrabold text-red-600 bg-red-50 border-l border-red-200">{row.late > 0 ? row.late : '-'}</td>}
