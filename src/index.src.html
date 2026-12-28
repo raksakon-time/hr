@@ -14,6 +14,14 @@
 <meta name="apple-mobile-web-app-title" content="RStime">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="application-name" content="RStime">
+<script>(function () { try {   /* ตรวจว่า iOS กันแถบนาฬิกาไว้เองหรือไม่ (หน้าเว็บสั้นกว่าจอเท่าความสูงแถบ) */
+  var sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!sa || !/iP(hone|od|ad)/.test(navigator.userAgent)) return;
+  var f = function () { var p = innerHeight > innerWidth, gap = (p ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width)) - innerHeight;
+    if (gap > 80) return;   /* คีย์บอร์ดเปิด: คงค่าเดิม */
+    document.documentElement.toggleAttribute('data-rt-inset', p && gap >= 20); };
+  f(); addEventListener('resize', f); addEventListener('orientationchange', function () { setTimeout(f, 300); });
+} catch (e) {} })();</script>
 <script>try { var __t = localStorage.getItem('rt_theme'); if (__t) { document.documentElement.setAttribute('data-theme', __t); if (__t === 'navy') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#2A3C76'); } } catch (e) {}</script>
 <!-- เริ่มดึงข้อมูลเปิดแอปทันที ระหว่างที่หน้าเว็บยังโหลด/แปลงโค้ดอยู่ (เดิมรอจนโค้ดพร้อมก่อนจึงเริ่มดึง) · ลิงก์ต้องตรงกับ GAS_URL ด้านล่าง -->
 <script>window.__init0 = (function () { try { return fetch('https://script.google.com/macros/s/AKfycbwN_t3I53y5PoZY0lGVENHiTvR7Ne_K_OxvTjxfCaAUqyLt3lPPLLBY4gQ8XC2V8ddK/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getInitialData', payload: { c: 1 } }) }).then(function (r) { return r.json(); }).catch(function () { return null; }); } catch (e) { return null; } })();</script>
@@ -68,7 +76,11 @@ input, select { transition: all .2s ease; }
 input[type=date], input[type=month], input[type=time] { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .no-sb{scrollbar-width:none}.no-sb::-webkit-scrollbar{display:none}
 /* แถบบนเต็มจอแบบเฟซบุ๊ก (27/12/69-ญ): แอปวาดใต้แถบนาฬิกา/แบต · แถบสีธีมรองหลังตัวเลขสีขาว · หน้าแรกตอนอยู่บนสุดให้ภาพหัวแอปโชว์เต็ม */
-.rt-sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:rgb(var(--primary));z-index:9999;pointer-events:none;transition:background-color .2s}
+:root{--sat:env(safe-area-inset-top,0px)}
+/* iOS 27 (เว็บแอปที่ติดตั้งใหม่): ระบบกันแถบนาฬิกาไว้เอง หน้าเว็บเริ่มใต้แถบ แต่ยังรายงาน safe-area-inset-top ซ้ำ -> ไม่เว้นซ้ำ และให้แถบเป็นสีหลักของแอป (28/12/69-ณ) */
+html[data-rt-inset]{--sat:0px;background:rgb(var(--primary))}
+html[data-rt-inset] .rt-sbar{display:none}
+.rt-sbar{position:fixed;top:0;left:0;right:0;height:var(--sat);background:rgb(var(--primary));z-index:9999;pointer-events:none;transition:background-color .2s}
 html[data-rt-hero]:not([data-rt-scrolled]) .rt-sbar{background:transparent}
 body:has([role=dialog][aria-modal=true]) .rt-sbar{background:rgb(var(--primary))!important}
 @media print{.rt-sbar{display:none}}
@@ -230,7 +242,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ฒ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ณ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2057,7 +2069,7 @@ function JaChat({ user, ctx, msgs, setMsgs, left, setLeft, init, onClose }) {
   };
   return (
     <div role="dialog" aria-modal="true" aria-label="น้องจา ผู้ช่วยตอบคำถาม" className="fixed inset-0 z-[300] bg-slate-50 flex flex-col print-hide">
-      <div className="bg-white border-b border-slate-100 shrink-0" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div className="bg-white border-b border-slate-100 shrink-0" style={{ paddingTop: 'var(--sat)' }}>
         <div className="max-w-md mx-auto flex items-center gap-2.5 px-3 py-2.5">
           <button type="button" onClick={onClose} aria-label="ปิดหน้าแชท" className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100"><i className="fa-solid fa-chevron-left text-lg"></i></button>
           <JaPic size={44} />
@@ -2340,9 +2352,9 @@ function App() {
     ...(isManager ? [['manager', 'fa-solid fa-layer-group', 'จัดการ']] : [])];
 
   return (
-    <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+    <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
       <PullRefresh off={compact} onRefresh={async () => { window.dispatchEvent(new Event('rt-pull')); await sync(); }} />
-      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + env(safe-area-inset-top))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
+      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top},${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
       </div>}
@@ -2711,7 +2723,7 @@ function LoginView({ employees, onLogin, ready = true, waitData }) {
   };
 
   return (
-    <div className="min-h-screen bg-white relative overflow-hidden flex justify-center" style={{ fontFamily: "'Kanit', 'Sarabun', sans-serif", paddingTop: 'env(safe-area-inset-top)' }}>
+    <div className="min-h-screen bg-white relative overflow-hidden flex justify-center" style={{ fontFamily: "'Kanit', 'Sarabun', sans-serif", paddingTop: 'var(--sat)' }}>
       <div className="absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-pink-100" aria-hidden="true"></div>
       <div className="relative w-full max-w-md px-7 flex flex-col min-h-screen">
         <div className="absolute top-10 right-[34px] w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30" aria-hidden="true">
@@ -3902,7 +3914,7 @@ const ReportPreview = ({ title, sub, onPrint, onClose, children }) => {
   const z = full ? 1 : Math.min(1, Math.max(0.3, fitW / 794));
   return (
     <ToBody><div className="fixed inset-0 z-[260] bg-slate-200 flex flex-col print-hide" role="dialog" aria-modal="true" aria-label={`ตัวอย่าง ${title}`}>
-      <div className="bg-white border-b border-slate-200 px-2 sm:px-4 py-2 flex items-center gap-2 shadow-sm" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
+      <div className="bg-white border-b border-slate-200 px-2 sm:px-4 py-2 flex items-center gap-2 shadow-sm" style={{ paddingTop: 'max(0.5rem, var(--sat))' }}>
         <button onClick={onClose} className="h-11 w-11 shrink-0 rounded-full hover:bg-slate-100 text-slate-700" aria-label="กลับไปหน้าเลือกช่วงวัน"><i className="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
         <div className="min-w-0 flex-1">
           <p className="font-bold text-slate-800 truncate">{title}</p>
