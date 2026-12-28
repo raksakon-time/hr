@@ -232,7 +232,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '28/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '28/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3237,6 +3237,22 @@ const creditOf = s => SHIFT_TYPES[s] ? SHIFT_TYPES[s].credit : (PAID.includes(s)
 const TEMP_LEVELS = ['รายวัน', 'parttime', 'part-time', 'part time'];
 const isTempLevel = lv => TEMP_LEVELS.includes(String(lv || '').trim().toLowerCase());
 const workCredit = s => SHIFT_TYPES[s] ? SHIFT_TYPES[s].credit : 0;
+// เวร Extra: ขึ้นเวรวันที่ 31 ธ.ค. · 1 ม.ค. · 1 พ.ค. ได้เวรเพิ่มเท่าเครดิตกะในตารางเวร · ทุกคนที่ขึ้นเวร (รวม Parttime) · แยกช่อง ไม่รวมในยอดรวม / OT
+const EXTRA_MD = ['12-31', '01-01', '05-01'];
+const isExtraDay = d => EXTRA_MD.includes(String(d).slice(5, 10));
+const extraDaysIn = ym => EXTRA_MD.filter(md => md.slice(0, 2) === ym.slice(5, 7)).map(md => `${ym.slice(0, 4)}-${md}`);
+const extraOf = (schedules, empId, ym) => Math.round(extraDaysIn(ym).reduce((a, d) => a + (schedules[d]?.[empId]?.shifts || []).reduce((b, s) => b + workCredit(s), 0), 0) * 1000) / 1000;
+const extraItems = (schedules, employees, records, dept, from, to) => {
+  const out = [], today = fmtInput(new Date());
+  Object.keys(schedules).filter(d => d >= from && d <= to && isExtraDay(d)).sort().forEach(d => Object.entries(schedules[d] || {}).forEach(([id, v]) => {
+    if (employees[id]?.dept !== dept) return;
+    const sh = (v?.shifts || []).filter(x => SHIFT_TYPES[x]); if (!sh.length) return;
+    const recs = records.filter(r => r.empId === id && r.date === d);
+    const act = d > today ? { t: 'ยังไม่ถึงวัน', c: '#94A3B8' } : recs.length ? { t: `${(recs[0].timeIn || '').slice(0, 5) || '-'} – ${(recs[recs.length - 1].timeOut || '').slice(0, 5) || 'ยังไม่ออก'}`, c: '#0F172A' } : { t: 'ไม่พบการลงเวลา', c: '#DC2626' };
+    out.push({ id: id + d, empId: id, date: d, shifts: sh, extra: Math.round(sh.reduce((a, x) => a + workCredit(x), 0) * 1000) / 1000, act });
+  }));
+  return out.sort((a, b) => a.date.localeCompare(b.date) || (employees[a.empId]?.fname || '').localeCompare(employees[b.empId]?.fname || ''));
+};
 
 const getSortedShiftKeys = dept => {
   let keys = Object.keys(SHIFT_TYPES);
@@ -3353,6 +3369,7 @@ const prLen = s => [...s].filter(ch => !/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.tes
 const prSize = s => { const n = prLen(s); return n <= 1 ? '8.5pt' : n === 2 ? '7.5pt' : n === 3 ? '6.6pt' : '6pt'; };
 const prDec = n => `${+(+n).toFixed(2)}`;   // ช่องรวม / OT ใช้ทศนิยมเหมือนบนจอ: 38.5, +15.5
 const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, daysArray, dayStr, schedules, getDaily, my, mm, dept, matrixMonth, workDays, pub, user }) => {
+  const hasExtra = extraDaysIn(matrixMonth).length > 0;
   const sum = mode === 'summary';   // หน้าสรุป OT: แสดงกะที่ลงเวลาจริง
   const now = new Date(), wkd = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], isWk = d => [0, 6].includes(new Date(my, mm - 1, d).getDay());
   const B = '1px solid #CBD5E1', cell = { border: B, textAlign: 'center', padding: '2px 0', fontSize: '8.5pt', lineHeight: 1.12, verticalAlign: 'middle' };
@@ -3395,7 +3412,7 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
         {info.map(([k, v], i) => <div key={k} style={{ padding: '3px 8px', borderLeft: i ? '1px solid #E2E8F0' : 'none', minWidth: 0 }}><div style={{ fontSize: '7pt', color: '#64748B' }}>{k}</div><div style={{ fontSize: '9.5pt', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</div></div>)}
       </div>
       <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 6 }}>
-        <colgroup><col style={{ width: '2%' }} /><col style={{ width: '11.5%' }} />{daysArray.map(d => <col key={d} />)}{types.map(t => <col key={t} style={{ width: '2%' }} />)}<col style={{ width: '3%' }} /><col style={{ width: '2.6%' }} /><col style={{ width: '3.4%' }} />{showLate && <col style={{ width: '2.8%' }} />}</colgroup>
+        <colgroup><col style={{ width: '2%' }} /><col style={{ width: '11.5%' }} />{daysArray.map(d => <col key={d} />)}{types.map(t => <col key={t} style={{ width: '2%' }} />)}<col style={{ width: '3%' }} /><col style={{ width: '2.6%' }} /><col style={{ width: '3.4%' }} />{hasExtra && <col style={{ width: '3%' }} />}{showLate && <col style={{ width: '2.8%' }} />}</colgroup>
         <thead>
           <tr>
             <th rowSpan="2" style={thS}>ที่</th>
@@ -3403,6 +3420,7 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
             {daysArray.map(d => { const w = isWk(d), hol = TH_HOLIDAYS[dayStr(d)]; return <th key={d} rowSpan="2" style={{ ...thS, background: hol ? '#DB2777' : w ? '#FCE7F3' : '#F8FAFC', color: hol ? '#FFFFFF' : w ? '#BE185D' : '#475569' }}><div style={{ fontSize: '6.5pt', lineHeight: 1 }}>{wkd[new Date(my, mm - 1, d).getDay()]}</div><div style={{ fontWeight: 700 }}>{d}</div></th>; })}
             {types.length > 0 && <th colSpan={types.length} style={{ ...thS, color: '#9D174D', background: pink, fontSize: '7.5pt' }}>สรุปกะเวร</th>}
             <th rowSpan="2" style={{ ...thS, fontSize: '7.5pt' }}>รวม</th><th rowSpan="2" style={{ ...thS, fontSize: '6.5pt' }}>ทำงาน</th><th rowSpan="2" style={{ ...thS, background: '#9D174D', color: '#fff' }}>OT</th>
+            {hasExtra && <th rowSpan="2" style={{ ...thS, color: '#92400E', background: '#FEF3C7', fontSize: '6.5pt' }}>เวร<br />Extra</th>}
             {showLate && <th rowSpan="2" style={{ ...thS, color: '#B91C1C', background: '#FEF2F2', fontSize: '7pt' }}>สาย<br />(นาที)</th>}
           </tr>
           <tr>{types.map(t => <th key={t} style={{ ...thS, color: '#9D174D', background: pink, fontSize: prLen(prTxt(t)) > 2 ? '6pt' : '7pt', letterSpacing: '-0.2px' }}>{prTxt(t)}</th>)}</tr>
@@ -3417,17 +3435,18 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
               <td style={{ ...cell, fontSize: '8pt', fontWeight: 700 }}>{prDec(r.credit)}</td>
               <td style={{ ...cell, color: '#64748B' }}>{r.temp ? '-' : workDays}</td>
               <td style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: '#9D174D' }}>{r.temp ? '-' : r.ot > 0 ? `+${prDec(r.ot)}` : r.ot < 0 ? `-${prDec(-r.ot)}` : 0}</td>
+              {hasExtra && <td style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: '#92400E', background: '#FFFBEB' }}>{r.extra ? `+${prDec(r.extra)}` : '-'}</td>}
               {showLate && <td style={{ ...cell, fontWeight: 700, color: '#DC2626' }}>{r.late > 0 ? r.late : '-'}</td>}
             </tr>))}
           {cats.map((c, i) => (
             <tr key={c} style={{ pageBreakInside: 'avoid', background: '#FFFBEB' }}>
               <td colSpan="2" style={{ ...cell, textAlign: 'right', paddingRight: 5, fontWeight: 700 }}>{i === 0 && <span style={{ color: '#92400E', fontWeight: 600, marginRight: 6 }}>อัตรากำลัง/วัน</span>}กะ{c}</td>
               {daysArray.map(d => { const n = getDaily(d)[c]; return <td key={d} style={{ ...cell, fontSize: Number.isInteger(+n) ? '8pt' : '6.5pt', fontWeight: 700, color: n ? '#0F172A' : '#CBD5E1', letterSpacing: Number.isInteger(+n) ? 0 : '-0.2px' }}>{n ? prDec(n) : '-'}</td>; })}
-              <td colSpan={types.length + (showLate ? 4 : 3)} style={cell}></td>
+              <td colSpan={types.length + (showLate ? 4 : 3) + (hasExtra ? 1 : 0)} style={cell}></td>
             </tr>))}
         </tbody>
       </table>
-      {used.length > 0 && <div style={{ marginTop: 4, fontSize: '7.5pt', color: '#475569' }}><b style={{ color: '#0F172A' }}>สัญลักษณ์:</b> {used.map(s => `${s} ${SHIFT_TYPES[s].start.replace(':', '.')}-${SHIFT_TYPES[s].end.replace(':', '.')}`).join(' · ')}{usedLeave.map(s => ` · ${PR_ABBR[s]} = ${s === 'Vac' ? 'พักร้อน' : s}`).join('')} · <span style={{ display: 'inline-block', padding: '0 3px', background: OFF_BG, border: '1px solid #CBD5E1', color: '#DC2626', fontWeight: 700, fontSize: '6.5pt', verticalAlign: 'middle' }}>Off</span> = วันหยุด · ช่องสีชมพู = เสาร์-อาทิตย์{sum && <> · <b style={{ color: '#DC2626', textDecoration: 'line-through' }}>ตัวแดงขีดฆ่า</b> = ขาดงาน · <span style={{ color: '#94A3B8' }}>สีเทา</span> = กะล่วงหน้า (ยังไม่ถึงวัน)</>}</div>}
+      {used.length > 0 && <div style={{ marginTop: 4, fontSize: '7.5pt', color: '#475569' }}><b style={{ color: '#0F172A' }}>สัญลักษณ์:</b> {used.map(s => `${s} ${SHIFT_TYPES[s].start.replace(':', '.')}-${SHIFT_TYPES[s].end.replace(':', '.')}`).join(' · ')}{usedLeave.map(s => ` · ${PR_ABBR[s]} = ${s === 'Vac' ? 'พักร้อน' : s}`).join('')} · <span style={{ display: 'inline-block', padding: '0 3px', background: OFF_BG, border: '1px solid #CBD5E1', color: '#DC2626', fontWeight: 700, fontSize: '6.5pt', verticalAlign: 'middle' }}>Off</span> = วันหยุด · ช่องสีชมพู = เสาร์-อาทิตย์{hasExtra && <> · <b style={{ color: '#92400E' }}>เวร Extra</b> = ขึ้นเวรวันที่ 31 ธ.ค. / 1 ม.ค. / 1 พ.ค. ได้เพิ่มเท่าเครดิตกะ (แยกจากรวม / OT)</>}{sum && <> · <b style={{ color: '#DC2626', textDecoration: 'line-through' }}>ตัวแดงขีดฆ่า</b> = ขาดงาน · <span style={{ color: '#94A3B8' }}>สีเทา</span> = กะล่วงหน้า (ยังไม่ถึงวัน)</>}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 36, marginTop: 26, padding: '0 24px', textAlign: 'center', fontSize: '9pt', pageBreakInside: 'avoid' }}>
         {[sum ? 'ผู้รับรอง (หัวหน้าแผนก)' : 'ผู้จัดตาราง (หัวหน้าแผนก)', 'ผู้ตรวจสอบ (ฝ่ายบุคคล)', 'ผู้อนุมัติ'].map(t => <div key={t}><div style={{ borderBottom: '1.5px dotted #64748B', height: 22 }}></div><div style={{ marginTop: 3, fontWeight: 700 }}>{t}</div><div style={{ color: '#475569' }}>(..................................................)</div><div style={{ color: '#475569' }}>วันที่ ......../......../........</div></div>)}
       </div>
@@ -3449,7 +3468,7 @@ const otItems = (swaps, employees, records, dept, from, to) => swaps
     const byHead = s.requestedBy && s.requestedBy !== s.empId, dd = (s.decidedAt || '').slice(0, 10);
     return { ...s, custom, h, credit, act, kind: swKind(s), reasonText: (s.reason || '').replace(/^\[.+?\]\s*/, ''), headText: `${byHead ? 'บันทึกเอง' : 'อนุมัติ'} ${dd ? thDate(dd).replace(/ \d{4}$/, '') : ''}` };
   });
-const OtApprovalSheet = ({ items, employees, dept, from, to }) => {
+const OtApprovalSheet = ({ items, extra = [], employees, dept, from, to }) => {
   const B = '1px solid #E2E8F0', td = { border: B, padding: '3px 6px', fontSize: '9pt', verticalAlign: 'top' }, th = { border: B, padding: '3px 6px', fontSize: '8.5pt', fontWeight: 600, color: '#475569', background: '#F8FAFC' };
   const now = new Date(), num = n => Math.round(n * 100) / 100;
   const per = {}; items.forEach(x => { const p = per[x.empId] = per[x.empId] || { OT: [0, 0], 'เสริมเวร': [0, 0], cr: 0 }; const k = x.kind === 'เสริมเวร' ? 'เสริมเวร' : 'OT'; p[k][0]++; p[k][1] += x.h; p.cr += x.credit; });
@@ -3504,6 +3523,21 @@ const OtApprovalSheet = ({ items, employees, dept, from, to }) => {
             {[p.OT[0], num(p.OT[1]), p['เสริมเวร'][0], num(p['เสริมเวร'][1])].map((v, i) => <td key={i} style={{ ...td, textAlign: 'center' }}>{v || '-'}</td>)}
             <td style={{ ...td, textAlign: 'center', fontWeight: 700 }}>{num(p.OT[1] + p['เสริมเวร'][1])}</td>
             <td style={{ ...td, textAlign: 'center', fontWeight: 700, color: '#9D174D' }}>{num(p.cr)}</td></tr>)}</tbody>
+        </table>
+      </>}
+      {extra.length > 0 && <>
+        <div className="font-head" style={{ marginTop: 10, fontSize: '11pt', fontWeight: 600, color: '#92400E', pageBreakAfter: 'avoid' }}>{items.length ? 3 : 2}. เวร Extra (ขึ้นเวรวันที่ 31 ธ.ค. / 1 ม.ค. / 1 พ.ค.)</div>
+        <table style={{ marginTop: 4, width: '100%', borderCollapse: 'collapse', pageBreakInside: 'avoid' }}>
+          <thead><tr><th style={th}>ที่</th><th style={th}>วันที่</th><th style={{ ...th, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={th}>กะ</th><th style={th}>เวร Extra</th><th style={th}>ลงเวลาจริง</th></tr></thead>
+          <tbody>{extra.map((x, i) => <tr key={x.id}>
+            <td style={{ ...td, textAlign: 'center', color: '#64748B' }}>{i + 1}</td>
+            <td style={{ ...td, whiteSpace: 'nowrap' }}>{swDm(x.date)}</td>
+            <td style={td}><b>{nm(x.empId)}</b><div style={{ fontSize: '7.5pt', color: '#94A3B8' }}>{x.empId} · {employees[x.empId]?.level || ''}</div></td>
+            <td style={{ ...td, textAlign: 'center', fontWeight: 700 }}>{x.shifts.join(', ')}</td>
+            <td style={{ ...td, textAlign: 'center', fontWeight: 700, color: '#92400E' }}>+{num(x.extra)}</td>
+            <td style={{ ...td, fontSize: '8pt', color: x.act.c }}>{x.act.t}</td></tr>)}
+            <tr style={{ background: '#FFFBEB' }}><td colSpan="4" style={{ ...td, textAlign: 'right', fontWeight: 700 }}>รวมเวร Extra</td><td style={{ ...td, textAlign: 'center', fontWeight: 700, color: '#92400E' }}>+{num(extra.reduce((a, x) => a + x.extra, 0))}</td><td style={td}></td></tr>
+          </tbody>
         </table>
       </>}
       <div style={{ marginTop: 6, fontSize: '8pt', color: '#475569' }}>หมายเหตุ: จากคำขอ "เพิ่มเวร OT / เสริมเวร" ที่หัวหน้าอนุมัติแล้ว · ชั่วโมงคิดจากเวลาของกะ หรือช่วงเวลาที่ขอนอกเหนือกะ · "ลงเวลาจริง" จากการสแกนใบหน้า</div>
@@ -3643,6 +3677,7 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
   const [printing, setPrinting] = useState(false), [preview, setPreview] = useState(false);
   const cycle = () => { const c = Math.min(Math.max(+cut || 26, 1), 28); try { localStorage.setItem('rt_cutday', c); } catch (e) {} setFrom(fmtInput(new Date(my, mm - 2, c + 1))); setTo(fmtInput(new Date(my, mm - 1, c))); };
   const items = dept && from && to && from <= to ? (tmp ? tempItems(schedules, swaps, employees, records, dept, from, to) : otItems(swaps, employees, records, dept, from, to)) : [];
+  const extra = !tmp && dept && from && to && from <= to ? extraItems(schedules, employees, records, dept, from, to) : [];
   useEffect(() => {
     if (!printing) return;
     const old = document.title; document.title = `${tmp ? 'สรุปเวรรายวัน' : 'ขออนุมัติOT'}_${dept}_${from}_${to}`;
@@ -3680,9 +3715,9 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
       </div>
     </div></ToBody>
     {preview && <ReportPreview title={tmp ? 'สรุปเวรรายวัน / Parttime' : 'แบบขออนุมัติ OT / เสริมเวร'} sub={`${dept} · ${thDate(from)} – ${thDate(to)} · ${tmp ? `${new Set(items.map(x => x.empId)).size} คน` : `${items.length} รายการ`}`} onPrint={() => setPrinting(true)} onClose={() => setPreview(false)}>
-      {tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} employees={employees} dept={dept} from={from} to={to} />}
+      {tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} extra={extra} employees={employees} dept={dept} from={from} to={to} />}
     </ReportPreview>}
-    {printing && ReactDOM.createPortal(<div className="ot-print">{tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} employees={employees} dept={dept} from={from} to={to} />}</div>, document.body)}
+    {printing && ReactDOM.createPortal(<div className="ot-print">{tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} extra={extra} employees={employees} dept={dept} from={from} to={to} />}</div>, document.body)}
   </>);
 };
 
@@ -4507,6 +4542,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
 
   const recByEmp = useMemo(() => { const m = {}; records.forEach(r => { if (r.date.startsWith(matrixMonth)) (m[r.empId] = m[r.empId] || []).push(r); }); return m; }, [records, matrixMonth]);
 
+  const hasExtra = extraDaysIn(matrixMonth).length > 0;   // เดือน ธ.ค. / ม.ค. / พ.ค. มีช่องเวร Extra
   const summaryMatrix = useMemo(() => matrixEmployees.map(empId => {
     const e = employees[empId], temp = isTempLevel(e?.level);
     let c;
@@ -4515,7 +4551,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       daysArray.forEach(day => { (schedules[dayStr(day)]?.[empId]?.shifts || []).forEach(s => { if (s) shiftCounts[s] = (shiftCounts[s] || 0) + 1; credit += temp ? workCredit(s) : creditOf(s); }); shiftsByDay[day] = { absent: false, ui: [] }; });
       c = { shiftsByDay, shiftCounts, credit, late: 0 };
     } else c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr);   // กติกาเดียวกับการปิดรอบจ่าย OT
-    return { empId, fname: e.fname, lname: e.lname, dept: e.dept, level: e.level, shiftsByDay: c.shiftsByDay, credit: c.credit, late: c.late, ot: temp ? null : c.credit - localWorkDays, temp, shiftCounts: c.shiftCounts };
+    return { empId, fname: e.fname, lname: e.lname, dept: e.dept, level: e.level, shiftsByDay: c.shiftsByDay, credit: c.credit, late: c.late, ot: temp ? null : c.credit - localWorkDays, temp, shiftCounts: c.shiftCounts, extra: extraOf(schedules, empId, matrixMonth) };
   }), [matrixEmployees.join(), recByEmp, schedules, employees, adminTab, matrixMonth, localWorkDays]);
 
   const getDaily = day => {
@@ -4754,11 +4790,11 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   };
   const exportSummary = () => {
     if (!summaryMatrix.length) return Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลสรุปสำหรับส่งออก", "info");
-    const hdr = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', ...daysArray, ...types, 'รวมเวรทั้งหมด', 'วันทำการ', 'เวร OT', ...(role === 'admin' ? ['รวมสาย (นาที)'] : [])].join(',');
-    const body = summaryMatrix.map(r => [r.empId, `${r.fname} ${r.lname}`, r.dept, ...daysArray.map(d => r.shiftsByDay[d].ui.map(e => e.shift).join(',') || '-'), ...types.map(t => r.shiftCounts[t] || 0), r.credit, r.temp ? '-' : localWorkDays, r.temp ? '-' : r.ot, ...(role === 'admin' ? [r.late] : [])]);
+    const hdr = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', ...daysArray, ...types, 'รวมเวรทั้งหมด', 'วันทำการ', 'เวร OT', ...(hasExtra ? ['เวร Extra'] : []), ...(role === 'admin' ? ['รวมสาย (นาที)'] : [])].join(',');
+    const body = summaryMatrix.map(r => [r.empId, `${r.fname} ${r.lname}`, r.dept, ...daysArray.map(d => r.shiftsByDay[d].ui.map(e => e.shift).join(',') || '-'), ...types.map(t => r.shiftCounts[t] || 0), r.credit, r.temp ? '-' : localWorkDays, r.temp ? '-' : r.ot, ...(hasExtra ? [r.extra] : []), ...(role === 'admin' ? [r.late] : [])]);
     const sum = k => summaryMatrix.reduce((a, r) => a + r[k], 0);
     downloadCSV([[`สรุปภาพรวมแผนก: ${filterDept || 'ทุกแผนก'}`, `ประจำเดือน: ${matrixMonth}`], '', hdr, ...body, '',
-      ['รวมยอดทั้งแผนก', ...Array(3 + daysArray.length + types.length - 1).fill(''), sum('credit'), '', sum('ot')], '', ...dailyRows()], `สรุปภาพรวมแผนก_${matrixMonth}.csv`);
+      ['รวมยอดทั้งแผนก', ...Array(3 + daysArray.length + types.length - 1).fill(''), sum('credit'), '', sum('ot'), ...(hasExtra ? [sum('extra')] : [])], '', ...dailyRows()], `สรุปภาพรวมแผนก_${matrixMonth}.csv`);
   };
   const exportSchedule = () => {
     if (!matrixEmployees.length) return Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลพนักงานสำหรับส่งออก", "info");
@@ -5107,6 +5143,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
                 <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-slate-700 bg-slate-100/50 border-l border-slate-200" style={{ width: '4%' }}>รวม</th>
                 <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-slate-800 bg-slate-100/50 border-l border-slate-200" style={{ width: '4%' }}>ทำงาน</th>
                 <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-white bg-primary border-l border-pink-600" style={{ width: '4%' }}>OT</th>
+                {hasExtra && <th rowSpan="2" title="ขึ้นเวรวันที่ 31 ธ.ค. / 1 ม.ค. / 1 พ.ค. ได้เวรเพิ่มเท่าเครดิตกะ (แยกจากรวม / OT)" className="px-1 py-3 text-center text-xs font-extrabold text-amber-800 bg-amber-100 border-l border-amber-200" style={{ width: '4%' }}>เวร<br />Extra</th>}
                 {showLate && <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-red-700 bg-red-50 border-l border-red-200" style={{ width: '4%' }}>สาย<br />(นาที)</th>}
               </tr>
               <tr>{types.map(t => <th key={t} className="px-1 py-1 font-extrabold text-primary text-center bg-pink-50/50 border-x border-white text-xs">{t}</th>)}</tr>
@@ -5133,6 +5170,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
                   <td className="px-1 py-2 text-center font-extrabold text-slate-800 bg-slate-50/50 border-l border-slate-200">{row.credit}</td>
                   <td className="px-1 py-2 text-center font-bold text-slate-500 bg-slate-50/50 border-l border-slate-200 text-xs">{row.temp ? '-' : localWorkDays}</td>
                   <td className="px-1 py-2 text-center font-extrabold text-primary bg-pink-50 border-l border-pink-100" title={row.temp ? 'รายวัน / Parttime ไม่คิด OT' : undefined}>{row.temp ? '-' : row.ot > 0 ? `+${row.ot}` : row.ot}</td>
+                  {hasExtra && <td className="px-1 py-2 text-center font-extrabold text-amber-800 bg-amber-50 border-l border-amber-200">{row.extra ? `+${row.extra}` : '-'}</td>}
                   {showLate && <td className="px-1 py-2 text-center font-extrabold text-red-600 bg-red-50 border-l border-red-200">{row.late > 0 ? row.late : '-'}</td>}
                 </tr>
               ))}
@@ -5144,7 +5182,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
                     return <td key={d} className={`day-col px-0.5 py-1 text-center border-r border-slate-200 align-top ${wk ? 'bg-rose-50/50' : ''}`}>
                       {Object.keys(counts).length ? <div className="flex flex-col gap-0.5 mt-1 pb-1">{Object.entries(counts).sort((a, b) => byCat(a[0], b[0])).map(([s, c]) => <div key={s} className="text-xs font-extrabold text-slate-700 leading-tight">{s}: <strong className="text-primary">{c}</strong></div>)}</div> : <span className="text-slate-300">-</span>}</td>;
                   })}
-                  <td colSpan={types.length + (showLate ? 4 : 3)} className="bg-amber-50 border-l border-slate-200"></td>
+                  <td colSpan={types.length + (showLate ? 4 : 3) + (hasExtra ? 1 : 0)} className="bg-amber-50 border-l border-slate-200"></td>
                 </tr>
               )}
             </tbody>
