@@ -234,7 +234,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '29/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '29/12/69-ซ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -487,7 +487,6 @@ const Panel = ({ children }) => <div className="space-y-3 animate-fade-in">{chil
 
 // ================= Ja ผู้ช่วยตอบคำถาม (เปิดเมื่อเซิร์ฟเวอร์มีคีย์ settings.ja) =================
 // รูปน้องจา (หุ่นยนต์ผู้ช่วย) · ใช้ลิงก์เต็ม ให้หน้า Apps Script ที่คัดลอกไฟล์เดียวกันแสดงรูปได้ด้วย
-const MASCOT_URL = 'https://raksakon-time.github.io/hr/mascot_doc.svg?v=1';   // ภาพประกอบการ์ดลงเวลา (หน้าลงเวลาแบบใหม่)
 const greetOf = d => { const h = d.getHours(); return h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'; };
 const JA_URL = n => `https://raksakon-time.github.io/hr/${n}.webp?v=4`;   // ?v= เปลี่ยนเมื่อเปลี่ยนรูป ให้มือถือโหลดรูปใหม่
 const JA_FACE = JA_URL('ja_face'), JA_FULL = JA_URL('ja_full'), JA_FACE_B = JA_URL('ja_face_blink'), JA_FULL_B = JA_URL('ja_full_blink');
@@ -2870,7 +2869,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
               {hint && <p className={`mt-1 text-xs font-semibold ${hint[0]}`}>{hint[1]}</p>}
               <p className="mt-3 flex items-baseline gap-2"><span className="rt-clock text-[34px] leading-none font-bold text-slate-800 tabular-nums">{formatTime24(now)}</span><span className="text-xs font-medium text-slate-500">เวลาตอนนี้</span></p>
             </div>
-            <img src={MASCOT_URL} alt="" aria-hidden="true" className="w-[88px] h-[140px] shrink-0 self-start object-contain max-[350px]:hidden" />
+            <span className="shrink-0 self-start max-[350px]:hidden"><JaPic size={112} bg="none" blink /></span>
           </div>
           {open && w && <div className="mt-3" aria-label={`ทำงานแล้ว ${hmm(now - w.s)} ชั่วโมง`}>
             <div className="h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${pct * 100}%` }}></div></div>
