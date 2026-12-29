@@ -230,7 +230,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '29/12/69-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '29/12/69-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2146,8 +2146,8 @@ function App() {
   }).current;
   // Ja ผู้ช่วยตอบคำถาม: ปุ่มลอย + หน้าแชท (ข้อความเก็บไว้จนปิดแอป) · ปุ่ม "ถาม Ja วิธีแก้" ใต้ข้อความ error ส่งเหตุการณ์ rt-ja มาเปิดแชท
   const [jaOpen, setJaOpen] = useState(false), [jaMsgs, setJaMsgs] = useState([]), [jaLeft, setJaLeft] = useState(null), [jaInit, setJaInit] = useState(null);
-  window.__rtJa = !!(settings.ja && authUser);
-  useEffect(() => { const f = e => { setJaInit({ ...(e.detail || {}), k: Date.now() }); setJaOpen(true); }; window.addEventListener('rt-ja', f); return () => window.removeEventListener('rt-ja', f); }, []);
+  window.__rtJa = !!(settings.ja && authUser && authUser.dept !== 'ADMIN');   // 29/12/69-จ: ไม่แสดง Ja ในบัญชีแอดมิน
+  useEffect(() => { const f = e => { if (!window.__rtJa) return; setJaInit({ ...(e.detail || {}), k: Date.now() }); setJaOpen(true); }; window.addEventListener('rt-ja', f); return () => window.removeEventListener('rt-ja', f); }, []);
   const leave = useLeave(user);   // การลา: เชื่อมระบบลา (สิทธิ์คงเหลือ / ยื่น / ยกเลิกใบลา)
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
   const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings, user?.id), [schedules, employees, settings, user?.id]);
@@ -2411,7 +2411,7 @@ function App() {
           })()}
         </div>
       </nav>
-      {settings.ja && !compact && !jaOpen && <JaFab mini={navMini} onOpen={() => { setJaInit(null); setJaOpen(true); }} />}
+      {window.__rtJa && !compact && !jaOpen && <JaFab mini={navMini} onOpen={() => { setJaInit(null); setJaOpen(true); }} />}
       {jaOpen && <JaChat user={user} msgs={jaMsgs} setMsgs={setJaMsgs} left={jaLeft} setLeft={setJaLeft} init={jaInit} onClose={() => { setJaOpen(false); setJaInit(null); }}
         ctx={() => ({ page: formOpen === 'out' ? 'กำลังลงเวลาออก' : formOpen ? 'กำลังลงเวลาเข้า' : ({ home: 'หน้าแรก (ลงเวลา)', calendar: 'ตารางเวร', swap: 'เปลี่ยนเวร', history: 'ประวัติ', manager: 'จัดการ (หัวหน้า)', leave: 'การลา' }[tab] || tab), dev: jaDev(), role: role === 'admin' ? 'แอดมิน' : role === 'supervisor' ? 'หัวหน้างาน' : 'พนักงาน' })} />}
     </div>
@@ -2436,6 +2436,7 @@ const lvWhen = l => {
 const lvAmt = l => l.start_time && l.end_time ? `${lvN(l.days * 8)} ชม.` : `${lvN(l.days)} วัน`;
 const lvFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ fileBase64: String(r.result).split(',')[1], fileName: f.name, mimeType: f.type }); r.onerror = () => no(new Error('อ่านไฟล์ไม่สำเร็จ')); r.readAsDataURL(f); });
 
+const LV_MIN_YEAR = 2026;   // ปีแรกที่แสดงในแท็บปีของหน้าลา (พ.ศ. 2569)
 function useLeave(user) {
   const [st, setSt] = useState({ status: 'off' });
   const tok = useRef(''), uRef = useRef(user);
@@ -2452,7 +2453,8 @@ function useLeave(user) {
   };
   const cache = useRef({});   // ข้อมูลลาแยกตามปี: สลับปีแล้วขึ้นทันที (แล้วค่อยโหลดล่าสุดตามมา)
   const keep = r => { if (r?.user?.year) cache.current[r.user.year] = r; return r; };
-  const apply = r => { keep(r); setSt({ status: 'ok', user: r.user, history: r.history || [], years: r.years || [] }); };
+  // 29/12/69-จ: ไม่แสดงแท็บปีก่อน 2569 (ระบบลาใช้จริงตั้งแต่ปี 2569)
+  const apply = r => { keep(r); setSt({ status: 'ok', user: r.user, history: r.history || [], years: (r.years || []).filter(y => +y >= LV_MIN_YEAR) }); };
   const load = async () => {
     if (!uRef.current?.st) return setSt({ status: 'off' });
     setSt(s => s.user ? s : { status: 'loading' });

@@ -242,7 +242,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "29/12/69-ง";
+const APP_BUILD = "29/12/69-จ";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -2086,9 +2086,10 @@ function App() {
     }
   }).current;
   const [jaOpen, setJaOpen] = useState(false), [jaMsgs, setJaMsgs] = useState([]), [jaLeft, setJaLeft] = useState(null), [jaInit, setJaInit] = useState(null);
-  window.__rtJa = !!(settings.ja && authUser);
+  window.__rtJa = !!(settings.ja && authUser && authUser.dept !== "ADMIN");
   useEffect(() => {
     const f = (e) => {
+      if (!window.__rtJa) return;
       setJaInit({ ...e.detail || {}, k: Date.now() });
       setJaOpen(true);
     };
@@ -2428,7 +2429,7 @@ function App() {
       })),
       /* @__PURE__ */ React.createElement("span", { className: "rt-nav-dot absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-secondary border-2 border-white pointer-events-none", style: { opacity: dot ? 1 : 0 }, "aria-hidden": "true" })
     );
-  })())), settings.ja && !compact && !jaOpen && /* @__PURE__ */ React.createElement(JaFab, { mini: navMini, onOpen: () => {
+  })())), window.__rtJa && !compact && !jaOpen && /* @__PURE__ */ React.createElement(JaFab, { mini: navMini, onOpen: () => {
     setJaInit(null);
     setJaOpen(true);
   } }), jaOpen && /* @__PURE__ */ React.createElement(
@@ -2468,6 +2469,7 @@ const lvFile = (f) => new Promise((ok, no) => {
   r.onerror = () => no(new Error("อ่านไฟล์ไม่สำเร็จ"));
   r.readAsDataURL(f);
 });
+const LV_MIN_YEAR = 2026;
 function useLeave(user) {
   const [st, setSt] = useState({ status: "off" });
   const tok = useRef(""), uRef = useRef(user);
@@ -2493,7 +2495,7 @@ function useLeave(user) {
   };
   const apply = (r) => {
     keep(r);
-    setSt({ status: "ok", user: r.user, history: r.history || [], years: r.years || [] });
+    setSt({ status: "ok", user: r.user, history: r.history || [], years: (r.years || []).filter((y) => +y >= LV_MIN_YEAR) });
   };
   const load = async () => {
     if (!uRef.current?.st) return setSt({ status: "off" });
