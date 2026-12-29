@@ -46,7 +46,9 @@ html[data-theme="navy"]{--primary:42 60 118;--secondary:214 57 63;--hex-p:#2A3C7
 /* ฟอนต์ผสม (28/12/69-ท): ข้อความทั่วไป Anuphan · หัวข้อ ชื่อ ปุ่ม ตัวหนา หัวตาราง Kanit · ตัวเลขนาฬิกา Prompt (.rt-clock) · ใบพิมพ์ใช้แบบเดียวกัน (เดิม Sarabun) */
 :is(h1,h2,h3,h4,h5,h6,.font-head), .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', 'Anuphan', sans-serif; letter-spacing: .1px; }
 /* 28/12/69-บ: ตัวหนา / ปุ่ม เป็น Kanit เฉพาะหน้าลงเวลาและหน้าเข้าสู่ระบบ (.rt-kan) และใบพิมพ์ · ประวัติ รายละเอียด และเนื้อหาแท็บอื่นใช้ Anuphan */
-.rt-kan :is(button,strong,b,.font-semibold,.font-bold,.font-extrabold,.font-black), [style*="Sarabun"] :is(th,strong,b) { font-family: 'Kanit', 'Anuphan', sans-serif; letter-spacing: .1px; }
+.rt-kan :is(button,strong,b,.font-semibold,.font-bold,.font-extrabold,.font-black) { font-family: 'Kanit', 'Anuphan', sans-serif; letter-spacing: .1px; }
+/* 29/12/69-ง: ฟอร์มรายงาน / ใบพิมพ์ทุกแบบ (กล่องที่ตั้งฟอนต์ 'Anuphan', 'Sarabun') ใช้ Anuphan ทั้งหมด รวมหัวข้อ หัวตาราง ตัวหนา */
+[style*="Sarabun"], [style*="Sarabun"] :not(i):not(.rt-clock) { font-family: 'Anuphan', sans-serif !important; letter-spacing: 0 !important; }
 html body .rt-clock { font-family: 'Prompt', sans-serif; font-weight: 600 !important; }
 .rt-anu, .rt-anu :not(.rt-clock):not(i) { font-family: 'Anuphan', sans-serif !important; }   /* ตารางเวร (ปฏิทินของฉัน · ตารางจัดเวร · ใบพิมพ์ตารางเวร): Anuphan ทั้งหมด (28/12/69-น) */
 /* Kanit (26/12/69) ตัวหนากว่า Anuphan ที่น้ำหนักเดียวกัน: ลดลง 1 ระดับให้โปร่งแบบตัวอย่าง · ไม่แตะหน้าพิมพ์ (Sarabun) */
@@ -240,7 +242,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "29/12/69-ฆ";
+const APP_BUILD = "29/12/69-ง";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -3168,6 +3170,14 @@ ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ Reac
   body.print-ot #root { display: none !important; }
   body.print-ot .ot-print { display: block !important; page: otp; }
   .ot-print thead { display: table-header-group; }
+  /* 29/12/69-ง: ฟอร์มรายงานตอนพิมพ์แบบเรียบ: ไม่มีพื้นสี กรอบสี ป้ายสี · ตัวหนังสือดำ (ข้อความรองเทา) · เส้นตารางเทาบาง · คงโลโก้และเส้นจุดลงชื่อ */
+  [style*="Sarabun"]:not(.sched-sheet) { color: #000 !important; }
+  [style*="Sarabun"]:not(.sched-sheet) *:not(img) { background: transparent !important; box-shadow: none !important; }
+  [style*="Sarabun"]:not(.sched-sheet) :is(div,span,p,b)[style*="solid"] { border-color: transparent !important; }
+  [style*="Sarabun"]:not(.sched-sheet) :is(th,td) { border-color: #A3A3A3 !important; }
+  [style*="Sarabun"]:not(.sched-sheet) *:not(img) { color: #000 !important; }
+  [style*="Sarabun"]:not(.sched-sheet) :is([style*="#64748B"],[style*="#94A3B8"],[style*="#475569"],[style*="#64748b"],[style*="#94a3b8"]):not(th) { color: #555 !important; }
+  [style*="Sarabun"]:not(.sched-sheet) > div:first-child { border-bottom: 1px solid #000 !important; }
 }
 @page otp { size: A4 portrait; margin: 8mm; }
 .sched-sheet, .ot-print { display: none; }
