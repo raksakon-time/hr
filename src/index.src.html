@@ -71,6 +71,12 @@ body.rt-pend .rt-leave-fab { display: none !important; }
 @keyframes rt-pop { 0% { transform: scale(1); } 22% { transform: scale(.8); } 55% { transform: scale(1.18); } 78% { transform: scale(.95); } 100% { transform: scale(1); } }
 .rt-pop { animation: rt-pop .45s cubic-bezier(.3,.7,.4,1); }
 @media (prefers-reduced-motion: reduce) { .rt-pop { animation: none; } }
+/* 29/12/69-ฌ: หน้าลงเวลาแบบใหม่ · กดรูปน้องจาเพื่อแชท (กรอบคำพูดเหนือศีรษะ) */
+@keyframes rt-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.rt-bub { position: relative; animation: rt-bob 2.6s ease-in-out infinite; }
+.rt-bub::after { content: ''; position: absolute; right: 26px; bottom: -6px; width: 10px; height: 10px; background: #fff; border-right: 1.5px solid rgb(var(--primary)); border-bottom: 1.5px solid rgb(var(--primary)); transform: rotate(45deg); }
+.rt-jab:active .rt-jab-pic { transform: scale(.95); }
+@media (prefers-reduced-motion: reduce) { .rt-bub { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: none; } }
 body { font-family: 'Anuphan', 'Kanit', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
@@ -234,7 +240,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '29/12/69-ซ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '29/12/69-ฌ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2440,7 +2446,7 @@ function App() {
           })()}
         </div>
       </nav>
-      {window.__rtJa && !compact && !jaOpen && <JaFab mini={navMini} onOpen={() => { setJaInit(null); setJaOpen(true); }} />}
+      {window.__rtJa && !compact && !jaOpen && homeV !== 'v2' && <JaFab mini={navMini} onOpen={() => { setJaInit(null); setJaOpen(true); }} />}
       {jaOpen && <JaChat user={user} msgs={jaMsgs} setMsgs={setJaMsgs} left={jaLeft} setLeft={setJaLeft} init={jaInit} onClose={() => { setJaOpen(false); setJaInit(null); }}
         ctx={() => ({ page: formOpen === 'out' ? 'กำลังลงเวลาออก' : formOpen ? 'กำลังลงเวลาเข้า' : ({ home: 'หน้าแรก (ลงเวลา)', calendar: 'ตารางเวร', swap: 'เปลี่ยนเวร', history: 'ประวัติ', manager: 'จัดการ (หัวหน้า)', leave: 'การลา' }[tab] || tab), dev: jaDev(), role: role === 'admin' ? 'แอดมิน' : role === 'supervisor' ? 'หัวหน้างาน' : 'พนักงาน' })} />}
     </div>
@@ -2862,14 +2868,17 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
           <div className="flex gap-2">
             <div className="flex-1 min-w-0">
               <h2 className="text-[19px] font-semibold text-slate-800 leading-tight">{main === 'out' ? 'ลงเวลาออกงาน' : 'ลงเวลาเข้างาน'}</h2>
-              <p className="text-sm text-slate-500">{formatFullThaiDate(now)}</p>
+              <p className="text-sm text-slate-500">{THAI_DAYS[now.getDay()].replace('วัน', '')} {now.getDate()} {TH_MON_S[now.getMonth()]} {now.getFullYear() + 543}</p>
               {sh ? <p className="mt-2 font-head text-[22px] font-semibold text-primary leading-tight tabular-nums">{hm(sh.start)} – {hm(sh.end)} <span className="font-sans text-sm font-medium text-slate-500 whitespace-nowrap">· {hrs} ชม. · {cur.c}</span></p>
                 : <p className="mt-2 font-head text-lg font-semibold text-slate-500">วันนี้ไม่มีเวร</p>}
               <p className={`inline-block mt-2 text-xs font-bold px-3 py-1 rounded-full ${CHIP_CLS[chip[0]]}`}>{chip[1]}</p>
               {hint && <p className={`mt-1 text-xs font-semibold ${hint[0]}`}>{hint[1]}</p>}
               <p className="mt-3 flex items-baseline gap-2"><span className="rt-clock text-[34px] leading-none font-bold text-slate-800 tabular-nums">{formatTime24(now)}</span><span className="text-xs font-medium text-slate-500">เวลาตอนนี้</span></p>
             </div>
-            <span className="shrink-0 self-start max-[350px]:hidden"><JaPic size={112} bg="none" blink /></span>
+            {window.__rtJa ? <button type="button" onClick={() => askJa()} aria-label="แชทกับน้องจา" className="rt-jab shrink-0 self-start flex flex-col items-end gap-1.5 rounded-2xl max-[350px]:hidden" style={{ WebkitTapHighlightColor: 'transparent' }}>
+                <span aria-hidden="true" className="rt-bub -mr-1 whitespace-nowrap rounded-[14px] border-[1.5px] border-primary bg-white px-2.5 py-1 font-head text-[12.5px] font-semibold leading-tight text-primary shadow-[0_4px_12px_rgba(15,23,42,0.12)]">แชทกับน้องจาได้ครับ</span>
+                <span className="rt-jab-pic block transition-transform"><JaPic size={112} bg="none" blink /></span>
+              </button> : <span className="shrink-0 self-start max-[350px]:hidden"><JaPic size={112} bg="none" blink /></span>}
           </div>
           {open && w && <div className="mt-3" aria-label={`ทำงานแล้ว ${hmm(now - w.s)} ชั่วโมง`}>
             <div className="h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${pct * 100}%` }}></div></div>
