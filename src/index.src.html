@@ -234,7 +234,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '29/12/69-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '29/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -487,6 +487,8 @@ const Panel = ({ children }) => <div className="space-y-3 animate-fade-in">{chil
 
 // ================= Ja ผู้ช่วยตอบคำถาม (เปิดเมื่อเซิร์ฟเวอร์มีคีย์ settings.ja) =================
 // รูปน้องจา (หุ่นยนต์ผู้ช่วย) · ใช้ลิงก์เต็ม ให้หน้า Apps Script ที่คัดลอกไฟล์เดียวกันแสดงรูปได้ด้วย
+const MASCOT_URL = 'https://raksakon-time.github.io/hr/mascot_doc.svg?v=1';   // ภาพประกอบการ์ดลงเวลา (หน้าลงเวลาแบบใหม่)
+const greetOf = d => { const h = d.getHours(); return h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'; };
 const JA_URL = n => `https://raksakon-time.github.io/hr/${n}.webp?v=4`;   // ?v= เปลี่ยนเมื่อเปลี่ยนรูป ให้มือถือโหลดรูปใหม่
 const JA_FACE = JA_URL('ja_face'), JA_FULL = JA_URL('ja_full'), JA_FACE_B = JA_URL('ja_face_blink'), JA_FULL_B = JA_URL('ja_full_blink');
 // รูปน้องจา (26/12/69-ฌ): พื้นขาว · blink = กะพริบตา (ซ้อนรูปหลับตาแล้วโชว์แวบเดียว) ใช้กับปุ่มลอยและรูปใหญ่ในหน้าแชท
@@ -890,7 +892,8 @@ const HeaderArt = ({ kind, theme }) => {
   );
 };
 
-const ThemeModal = ({ theme, onPick, head, onHead, onClose }) => (
+const HOME_VS = [['v1', 'แบบเดิม', 'รูปโปรไฟล์วงใหญ่ นาฬิกาตัวใหญ่กลางจอ', 'fa-circle-user'], ['v2', 'แบบใหม่ (ทดลอง)', 'หัวทักทาย การ์ดลงเวลา เมนูลัด และคำขอของฉัน', 'fa-table-cells-large']];
+const ThemeModal = ({ theme, onPick, head, onHead, home, onHome, onClose }) => (
   <ToBody><div className="fixed inset-0 z-[300] bg-slate-900/50 flex items-end sm:items-center justify-center print-hide" onClick={onClose}>
     <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[92dvh] overflow-y-auto" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-slate-800">ตั้งค่าหน้าตาแอป</h3><button onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark"></i></button></div>
@@ -903,6 +906,16 @@ const ThemeModal = ({ theme, onPick, head, onHead, onClose }) => (
           {theme === t.key && <i className="fa-solid fa-circle-check text-primary text-xl"></i>}
         </button>
       ))}
+      {onHome && <>
+        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider pt-1">หน้าลงเวลา</p>
+        {HOME_VS.map(([k, name, desc, ico]) => (
+          <button key={k} onClick={() => onHome(k)} aria-pressed={home === k} className={`w-full flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition-colors ${home === k ? 'border-primary bg-pink-50' : 'border-slate-200 hover:border-slate-300'}`}>
+            <span className="w-12 h-12 shrink-0 rounded-xl bg-slate-100 text-primary flex items-center justify-center text-xl"><i className={`fa-solid ${ico}`} aria-hidden="true"></i></span>
+            <div className="flex-1"><p className="font-bold text-slate-800">{name}</p><p className="text-xs text-slate-500">{desc}</p></div>
+            {home === k && <i className="fa-solid fa-circle-check text-primary text-xl" aria-hidden="true"></i>}
+          </button>
+        ))}
+      </>}
       {onHead && <>
         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider pt-1">ภาพหัวแอป (นอกช่วงเทศกาล)</p>
         {HEADS.map(k => (
@@ -1701,9 +1714,9 @@ const MySwaps = ({ user, employees, schedules, records, settings, swaps, reload,
 };
 
 // แท็บ "เปลี่ยนเวร" (เมนูล่าง): ปุ่มขอเปลี่ยนเวร + ประวัติคำขอทั้งหมดของฉัน
-function MySwapView({ user, employees, schedules, records, settings, swaps, reload, isManager, onManage }) {
+function MySwapView({ user, employees, schedules, records, settings, swaps, reload, isManager, onManage, initReq }) {
   const pend = isManager ? swPendingCount(swaps, employees, user.dept === 'ADMIN' ? 'admin' : 'supervisor', user) : 0;
-  const [req, setReq] = useState(null);
+  const [req, setReq] = useState(user.dept !== 'ADMIN' && initReq || null);
   return (
     <div className="max-w-md mx-auto space-y-3">
       <PageTitle sub={`แผนก ${user.dept}`} title="เปลี่ยนเวร" />
@@ -2110,6 +2123,9 @@ function App() {
   const dataWait = useRef(null); if (!dataWait.current) { let done; const p = new Promise(r => { done = r; }); dataWait.current = { p, done }; }   // รอข้อมูลเริ่มต้น (หน้าเข้าสู่ระบบ)
   const [authUser, setUser] = useState(null), [tab, setTab] = useState('home'), [imgErr, setImgErr] = useState(false), [formOpen, setFormOpen] = useState(false), [picNow, setPicNow] = useState(undefined);
   const [now, setNow] = useState(new Date()), [loading, setLoading] = useState(true), [syncedAt, setSyncedAt] = useState(null), [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink'), [themeOpen, setThemeOpen] = useState(false), [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
+  const [homeV, setHomeV] = useState(() => { try { return localStorage.getItem('rt_home') || 'v1'; } catch (e) { return 'v1'; } });   // หน้าลงเวลา: v1 แบบเดิม · v2 แบบใหม่ (ทดลอง)
+  const [quick, setQuick] = useState(null);   // เมนูลัดหน้าลงเวลา: เปิดฟอร์มลา / คำขอเพิ่มเวรทันที
+  useEffect(() => { if (quick && tab !== quick.tab) setQuick(null); }, [tab]);
   const [records, setRecords] = useState([]), [employees, setEmployees] = useState({}), [schedules, setSchedules] = useState({}), [swaps, setSwaps] = useState([]);
   const mgKey = authUser ? mgOf(authUser, employees).join('|') : '';
   const user = useMemo(() => authUser && { ...authUser, mg: mgOf(authUser, employees) }, [authUser, mgKey]);   // user.mg = แผนกที่ดูแล
@@ -2316,6 +2332,8 @@ function App() {
   const avatar = myPic || scanPic || initials, mirror = !myPic && !!scanPic;
   const compact = tab === 'home' && formOpen;
   const plain = !compact && tab !== 'home';   // ตารางเวร / ประวัติ / จัดการ: หัวขาวเรียบ ไม่มีภาพหัว (ภาพหัวมีเฉพาะหน้าแรกและหน้า Login)
+  const v2h = tab === 'home' && !compact && homeV === 'v2';   // หน้าลงเวลาแบบใหม่ (ทดลอง 29/12/69-ช): หัวทักทาย + การ์ดลงเวลา + เมนูลัด · ไม่มีแถบสีหัว
+  const pl = plain || v2h;
   const fest = festivalFor(now);   // หน้าลงเวลาเข้า/ออก: ย่อแถบชมพู
   const applyTheme = t => {
     document.documentElement.setAttribute('data-theme', t);
@@ -2324,6 +2342,7 @@ function App() {
     setTheme(t);
   };
   const applyHead = k => { try { localStorage.setItem('rt_head', k); } catch (e) {} setHeadArt(k); };
+  const applyHome = k => { try { localStorage.setItem('rt_home', k); } catch (e) {} setHomeV(k); };
   const logout = () => { setUser(null); setTab('home'); setImgErr(false); setPicNow(undefined); };
   const askLogout = async () => {   // ถามก่อนออกจากระบบ (เหมือนระบบลา)
     const r = await Swal.fire({ title: 'ออกจากระบบ', text: 'คุณต้องการออกจากระบบหรือไม่?', icon: 'question', showCancelButton: true, confirmButtonText: 'ยืนยัน', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p') });
@@ -2345,30 +2364,38 @@ function App() {
   return (
     <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
       <PullRefresh off={compact} onRefresh={async () => { window.dispatchEvent(new Event('rt-pull')); await sync(); }} />
-      {!plain && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
+      {!plain && !v2h && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
       </div>}
       <div className={`relative z-10 w-full ${tab === 'manager' ? 'max-w-7xl' : 'max-w-md'} mx-auto flex flex-col h-full`}>
-        {!compact && <header className={`flex justify-between items-center px-6 pt-5 pb-2 ${plain ? 'text-slate-800' : 'text-white'} print-hide`}>
-          <div className="flex flex-col">{tab !== 'home' ? <span className="font-head font-semibold tracking-wider text-primary">รักษ์สกล Time</span> : fest && <div className="leading-tight"><p className="font-bold tracking-wide">{fest.emoji} {fest.greet}</p>{fest.sub && <p className="text-xs font-semibold text-yellow-200">{fest.sub}</p>}</div>}</div>
+        {!compact && <header className={`flex justify-between items-center ${v2h ? 'gap-3 px-4 sm:px-6 pt-5 pb-1' : 'px-6 pt-5 pb-2'} ${pl ? 'text-slate-800' : 'text-white'} print-hide`}>
+          {v2h ? <div className="flex items-center gap-3 min-w-0">
+            <img src={avatar} alt="" onError={() => setImgErr(true)} className={`w-[52px] h-[52px] shrink-0 rounded-full object-cover bg-slate-100 border-[3px] border-white shadow ${mirror ? 'transform scale-x-[-1]' : ''}`} />
+            <div className="min-w-0 leading-tight">
+              <p className="text-[13px] font-medium text-slate-500 truncate">{fest ? `${fest.emoji} ${fest.greet}` : greetOf(now)}</p>
+              <p className="font-head text-lg font-semibold text-slate-800 truncate">{user.fname} {user.lname}</p>
+              <p className="text-[13px] text-slate-500 truncate">{user.dept}{employees[user.id]?.level ? ` · ${employees[user.id].level}` : ''}</p>
+            </div>
+          </div> :
+          <div className="flex flex-col">{tab !== 'home' ? <span className="font-head font-semibold tracking-wider text-primary">รักษ์สกล Time</span> : fest && <div className="leading-tight"><p className="font-bold tracking-wide">{fest.emoji} {fest.greet}</p>{fest.sub && <p className="text-xs font-semibold text-yellow-200">{fest.sub}</p>}</div>}</div>}
           <div className="flex items-center gap-1">
-            <button onClick={() => setNotifyOpen(true)} aria-label={pushOn === user.id ? 'การแจ้งเตือน (เปิดอยู่)' : 'ตั้งค่าการแจ้งเตือน'} className={`relative w-11 h-11 rounded-full transition-colors ${plain ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className={`fa-${pushOn === user.id ? 'solid' : 'regular'} fa-bell text-lg`}></i>{pushOn !== user.id && !pushSeen() && <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-amber-400" aria-hidden="true"></span>}</button>
-            <button onClick={() => setThemeOpen(true)} aria-label="เลือกสีของแอป" className={`w-11 h-11 rounded-full transition-colors ${plain ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-palette text-lg"></i></button>
-            <button onClick={askLogout} aria-label="ออกจากระบบ" className={`w-11 h-11 rounded-full transition-colors ${plain ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-arrow-right-from-bracket text-lg"></i></button>
+            <button onClick={() => setNotifyOpen(true)} aria-label={pushOn === user.id ? 'การแจ้งเตือน (เปิดอยู่)' : 'ตั้งค่าการแจ้งเตือน'} className={`relative w-11 h-11 rounded-full transition-colors ${pl ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className={`fa-${pushOn === user.id ? 'solid' : 'regular'} fa-bell text-lg`}></i>{pushOn !== user.id && !pushSeen() && <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-amber-400" aria-hidden="true"></span>}</button>
+            <button onClick={() => setThemeOpen(true)} aria-label="เลือกสีของแอป" className={`w-11 h-11 rounded-full transition-colors ${pl ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-palette text-lg"></i></button>
+            <button onClick={askLogout} aria-label="ออกจากระบบ" className={`w-11 h-11 rounded-full transition-colors ${pl ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-arrow-right-from-bracket text-lg"></i></button>
           </div>
         </header>}
-        <main className={`group flex-grow px-4 sm:px-6 lg:px-8 ${compact ? 'mt-0' : plain ? 'plain mt-1' : 'mt-4'}`}>
+        <main className={`group flex-grow px-4 sm:px-6 lg:px-8 ${compact ? 'mt-0' : plain ? 'plain mt-1' : v2h ? 'mt-2' : 'mt-4'}`}>
           {/* หน้าลงเวลา: มีแถบแจ้งเตือน = เว้นเพิ่ม 12px ไม่ให้รูปโปรไฟล์ชิดแถบ */}
           {tab === 'manager' && isManager && <div className="mb-3"><PageTitle sub={role === 'admin' ? 'แอดมิน · ทุกแผนก' : `หัวหน้า · แผนก ${user.mg.join(', ')}`} title="จัดการ" right={<span className="hidden sm:block text-sm font-semibold text-slate-500 text-right">{formatFullThaiDate(now)}</span>} /></div>}
           <div ref={alertRef} className={`flow-root ${tab === 'home' ? '[&:not(:empty)]:pb-3' : ''}`}>
             {(tab === 'home' && !compact || tab === 'manager') && <PubAlert key={tab === 'manager' ? 'm' : 'h'} user={user} role={role} settings={settings} employees={employees} keep={tab === 'manager'} onGo={isManager ? x => { setMgrStart({ tab: 'schedules', month: x.ym, dept: x.dept, k: Date.now() }); setTab('manager'); } : null} />}
             {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.mg[0], diff: true, k: Date.now() }); setTab('manager'); }} />}
           </div>
-          {tab === 'home' && <ActionPanelView leave={leave} user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} mirror={mirror} scanPic={scanPic || initials} hasPic={!!myPic} canPic={!!settings.avatar} onPic={v => { setPicNow(v); reload(); }} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} />}
+          {tab === 'home' && <ActionPanelView leave={leave} user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} mirror={mirror} scanPic={scanPic || initials} hasPic={!!myPic} canPic={!!settings.avatar} onPic={v => { setPicNow(v); reload(); }} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} v2={homeV === 'v2'} swaps={swaps} isManager={isManager} onQuick={(t, x) => { setQuick(x ? { ...x, tab: t, k: Date.now() } : null); setTab(t); }} />}
           {tab === 'calendar' && <MyCalendarView user={user} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} ensureRange={ensureRange} />}
-          {tab === 'swap' && <MySwapView user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
-          {tab === 'leave' && <MyLeaveView user={user} leave={leave} openFull={openLeave} />}
+          {tab === 'swap' && <MySwapView key={quick?.k || 0} initReq={quick?.req} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
+          {tab === 'leave' && <MyLeaveView key={quick?.k || 0} initForm={!!quick?.form} user={user} leave={leave} openFull={openLeave} />}
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
           {tab === 'manager' && isManager && (<div className="space-y-3">
             <Sheet wide><TodayBoard role={role} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} now={now} onGo={x => setMgrStart({ ...x, k: Date.now() })} />{typeof ReportView !== 'undefined'
@@ -2378,7 +2405,7 @@ function App() {
         </main>
       </div>
 
-      {themeOpen && <ThemeModal theme={theme} onPick={applyTheme} head={headArt} onHead={applyHead} onClose={() => setThemeOpen(false)} />}
+      {themeOpen && <ThemeModal theme={theme} onPick={applyTheme} head={headArt} onHead={applyHead} home={homeV} onHome={applyHome} onClose={() => setThemeOpen(false)} />}
       {notifyOpen && <NotifyModal user={user} role={role} employees={employees} onClose={() => { setNotifyOpen(false); setPushOn(pushMine()); }} />}
 
       {/* แถบเมนูลอย (แบบ A) + ยุบเป็นวงกลมเมื่อเลื่อนลง (แบบ C) · ปุ่มลางานอยู่ในกรอบเดียวกัน ยุบเหลือไอคอนแถวเดียวกับวงกลม */}
@@ -2595,8 +2622,8 @@ function LeaveForm({ leave, onDone }) {
   );
 }
 
-function MyLeaveView({ user, leave, openFull }) {
-  const [form, setForm] = useState(false), [busyId, setBusyId] = useState('');
+function MyLeaveView({ user, leave, openFull, initForm }) {
+  const [form, setForm] = useState(!!initForm), [busyId, setBusyId] = useState('');
   const u = leave.user, hist = leave.history || [];
   const canApprove = u && ['Admin', 'HR', 'HOD'].indexOf(u.role) > -1;
   // เลือกปี (26/12/69-ฎ): ปุ่มปีเปลี่ยนสีทันที + วงหมุนในปุ่ม · ปีที่เคยเปิด/โหลดล่วงหน้าแล้วขึ้นทันที · ปีที่ยังไม่มีข้อมูลแสดงโครงเทาระหว่างรอ
@@ -2781,7 +2808,7 @@ function SlideClock({ out, label, onDone }) {
   </>);
 }
 
-function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt }) {
+function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt, v2, swaps, isManager, onQuick }) {
   const [type, setType] = useState(null), [picEdit, setPicEdit] = useState(false);
   useEffect(() => { onForm(type || false); return () => onForm(false); }, [type]);   // 'in' | 'out' — หน้าออกงานใช้แถบสีแดง
   const fest = festivalFor(now);
@@ -2799,6 +2826,83 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
   const tp = !open && todayShifts.map(c => ({ c, ...shWin(today, c) })).sort((a, b) => a.s - b.s).find(o => o.e > now && !records.some(r => r.empId === user.id && r.date === today && r.shiftId === o.c));
   const hint = tp ? (tp.s > now ? ['text-slate-600', `เริ่มกะ ${tp.c} เวลา ${hm(SHIFT_TYPES[tp.c].start)} น. · อีก ${durTxt(tp.s - now)}`] : ['text-rose-700', `เลยเวลาเริ่มกะ ${tp.c} มา ${durTxt(now - tp.s)}`]) : null;
   const nx = nextShiftOf(schedules, user.id, tp ? tp.s : now, records);
+  const nextBtn = (cls = 'mt-3') => (
+      <button onClick={() => setTab('calendar')} className={`${cls} w-full flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-slate-100 transition-colors`}>
+        {nx ? <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center leading-none">
+          <span className="text-xs font-semibold text-slate-500">{SW_WD[nx.s.getDay()]}</span><span className="text-base font-bold text-slate-800">{nx.s.getDate()}</span>
+        </div> : <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400"><i className="fa-regular fa-calendar" aria-hidden="true"></i></div>}
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-semibold text-slate-500">เวรถัดไป{nx ? ` · ${relDay(nx.d, today)}` : ''}</p>
+          <p className="text-[15px] font-bold text-slate-800 truncate">{nx ? `กะ ${nx.c} · ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)} น.` : 'ยังไม่มีเวรที่ประกาศล่วงหน้า'}</p>
+        </div>
+        <span className="text-xs font-bold text-primary whitespace-nowrap">ตารางเวร <i className="fa-solid fa-chevron-right ml-0.5" aria-hidden="true"></i></span>
+      </button>);
+  // หน้าลงเวลาแบบใหม่ (ทดลอง 29/12/69-ช): การ์ดลงเวลา + เมนูลัด + เวรถัดไป + คำขอของฉัน · ขั้นตอนลงเวลาเข้า/ออกเหมือนเดิม
+  if (!type && v2) {
+    const cur = open ? { c: open.shiftId, d: open.date } : tp ? { c: tp.c, d: today } : todayShifts[0] ? { c: todayShifts[0], d: today } : null;
+    const w = cur && shWin(cur.d, cur.c), sh = cur && SHIFT_TYPES[cur.c];
+    const hrs = w ? Math.round((w.e - w.s) / 36e5 * 10) / 10 : 0, pct = open && w ? Math.max(0, Math.min(1, (now - w.s) / (w.e - w.s))) : 0;
+    const hmm = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+    const admin = user.dept === 'ADMIN';
+    const QA = [['ยื่นลา', 'fa-file-circle-plus', 'bg-indigo-50 text-indigo-700', () => onQuick('leave', { form: 1 })],
+      ['ตารางเวร', 'fa-calendar-days', 'bg-emerald-50 text-emerald-700', () => onQuick('calendar')],
+      admin ? (isManager ? ['จัดการ', 'fa-layer-group', 'bg-pink-50 text-pink-700', () => onQuick('manager')] : null) : ['เปลี่ยนเวร', 'fa-right-left', 'bg-pink-50 text-pink-700', () => onQuick('swap')],
+      admin ? null : ['ขอเพิ่มเวร / OT', 'fa-calendar-plus', 'bg-orange-50 text-orange-700', () => onQuick('swap', { req: 'add' })],
+      ['ประวัติลงเวลา', 'fa-clock-rotate-left', 'bg-sky-50 text-sky-700', () => onQuick('calendar')],
+      ['สิทธิ์ลา', 'fa-umbrella-beach', 'bg-violet-50 text-violet-700', () => onQuick('leave')],
+      [main === 'out' ? 'ลงเวลาเข้ากะอื่น' : 'ลงเวลาออก', main === 'out' ? 'fa-repeat' : 'fa-right-from-bracket', 'bg-teal-50 text-teal-700', () => setType(main === 'out' ? 'in' : 'out')],
+      canPic ? ['รูปโปรไฟล์', 'fa-face-smile', 'bg-slate-100 text-slate-700', () => setPicEdit(true)] : null].filter(Boolean);
+    const lvIt = leave && leave.status === 'ok' ? (leave.history || []).slice(0, 3).map(l => ({ k: 'l' + l.id, ico: (LV_TYPES.find(t => t[0] === l.type) || [])[2] || 'fa-notes-medical', t: `${l.type} · ${lvAmt(l)}`, d: lvWhen(l), st: LV_STATE[l.state] || LV_STATE.pending, go: 'leave', p: l.state === 'pending' })) : [];
+    const swIt = (swaps || []).filter(x => x.empId === user.id || x.friendId === user.id).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 3)
+      .map(x => ({ k: 's' + x.id, ico: x.type === 'add' ? 'fa-calendar-plus' : 'fa-right-left', t: x.type === 'add' ? `ขอเพิ่มเวร ${swKind(x)}` : (SW_TYPE_CHIP[x.type] || ['คำขอเปลี่ยนเวร'])[0], d: `${swLabel(x.dateA)}${x.dateB && x.dateB !== x.dateA ? ` ↔ ${swLabel(x.dateB)}` : ''}${x.part ? ` · ${x.part}` : ''}`, st: SW_STATUS[x.status] || SW_STATUS.pending, go: 'swap', p: x.status === 'pending' }));
+    const reqs = [...lvIt, ...swIt].sort((a, b) => b.p - a.p).slice(0, 3);
+    return (
+      <div className="rt-kan max-w-md mx-auto pb-4 space-y-3">
+        {picEdit && <AvatarEditor user={user} hasPic={hasPic} onClose={() => setPicEdit(false)} onSaved={v => { setPicEdit(false); onPic && onPic(v); }} />}
+        <section aria-label="ลงเวลา" className="rounded-[26px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)] p-[18px] overflow-hidden" style={{ backgroundImage: 'linear-gradient(145deg, #ffffff 35%, rgb(var(--primary) / 0.07))' }}>
+          <div className="flex gap-2">
+            <div className="flex-1 min-w-0">
+              <h2 className="text-[19px] font-semibold text-slate-800 leading-tight">{main === 'out' ? 'ลงเวลาออกงาน' : 'ลงเวลาเข้างาน'}</h2>
+              <p className="text-sm text-slate-500">{formatFullThaiDate(now)}</p>
+              {sh ? <p className="mt-2 font-head text-[22px] font-semibold text-primary leading-tight tabular-nums">{hm(sh.start)} – {hm(sh.end)} <span className="font-sans text-sm font-medium text-slate-500 whitespace-nowrap">· {hrs} ชม. · {cur.c}</span></p>
+                : <p className="mt-2 font-head text-lg font-semibold text-slate-500">วันนี้ไม่มีเวร</p>}
+              <p className={`inline-block mt-2 text-xs font-bold px-3 py-1 rounded-full ${CHIP_CLS[chip[0]]}`}>{chip[1]}</p>
+              {hint && <p className={`mt-1 text-xs font-semibold ${hint[0]}`}>{hint[1]}</p>}
+              <p className="mt-3 flex items-baseline gap-2"><span className="rt-clock text-[34px] leading-none font-bold text-slate-800 tabular-nums">{formatTime24(now)}</span><span className="text-xs font-medium text-slate-500">เวลาตอนนี้</span></p>
+            </div>
+            <img src={MASCOT_URL} alt="" aria-hidden="true" className="w-[88px] h-[140px] shrink-0 self-start object-contain max-[350px]:hidden" />
+          </div>
+          {open && w && <div className="mt-3" aria-label={`ทำงานแล้ว ${hmm(now - w.s)} ชั่วโมง`}>
+            <div className="h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${pct * 100}%` }}></div></div>
+            <div className="flex justify-between text-xs font-medium text-slate-500 mt-1"><span>ทำงานแล้ว {hmm(now - w.s)} ชม.</span><span>{now < w.e ? `เหลือ ${hmm(w.e - now)}` : 'ถึงเวลาเลิกกะแล้ว'}</span></div>
+          </div>}
+          <div className="mt-4"><SlideClock key={main} out={main === 'out'} label={main === 'out' ? 'เลื่อนปุ่มเพื่อลงเวลาออก' : 'เลื่อนปุ่มเพื่อลงเวลาเข้า'} onDone={() => setType(main)} /></div>
+        </section>
+        <nav aria-label="เมนูลัด" className="rounded-3xl bg-white border border-slate-200 shadow-[0_2px_10px_rgba(15,23,42,0.05)] px-2 pt-4 pb-2 grid grid-cols-4 gap-y-1">
+          {QA.map(([t, ico, cls, fn]) => (
+            <button key={t} type="button" onClick={fn} className="flex flex-col items-center gap-1.5 rounded-2xl px-0.5 pt-1 pb-2 text-[13px] leading-tight font-medium text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition-colors">
+              <span className={`w-[52px] h-[52px] rounded-[18px] flex items-center justify-center text-xl ${cls}`}><i className={`fa-solid ${ico}`} aria-hidden="true"></i></span>
+              <span className="text-center">{t}</span>
+            </button>
+          ))}
+        </nav>
+        {nextBtn('bg-white')}
+        {reqs.length > 0 && <section aria-label="คำขอของฉัน">
+          <div className="flex items-center justify-between px-1 mt-4 mb-2"><h3 className="text-lg font-semibold text-slate-800">คำขอของฉัน</h3><button type="button" onClick={() => onQuick(reqs[0].go)} className="text-sm font-bold text-primary h-10 px-2">ดูทั้งหมด</button></div>
+          <div className="space-y-2">
+            {reqs.map(r => (
+              <button key={r.k} type="button" onClick={() => onQuick(r.go)} className="w-full flex items-center gap-3 rounded-2xl bg-white border border-slate-200 px-3.5 py-3 text-left hover:bg-slate-50 transition-colors">
+                <i className={`fa-solid ${r.ico} w-5 text-center text-primary`} aria-hidden="true"></i>
+                <span className="flex-1 min-w-0"><span className="block text-[15px] font-bold text-slate-800 truncate">{r.t}</span><span className="block text-[13px] text-slate-500 truncate">{r.d}</span></span>
+                <span className={`shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${r.st[1]}`}>{r.st[0]}</span>
+              </button>
+            ))}
+          </div>
+        </section>}
+        <p className="pt-2 text-center text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
+      </div>
+    );
+  }
   if (!type) return (
     <div className="rt-kan -mx-4 sm:mx-auto sm:max-w-md mt-[60px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-16 sm:pb-8 min-h-[calc(100dvh-14rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
       <div className="relative -mt-[72px] mb-3 shrink-0">
@@ -2817,16 +2921,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
       {hint && <p className={`text-sm font-semibold mb-4 text-center ${hint[0]}`}>{hint[1]}</p>}
       <SlideClock key={main} out={main === 'out'} label={main === 'out' ? 'เลื่อนปุ่มเพื่อลงเวลาออก' : 'เลื่อนปุ่มเพื่อลงเวลาเข้า'} onDone={() => setType(main)} />
       <button onClick={() => setType(main === 'out' ? 'in' : 'out')} className="font-head mt-2 w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors">{main === 'out' ? 'ลงเวลาเข้ากะอื่น' : 'ลงเวลาออก'}</button>
-      <button onClick={() => setTab('calendar')} className="mt-3 w-full flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-slate-100 transition-colors">
-        {nx ? <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center leading-none">
-          <span className="text-xs font-semibold text-slate-500">{SW_WD[nx.s.getDay()]}</span><span className="text-base font-bold text-slate-800">{nx.s.getDate()}</span>
-        </div> : <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400"><i className="fa-regular fa-calendar" aria-hidden="true"></i></div>}
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold text-slate-500">เวรถัดไป{nx ? ` · ${relDay(nx.d, today)}` : ''}</p>
-          <p className="text-[15px] font-bold text-slate-800 truncate">{nx ? `กะ ${nx.c} · ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)} น.` : 'ยังไม่มีเวรที่ประกาศล่วงหน้า'}</p>
-        </div>
-        <span className="text-xs font-bold text-primary whitespace-nowrap">ตารางเวร <i className="fa-solid fa-chevron-right ml-0.5" aria-hidden="true"></i></span>
-      </button>
+      {nextBtn()}
       {leave && <LeaveMini leave={leave} onOpen={() => setTab('leave')} />}
       <p className="mt-4 text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
     </div>
