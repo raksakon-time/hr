@@ -68,6 +68,10 @@ body.rt-pend .rt-leave-fab { display: none !important; }
 @keyframes rtJaBlink { 0%, 92.9% { opacity: 0; } 93%, 95.4% { opacity: 1; } 95.5%, 100% { opacity: 0; } }
 .rt-ja-blink { opacity: 0; animation: rtJaBlink 4.6s infinite; }
 @media (prefers-reduced-motion: reduce) { .rt-ja { transition: none; } .rt-ja-bob, .rt-ja-dot, .rt-ja-blink { animation: none; } }
+/* 29/12/69-ฉ: แถบเมนูลอยแบบไอคอนอย่างเดียว · กดแล้วไอคอนเด้ง */
+@keyframes rt-pop { 0% { transform: scale(1); } 22% { transform: scale(.8); } 55% { transform: scale(1.18); } 78% { transform: scale(.95); } 100% { transform: scale(1); } }
+.rt-pop { animation: rt-pop .45s cubic-bezier(.3,.7,.4,1); }
+@media (prefers-reduced-motion: reduce) { .rt-pop { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: none; } }
 body { font-family: 'Anuphan', 'Kanit', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
@@ -242,7 +246,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "29/12/69-จ";
+const APP_BUILD = "29/12/69-ฉ";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -2390,24 +2394,34 @@ function App() {
   } }), tab === "leave" && /* @__PURE__ */ React.createElement(MyLeaveView, { user, leave, openFull: openLeave }), tab === "history" && /* @__PURE__ */ React.createElement(MyHistoryView, { user, records, schedules: pubSched, settings, now, ensureRange }), tab === "manager" && isManager && /* @__PURE__ */ React.createElement("div", { className: "space-y-3" }, /* @__PURE__ */ React.createElement(Sheet, { wide: true }, /* @__PURE__ */ React.createElement(TodayBoard, { role, user, employees, schedules: pubSched, records, settings, swaps, now, onGo: (x) => setMgrStart({ ...x, k: Date.now() }) }), typeof ReportView !== "undefined" ? /* @__PURE__ */ React.createElement(ReportView, { key: mgrStart?.k || 0, start: mgrStart, ensureRange, role, user, records, setRecords, employees, schedules, setSchedules, sendToGoogleSheet, settings, setSettings, swaps, reload }) : /* @__PURE__ */ React.createElement("div", { className: `${CARD} p-8 text-center text-slate-500` }, "ยังไม่ได้ติดตั้งโมดูลจัดการ (ReportView)"))))), themeOpen && /* @__PURE__ */ React.createElement(ThemeModal, { theme, onPick: applyTheme, head: headArt, onHead: applyHead, onClose: () => setThemeOpen(false) }), notifyOpen && /* @__PURE__ */ React.createElement(NotifyModal, { user, role, employees, onClose: () => {
     setNotifyOpen(false);
     setPushOn(pushMine());
-  } }), /* @__PURE__ */ React.createElement("nav", { className: "fixed inset-x-0 bottom-0 px-3 pointer-events-none print-hide bottom-nav-hide z-50", style: { paddingBottom: "max(14px, env(safe-area-inset-bottom))", touchAction: "manipulation" } }, /* @__PURE__ */ React.createElement("div", { ref: navBoxRef, className: "relative max-w-md mx-auto h-[68px]" }, (() => {
+  } }), /* @__PURE__ */ React.createElement("nav", { className: "fixed inset-x-0 bottom-0 px-3 pointer-events-none print-hide bottom-nav-hide z-50", style: { paddingBottom: "max(14px, env(safe-area-inset-bottom))", touchAction: "manipulation" } }, /* @__PURE__ */ React.createElement("div", { ref: navBoxRef, className: "relative max-w-md mx-auto h-[60px]" }, (() => {
     const n = tabs.length, full = navW || 360, tw = (full - 8) / n, ai = Math.max(0, tabs.findIndex((t) => t[0] === tab));
     const dot = navMini && swapBadge > 0 && tab !== "manager";
     return /* @__PURE__ */ React.createElement(
       "div",
       {
         className: "rt-nav absolute left-0 bottom-0 overflow-hidden bg-white/85 backdrop-blur-xl [transform:translateZ(0)] border border-slate-200/80 shadow-[0_12px_32px_rgba(15,23,42,0.16)] pointer-events-auto",
-        style: { width: navMini ? 56 : "100%", height: navMini ? 56 : 68, bottom: navMini ? 6 : 0, borderRadius: navMini ? 28 : 24 }
+        style: { width: navMini ? 56 : "100%", height: navMini ? 56 : 60, bottom: navMini ? 2 : 0, borderRadius: navMini ? 28 : 30 }
       },
       /* @__PURE__ */ React.createElement("div", { className: "rt-nav-row absolute inset-y-0 flex items-center", style: { width: full - 8, left: navMini ? 27 - (tw * ai + tw / 2) : 4 } }, tabs.map(([k, ico, label]) => {
-        const on = tab === k, go = () => navMiniRef.current ? setMini(false) : setTab(k);
+        const on = tab === k, go = (el) => {
+          if (navMiniRef.current) return setMini(false);
+          const ic = el && el.querySelector("i");
+          if (ic) {
+            ic.classList.remove("rt-pop");
+            void ic.offsetWidth;
+            ic.classList.add("rt-pop");
+          }
+          setTab(k);
+        };
         return /* @__PURE__ */ React.createElement(
           "button",
           {
             key: k,
-            onClick: go,
+            onClick: (e) => go(e.currentTarget),
             "aria-current": on ? "page" : void 0,
-            "aria-label": navMini ? `เปิดเมนู (หน้า${label})` : void 0,
+            "aria-label": navMini ? `เปิดเมนู (หน้า${label})` : label,
+            title: navMini ? void 0 : label,
             tabIndex: navMini && !on ? -1 : void 0,
             onPointerDown: (e) => {
               navTap.current = { k, x: e.clientX, y: e.clientY };
@@ -2417,14 +2431,13 @@ function App() {
               navTap.current = null;
               if (t && t.k === k && Math.abs(e.clientX - t.x) < 12 && Math.abs(e.clientY - t.y) < 12) {
                 e.preventDefault();
-                go();
+                go(e.currentTarget);
               }
             },
             className: `rt-nav-tab relative flex flex-col items-center justify-center h-full select-none shrink-0 ${on ? "text-primary" : "text-slate-500"}`,
-            style: { width: tw, gap: navMini ? 0 : 2, opacity: navMini && !on ? 0 : 1, WebkitTapHighlightColor: "transparent", touchAction: "manipulation" }
+            style: { width: tw, opacity: navMini && !on ? 0 : 1, WebkitTapHighlightColor: "transparent", touchAction: "manipulation" }
           },
-          /* @__PURE__ */ React.createElement("span", { className: `rt-nav-pill relative flex items-center justify-center rounded-full pointer-events-none ${on ? "bg-primary/10" : ""}`, style: { width: navMini && on ? 40 : 48, height: navMini && on ? 40 : 28 } }, /* @__PURE__ */ React.createElement("i", { className: `${ico} text-lg`, "aria-hidden": "true" }), k === "manager" && swapBadge > 0 && !navMini && /* @__PURE__ */ React.createElement("span", { className: "absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold flex items-center justify-center", "aria-label": `มีรายการรอดำเนินการ ${swapBadge} รายการ` }, swapBadge)),
-          /* @__PURE__ */ React.createElement("span", { className: `rt-nav-lbl font-head text-xs leading-4 overflow-hidden pointer-events-none ${on ? "font-semibold" : "font-medium"}`, style: { maxHeight: navMini ? 0 : 16, opacity: navMini ? 0 : 1 } }, label)
+          /* @__PURE__ */ React.createElement("span", { className: `rt-nav-pill relative flex items-center justify-center rounded-full pointer-events-none ${on ? "bg-primary/10" : ""}`, style: { width: navMini && on ? 40 : 54, height: 40 } }, /* @__PURE__ */ React.createElement("i", { className: `${ico} text-xl`, "aria-hidden": "true", onAnimationEnd: (e) => e.currentTarget.classList.remove("rt-pop") }), k === "manager" && swapBadge > 0 && !navMini && /* @__PURE__ */ React.createElement("span", { className: "absolute top-0 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold flex items-center justify-center", "aria-label": `มีรายการรอดำเนินการ ${swapBadge} รายการ` }, swapBadge))
         );
       })),
       /* @__PURE__ */ React.createElement("span", { className: "rt-nav-dot absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-secondary border-2 border-white pointer-events-none", style: { opacity: dot ? 1 : 0 }, "aria-hidden": "true" })

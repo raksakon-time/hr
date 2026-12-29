@@ -67,6 +67,10 @@ body.rt-pend .rt-leave-fab { display: none !important; }
 @keyframes rtJaBlink { 0%, 92.9% { opacity: 0; } 93%, 95.4% { opacity: 1; } 95.5%, 100% { opacity: 0; } }
 .rt-ja-blink { opacity: 0; animation: rtJaBlink 4.6s infinite; }
 @media (prefers-reduced-motion: reduce) { .rt-ja { transition: none; } .rt-ja-bob, .rt-ja-dot, .rt-ja-blink { animation: none; } }
+/* 29/12/69-ฉ: แถบเมนูลอยแบบไอคอนอย่างเดียว · กดแล้วไอคอนเด้ง */
+@keyframes rt-pop { 0% { transform: scale(1); } 22% { transform: scale(.8); } 55% { transform: scale(1.18); } 78% { transform: scale(.95); } 100% { transform: scale(1); } }
+.rt-pop { animation: rt-pop .45s cubic-bezier(.3,.7,.4,1); }
+@media (prefers-reduced-motion: reduce) { .rt-pop { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: none; } }
 body { font-family: 'Anuphan', 'Kanit', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
@@ -230,7 +234,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '29/12/69-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '29/12/69-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2379,28 +2383,27 @@ function App() {
 
       {/* แถบเมนูลอย (แบบ A) + ยุบเป็นวงกลมเมื่อเลื่อนลง (แบบ C) · ปุ่มลางานอยู่ในกรอบเดียวกัน ยุบเหลือไอคอนแถวเดียวกับวงกลม */}
       <nav className="fixed inset-x-0 bottom-0 px-3 pointer-events-none print-hide bottom-nav-hide z-50" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))', touchAction: 'manipulation' }}>
-        <div ref={navBoxRef} className="relative max-w-md mx-auto h-[68px]">
+        <div ref={navBoxRef} className="relative max-w-md mx-auto h-[60px]">
           {/* ปุ่มลางานย้ายไปอยู่ในแถบเมนู (ต่อจากเปลี่ยนเวร) */}
           {(() => {
             const n = tabs.length, full = navW || 360, tw = (full - 8) / n, ai = Math.max(0, tabs.findIndex(t => t[0] === tab));
             const dot = navMini && swapBadge > 0 && tab !== 'manager';
             return (
               <div className="rt-nav absolute left-0 bottom-0 overflow-hidden bg-white/85 backdrop-blur-xl [transform:translateZ(0)] border border-slate-200/80 shadow-[0_12px_32px_rgba(15,23,42,0.16)] pointer-events-auto"
-                style={{ width: navMini ? 56 : '100%', height: navMini ? 56 : 68, bottom: navMini ? 6 : 0, borderRadius: navMini ? 28 : 24 }}>
+                style={{ width: navMini ? 56 : '100%', height: navMini ? 56 : 60, bottom: navMini ? 2 : 0, borderRadius: navMini ? 28 : 30 }}>
                 <div className="rt-nav-row absolute inset-y-0 flex items-center" style={{ width: full - 8, left: navMini ? 27 - (tw * ai + tw / 2) : 4 }}>
                   {tabs.map(([k, ico, label]) => {
-                    const on = tab === k, go = () => navMiniRef.current ? setMini(false) : setTab(k);
+                    const on = tab === k, go = el => { if (navMiniRef.current) return setMini(false); const ic = el && el.querySelector('i'); if (ic) { ic.classList.remove('rt-pop'); void ic.offsetWidth; ic.classList.add('rt-pop'); } setTab(k); };
                     return (
-                      <button key={k} onClick={go} aria-current={on ? 'page' : undefined} aria-label={navMini ? `เปิดเมนู (หน้า${label})` : undefined} tabIndex={navMini && !on ? -1 : undefined}
+                      <button key={k} onClick={e => go(e.currentTarget)} aria-current={on ? 'page' : undefined} aria-label={navMini ? `เปิดเมนู (หน้า${label})` : label} title={navMini ? undefined : label} tabIndex={navMini && !on ? -1 : undefined}
                         onPointerDown={e => { navTap.current = { k, x: e.clientX, y: e.clientY }; }}
-                        onPointerUp={e => { const t = navTap.current; navTap.current = null; if (t && t.k === k && Math.abs(e.clientX - t.x) < 12 && Math.abs(e.clientY - t.y) < 12) { e.preventDefault(); go(); } }}
+                        onPointerUp={e => { const t = navTap.current; navTap.current = null; if (t && t.k === k && Math.abs(e.clientX - t.x) < 12 && Math.abs(e.clientY - t.y) < 12) { e.preventDefault(); go(e.currentTarget); } }}
                         className={`rt-nav-tab relative flex flex-col items-center justify-center h-full select-none shrink-0 ${on ? 'text-primary' : 'text-slate-500'}`}
-                        style={{ width: tw, gap: navMini ? 0 : 2, opacity: navMini && !on ? 0 : 1, WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
-                        <span className={`rt-nav-pill relative flex items-center justify-center rounded-full pointer-events-none ${on ? 'bg-primary/10' : ''}`} style={{ width: navMini && on ? 40 : 48, height: navMini && on ? 40 : 28 }}>
-                          <i className={`${ico} text-lg`} aria-hidden="true"></i>
-                          {k === 'manager' && swapBadge > 0 && !navMini && <span className="absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold flex items-center justify-center" aria-label={`มีรายการรอดำเนินการ ${swapBadge} รายการ`}>{swapBadge}</span>}
+                        style={{ width: tw, opacity: navMini && !on ? 0 : 1, WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
+                        <span className={`rt-nav-pill relative flex items-center justify-center rounded-full pointer-events-none ${on ? 'bg-primary/10' : ''}`} style={{ width: navMini && on ? 40 : 54, height: 40 }}>
+                          <i className={`${ico} text-xl`} aria-hidden="true" onAnimationEnd={e => e.currentTarget.classList.remove('rt-pop')}></i>
+                          {k === 'manager' && swapBadge > 0 && !navMini && <span className="absolute top-0 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold flex items-center justify-center" aria-label={`มีรายการรอดำเนินการ ${swapBadge} รายการ`}>{swapBadge}</span>}
                         </span>
-                        <span className={`rt-nav-lbl font-head text-xs leading-4 overflow-hidden pointer-events-none ${on ? 'font-semibold' : 'font-medium'}`} style={{ maxHeight: navMini ? 0 : 16, opacity: navMini ? 0 : 1 }}>{label}</span>
                       </button>
                     );
                   })}
