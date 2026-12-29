@@ -228,7 +228,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '29/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '29/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3707,7 +3707,7 @@ const PaySheet = ({ rows, rates, ym, dept, workDays, person }) => {
             {g.head}
             <tr style={{ pageBreakInside: 'avoid', background: i % 2 ? '#FCFCFD' : '#fff' }}>
               <td style={{ ...PTD, color: '#64748B' }}>{i + 1}</td>
-              <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b><div style={{ fontSize: '7pt', color: '#94A3B8' }}>{r.empId} · {r.level || ''}</div></td>
+              <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b> <span style={{ fontSize: '7pt', color: '#94A3B8', whiteSpace: 'nowrap' }}>{r.empId}{r.level ? ` · ${r.level}` : ''}</span></td>
               <td style={{ ...PTD, color: rate ? '#0F172A' : '#DC2626' }}>{rate ? baht(rate) : 'ยังไม่ตั้ง'}{!r.temp && r.wd !== workDays && <div style={{ fontSize: '6.5pt', color: '#94A3B8' }}>ทำการ {r.wd} วัน</div>}</td>
               <td style={PTD}>{r.temp ? <>{prDec(c.base)}<div style={{ fontSize: '6.5pt', color: '#94A3B8' }}>รวม</div></> : (r.ot || 0) > 0 ? `+${prDec(r.ot)}` : <span style={{ color: '#94A3B8' }}>{prDec(r.ot || 0)}</span>}</td>
               <td style={PTD}>{r.extra ? `+${prDec(r.extra)}` : '-'}</td>
@@ -3744,7 +3744,7 @@ const LateSheet = ({ rows, ym, dept, person }) => {
             {g.head}
             <tr style={{ pageBreakInside: 'avoid', background: i % 2 ? '#FCFCFD' : '#fff' }}>
               <td style={{ ...PTD, color: '#64748B' }}>{i + 1}</td>
-              <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b><div style={{ fontSize: '7pt', color: '#94A3B8' }}>{r.empId} · {r.level || ''}</div></td>
+              <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b> <span style={{ fontSize: '7pt', color: '#94A3B8', whiteSpace: 'nowrap' }}>{r.empId}{r.level ? ` · ${r.level}` : ''}</span></td>
               <td style={{ ...PTD, textAlign: 'left', fontSize: '7.5pt', color: '#475569' }}>{r.items.map(x => `${swDm(x.date)}${x.shift ? ` ${x.shift}` : ''} (${x.min})`).join(' · ')}</td>
               <td style={PTD}>{r.count}</td>
               <td style={{ ...PTD, fontWeight: 700 }}>{r.minutes}</td>
@@ -3777,7 +3777,7 @@ const OnTimeSheet = ({ rows, ym, dept, person }) => {
             {g.head}
             <tr style={{ pageBreakInside: 'avoid', background: i % 2 ? '#FCFCFD' : '#fff' }}>
               <td style={{ ...PTD, color: '#64748B' }}>{i + 1}</td>
-              <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b><div style={{ fontSize: '7pt', color: '#94A3B8' }}>{r.empId}</div></td>
+              <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b> <span style={{ fontSize: '7pt', color: '#94A3B8', whiteSpace: 'nowrap' }}>{r.empId}</span></td>
               <td style={PTD}>{r.level || '-'}</td>
               <td style={PTD}>{r.days}</td>
               <td style={PTD}>{r.logs}</td>
@@ -3819,7 +3819,7 @@ const NightSheet = ({ rows, ym, dept, person }) => {
             {g.head}
             <tr style={{ pageBreakInside: 'avoid', background: i % 2 ? '#FCFCFD' : '#fff' }}>
               <td style={{ ...PTD, color: '#64748B' }}>{i + 1}</td>
-              <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b><div style={{ fontSize: '7pt', color: '#94A3B8' }}>{r.empId} · {r.level || ''}</div></td>
+              <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b> <span style={{ fontSize: '7pt', color: '#94A3B8', whiteSpace: 'nowrap' }}>{r.empId}{r.level ? ` · ${r.level}` : ''}</span></td>
               <td style={{ ...PTD, textAlign: 'left', fontSize: '7.5pt', color: '#475569' }}>{r.items.map(x => `${x.s} ×${x.n}${x.pend ? ` (ล่วงหน้า ${x.pend})` : ''}`).join(' · ')}</td>
               <td style={PTD}>{r.b ? prDec(r.b) : '-'}</td>
               <td style={PTD}>{r.d ? prDec(r.d) : '-'}</td>
