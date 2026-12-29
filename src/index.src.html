@@ -228,7 +228,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '29/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '29/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3665,7 +3665,9 @@ const TempWorkSheet = ({ items, employees, dept, from, to }) => {
 // ค่าตอบแทน OT: พนักงานประจำ (OT ที่เป็นบวก + เวร Extra) × ค่าเวร · รายวัน / Parttime (รวม + เวร Extra) × ค่าเวร
 // รายงานมาสาย: นาทีสายรวม × 5 บาท
 const LATE_BAHT = 5;
-const payCalc = (r, rate) => { const base = r.temp ? r.credit : Math.max(0, r.ot || 0), shifts = r2(base + (r.extra || 0)); return { base: r2(base), shifts, gross: r2(shifts * (rate || 0)) }; };
+// mode (29/12/69-ค): 'all' = OT + Extra · 'ot' = เฉพาะ OT (รายวัน / Parttime = เวรรวม) · 'extra' = เฉพาะเวร Extra
+const PAY_MODES = [['all', 'รวม OT + Extra'], ['ot', 'เฉพาะ OT'], ['extra', 'เฉพาะ Extra']];
+const payCalc = (r, rate, mode = 'all') => { const base = mode === 'extra' ? 0 : r.temp ? r.credit : Math.max(0, r.ot || 0), ex = mode === 'ot' ? 0 : r.extra || 0, shifts = r2(base + ex); return { base: r2(base), shifts, gross: r2(shifts * (rate || 0)) }; };
 const baht = n => (+n || 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const sheetHead = (title, line) => <>
   <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 8, borderBottom: '2px solid #FDE68A' }}>
@@ -3692,25 +3694,26 @@ const sortRows = (rows, dept) => rows.slice().sort((a, b) => (dept ? 0 : byDept(
 // ประเภทค่าตอบแทน: พนักงานประจำ = OT · Parttime = ค่าเวร Parttime · รายวัน = ค่าแรงรายวัน
 const PAY_KINDS = [['ot', 'OT (พนักงานประจำ)'], ['pt', 'ค่าเวร Parttime'], ['day', 'ค่าแรงรายวัน']];
 const payKind = r => !r.temp ? 'ot' : String(r.level || '').trim() === 'รายวัน' ? 'day' : 'pt';
-const PaySheet = ({ rows, rates, ym, dept, workDays, person }) => {
-  const list = sortRows(rows, dept).map(r => ({ r, rate: rates[r.empId] || 0, c: payCalc(r, rates[r.empId]) }));
+const PaySheet = ({ rows, rates, ym, dept, workDays, person, mode = 'all' }) => {
+  const showOt = mode !== 'extra', showEx = mode !== 'ot', cols = 5 + showOt + showEx;
+  const list = sortRows(rows, dept).map(r => ({ r, rate: rates[r.empId] || 0, c: payCalc(r, rates[r.empId], mode) }));
   const grouped = !dept && !person && new Set(list.map(x => x.r.dept)).size > 1;
   const tot = arr => arr.reduce((a, x) => ({ shifts: a.shifts + x.c.shifts, gross: a.gross + x.c.gross }), { shifts: 0, gross: 0 });
-  const sumRow = (arr, label, strong) => { const g = tot(arr); return <tr style={{ background: strong ? '#FEF3C7' : '#FFFBEB' }}><td colSpan="5" style={{ ...PTD, textAlign: 'right', fontWeight: strong ? 700 : 600, color: strong ? '#0F172A' : '#475569' }}>{label}</td><td style={{ ...PTD, fontWeight: 700 }}>{prDec(r2(g.shifts))}</td><td style={{ ...PTD, fontWeight: 700, color: strong ? '#92400E' : '#0F172A' }}>{baht(g.gross)}</td></tr>; };
+  const sumRow = (arr, label, strong) => { const g = tot(arr); return <tr style={{ background: strong ? '#FEF3C7' : '#FFFBEB' }}><td colSpan={cols - 2} style={{ ...PTD, textAlign: 'right', fontWeight: strong ? 700 : 600, color: strong ? '#0F172A' : '#475569' }}>{label}</td><td style={{ ...PTD, fontWeight: 700 }}>{prDec(r2(g.shifts))}</td><td style={{ ...PTD, fontWeight: 700, color: strong ? '#92400E' : '#0F172A' }}>{baht(g.gross)}</td></tr>; };
   return (
     <div style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
-      {sheetHead(`สรุปค่าตอบแทน OT ประจำเดือน${ymTh(ym)}`, `${person ? `${person} · ` : ''}แผนก ${dept || 'ทุกแผนก'} · วันทำการมาตรฐาน ${workDays} วัน`)}
+      {sheetHead(`สรุปค่าตอบแทน${mode === 'extra' ? 'เวร Extra' : mode === 'ot' ? ' OT' : ' OT + เวร Extra'} ประจำเดือน${ymTh(ym)}`, `${person ? `${person} · ` : ''}แผนก ${dept || 'ทุกแผนก'} · วันทำการมาตรฐาน ${workDays} วัน`)}
       <table style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse' }}>
-        <thead><tr><th style={PTH}>ที่</th><th style={{ ...PTH, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={PTH}>ค่าเวร<br />(บาท)</th><th style={PTH}>OT / รวม<br />(เวร)</th><th style={PTH}>Extra<br />(เวร)</th><th style={PTH}>เวรที่จ่าย</th><th style={{ ...PTH, background: '#FEF3C7', color: '#92400E' }}>เป็นเงิน (บาท)</th></tr></thead>
+        <thead><tr><th style={PTH}>ที่</th><th style={{ ...PTH, textAlign: 'left' }}>ชื่อ-สกุล</th><th style={PTH}>ค่าเวร<br />(บาท)</th>{showOt && <th style={PTH}>OT / รวม<br />(เวร)</th>}{showEx && <th style={PTH}>Extra<br />(เวร)</th>}<th style={PTH}>เวรที่จ่าย</th><th style={{ ...PTH, background: '#FEF3C7', color: '#92400E' }}>เป็นเงิน (บาท)</th></tr></thead>
         <tbody>
-          {list.map(({ r, rate, c }, i) => { const g = groupRows(list, i, grouped, 7, (arr, d) => sumRow(arr, `รวมแผนก ${d}`)); return <React.Fragment key={r.empId}>
+          {list.map(({ r, rate, c }, i) => { const g = groupRows(list, i, grouped, cols, (arr, d) => sumRow(arr, `รวมแผนก ${d}`)); return <React.Fragment key={r.empId}>
             {g.head}
             <tr style={{ pageBreakInside: 'avoid', background: i % 2 ? '#FCFCFD' : '#fff' }}>
               <td style={{ ...PTD, color: '#64748B' }}>{i + 1}</td>
               <td style={{ ...PTD, textAlign: 'left' }}><b>{r.fname} {r.lname}</b> <span style={{ fontSize: '7pt', color: '#94A3B8', whiteSpace: 'nowrap' }}>{r.empId}{r.level ? ` · ${r.level}` : ''}</span></td>
               <td style={{ ...PTD, color: rate ? '#0F172A' : '#DC2626' }}>{rate ? baht(rate) : 'ยังไม่ตั้ง'}{!r.temp && r.wd !== workDays && <div style={{ fontSize: '6.5pt', color: '#94A3B8' }}>ทำการ {r.wd} วัน</div>}</td>
-              <td style={PTD}>{r.temp ? <>{prDec(c.base)}<div style={{ fontSize: '6.5pt', color: '#94A3B8' }}>รวม</div></> : (r.ot || 0) > 0 ? `+${prDec(r.ot)}` : <span style={{ color: '#94A3B8' }}>{prDec(r.ot || 0)}</span>}</td>
-              <td style={PTD}>{r.extra ? `+${prDec(r.extra)}` : '-'}</td>
+              {showOt && <td style={PTD}>{r.temp ? <>{prDec(c.base)}<div style={{ fontSize: '6.5pt', color: '#94A3B8' }}>รวม</div></> : (r.ot || 0) > 0 ? `+${prDec(r.ot)}` : <span style={{ color: '#94A3B8' }}>{prDec(r.ot || 0)}</span>}</td>}
+              {showEx && <td style={PTD}>{r.extra ? `+${prDec(r.extra)}` : '-'}</td>}
               <td style={{ ...PTD, fontWeight: 700 }}>{prDec(c.shifts)}</td>
               <td style={{ ...PTD, fontWeight: 700, background: '#FFFBEB' }}>{baht(c.gross)}</td>
             </tr>
@@ -3839,18 +3842,19 @@ const NightSheet = ({ rows, ym, dept, person }) => {
 const PayReportModal = ({ kind = 'ot', build, buildLate, buildNight, buildOnTime, user, employees, ym, defDept = '', workDays, onClose }) => {
   const night = kind === 'night', onTime = kind === 'ontime', late = kind === 'late' || night || onTime, title = night ? 'ค่าขึ้นเวรบ่าย / ดึก' : onTime ? 'รายงานผู้ไม่มาสาย' : kind === 'late' ? 'รายงานมาสาย' : 'สรุปค่าตอบแทน OT';   // late = ไม่ต้องโหลดค่าเวร
   const [rates, setRates] = useState(late ? {} : null), [printing, setPrinting] = useState(false), [err, setErr] = useState('');
-  const [dept, setDept] = useState(night && !NIGHT_DEPTS.includes(defDept) ? '' : defDept || ''), [emp, setEmp] = useState('');   // แยกแผนก / แยกรายคน
+  const [dept, setDept] = useState(night && !NIGHT_DEPTS.includes(defDept) ? '' : defDept || ''), [emp, setEmp] = useState(''), [pm, setPm] = useState('all');   // pm = OT / Extra / รวม   // แยกแผนก / แยกรายคน
   const live = id => employees[id] && !employees[id].off && employees[id].dept && employees[id].dept !== 'ADMIN' && (!night || NIGHT_DEPTS.includes(employees[id].dept));
   const depts = useMemo(() => [...new Set(Object.keys(employees).filter(live).map(id => employees[id].dept))].sort(byDept), [employees]);
   const people = useMemo(() => Object.keys(employees).filter(id => live(id) && (!dept || employees[id].dept === dept)).sort(), [employees, dept]);
-  const rows = useMemo(() => (night ? buildNight : onTime ? buildOnTime : late ? buildLate : build)(emp ? [emp] : people), [people, emp]);
+  const rows0 = useMemo(() => (night ? buildNight : onTime ? buildOnTime : late ? buildLate : build)(emp ? [emp] : people), [people, emp]);
+  const rows = useMemo(() => late || pm === 'all' ? rows0 : rows0.filter(r => payCalc(r, 1, pm).shifts > 0), [rows0, pm]);
   const lateN = useMemo(() => onTime ? buildLate(emp ? [emp] : people).length : 0, [people, emp]);
   const person = emp && employees[emp] ? `${employees[emp].fname} ${employees[emp].lname}` : '';
   const shownDept = dept || (emp ? employees[emp]?.dept || '' : '');
   useEffect(() => { if (!late) postToSheet_('getRates', { token: user.st }).then(r => r?.status === 'success' ? setRates(r.rates || {}) : setErr(r?.message || 'โหลดค่าเวรไม่สำเร็จ')); }, []);
   useEffect(() => {
     if (!printing) return;
-    const old = document.title; document.title = `${night ? 'ค่าเวรบ่ายดึก' : onTime ? 'ไม่มาสาย' : late ? 'มาสาย' : 'ค่าตอบแทนOT'}_${person || dept || 'ทุกแผนก'}_${ymTh(ym).replace(' ', '')}`;
+    const old = document.title; document.title = `${night ? 'ค่าเวรบ่ายดึก' : onTime ? 'ไม่มาสาย' : late ? 'มาสาย' : pm === 'extra' ? 'ค่าตอบแทนExtra' : pm === 'ot' ? 'ค่าตอบแทนOT' : 'ค่าตอบแทนOT+Extra'}_${person || dept || 'ทุกแผนก'}_${ymTh(ym).replace(' ', '')}`;
     document.body.classList.add('print-ot');
     const done = () => { document.body.classList.remove('print-ot'); document.title = old; setPrinting(false); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
@@ -3858,8 +3862,8 @@ const PayReportModal = ({ kind = 'ot', build, buildLate, buildNight, buildOnTime
     return () => { clearTimeout(t); window.removeEventListener('afterprint', done); document.body.classList.remove('print-ot'); document.title = old; };
   }, [printing]);
   const noRate = !late && rates ? rows.filter(r => !rates[r.empId]).length : 0;
-  const total = night ? rows.reduce((a, r) => a + r.hours * NIGHT_RATE_H, 0) : late ? rows.reduce((a, r) => a + lateBaht(r), 0) : rates ? r2(rows.reduce((a, r) => a + payCalc(r, rates[r.empId]).gross, 0)) : 0;
-  const sheet = onTime ? <OnTimeSheet rows={rows} ym={ym} dept={shownDept} person={person} /> : night ? <NightSheet rows={rows} ym={ym} dept={shownDept} person={person} /> : late ? <LateSheet rows={rows} ym={ym} dept={shownDept} person={person} /> : <PaySheet rows={rows} rates={rates || {}} ym={ym} dept={shownDept} workDays={workDays} person={person} />;
+  const total = night ? rows.reduce((a, r) => a + r.hours * NIGHT_RATE_H, 0) : late ? rows.reduce((a, r) => a + lateBaht(r), 0) : rates ? r2(rows.reduce((a, r) => a + payCalc(r, rates[r.empId], pm).gross, 0)) : 0;
+  const sheet = onTime ? <OnTimeSheet rows={rows} ym={ym} dept={shownDept} person={person} /> : night ? <NightSheet rows={rows} ym={ym} dept={shownDept} person={person} /> : late ? <LateSheet rows={rows} ym={ym} dept={shownDept} person={person} /> : <PaySheet rows={rows} rates={rates || {}} ym={ym} dept={shownDept} workDays={workDays} person={person} mode={pm} />;
   return (<>
     <ToBody><div className="fixed inset-0 z-[250] bg-slate-900/50 flex items-end sm:items-center justify-center print-hide" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} className="bg-white w-full max-w-3xl rounded-t-3xl sm:rounded-3xl overflow-y-auto p-5 space-y-3" style={{ maxHeight: '92dvh' }} onClick={ev => ev.stopPropagation()}>
@@ -3868,6 +3872,7 @@ const PayReportModal = ({ kind = 'ot', build, buildLate, buildNight, buildOnTime
           <label><span className={LABEL}>แผนก</span><select value={dept} onChange={e => { setDept(e.target.value); setEmp(''); }} className={`${FIELD} focus:border-primary`}><option value="">{night ? NIGHT_DEPTS.join(' + ') : 'ทุกแผนก'} (แยกยอดรายแผนก)</option>{depts.map(d => <option key={d}>{d}</option>)}</select></label>
           <label><span className={LABEL}>พนักงาน</span><select value={emp} onChange={e => setEmp(e.target.value)} className={`${FIELD} focus:border-primary`}><option value="">ทุกคน ({people.length})</option>{people.map(id => <option key={id} value={id}>{employees[id].fname} {employees[id].lname} · {id}</option>)}</select></label>
         </div>
+        {!late && <div role="radiogroup" aria-label="ประเภทค่าตอบแทน" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100">{PAY_MODES.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={pm === k} onClick={() => setPm(k)} className={`h-10 rounded-lg text-sm font-semibold transition ${pm === k ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>{t}</button>)}</div>}
         <p className="text-sm text-slate-500">{rows.length} คน{onTime ? 'ที่ไม่มาสายเลยในเดือนนี้' : night ? 'ที่ขึ้นเวรบ่าย / ดึก (เฉพาะ OPD, IPD)' : late ? 'ที่มาสายในเดือนนี้' : 'ที่มีเวร / ลงเวลาในเดือนนี้'} · เห็นเฉพาะ SuperAdmin{late ? '' : ' · ตั้งค่าเวรได้ที่แท็บพนักงาน'}</p>
         {!rates && !err && <p className="text-sm text-slate-500 py-6 text-center"><i className="fa-solid fa-spinner fa-spin mr-2"></i>กำลังโหลดค่าเวร</p>}
         {err && <p className="text-sm font-semibold rounded-xl p-3 bg-rose-50 text-rose-800">{err}</p>}
@@ -3879,7 +3884,7 @@ const PayReportModal = ({ kind = 'ot', build, buildLate, buildNight, buildOnTime
               : late ? <div className="rounded-2xl border p-3 bg-slate-50 border-slate-200"><p className="text-xs text-slate-600">นาทีสายรวม</p><p className="text-xl font-bold text-slate-800">{rows.reduce((a, r) => a + r.minutes, 0)} นาที</p></div>
               : <div className={`rounded-2xl border p-3 ${noRate ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}`}><p className={`text-xs ${noRate ? 'text-rose-700' : 'text-emerald-700'}`}>ยังไม่ตั้งค่าเวร</p><p className={`text-xl font-bold ${noRate ? 'text-rose-800' : 'text-emerald-800'}`}>{noRate} คน</p></div>}
           </div>}
-          {!late && <div className="grid grid-cols-3 gap-2">{PAY_KINDS.map(([k, t]) => { const xs = rows.filter(r => payKind(r) === k); return <div key={k} className="rounded-2xl border border-slate-200 bg-white p-2.5"><p className="text-[11px] text-slate-500 leading-tight">{t}</p><p className="text-base font-bold text-slate-800">{baht(r2(xs.reduce((a, r) => a + payCalc(r, rates[r.empId]).gross, 0)))}</p><p className="text-[11px] text-slate-400">{xs.length} คน</p></div>; })}</div>}
+          {!late && <div className="grid grid-cols-3 gap-2">{PAY_KINDS.map(([k, t]) => { const xs = rows.filter(r => payKind(r) === k); return <div key={k} className="rounded-2xl border border-slate-200 bg-white p-2.5"><p className="text-[11px] text-slate-500 leading-tight">{t}</p><p className="text-base font-bold text-slate-800">{baht(r2(xs.reduce((a, r) => a + payCalc(r, rates[r.empId], pm).gross, 0)))}</p><p className="text-[11px] text-slate-400">{xs.length} คน</p></div>; })}</div>}
           <div className="overflow-x-auto rounded-2xl border border-slate-200">{sheet}</div>
           <button onClick={() => setPrinting(true)} className="w-full h-12 rounded-xl bg-primary text-white font-bold"><i className="fa-solid fa-print mr-2"></i>พิมพ์ / บันทึก PDF</button>
         </>}
