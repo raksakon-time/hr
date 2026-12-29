@@ -3,7 +3,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ระบบลงเวลา รพ.รักษ์สกล</title>
 <meta name="theme-color" content="#DB2777">
 <!-- ติดตั้งเป็นแอปบนมือถือ (manifest.webmanifest, sw.js และไฟล์ไอคอน .png วางไว้ที่เดียวกับไฟล์นี้บน GitHub Pages) -->
@@ -13,17 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RStime">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="application-name" content="RStime">
-<script>(function () { try {   /* ตรวจว่า iOS กันแถบนาฬิกาไว้เองหรือไม่ (หน้าเว็บสั้นกว่าจอเท่าความสูงแถบ) */
-  var sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches;
-  if (!sa || !/iP(hone|od|ad)/.test(navigator.userAgent)) return;
-  document.documentElement.setAttribute('data-rt-app', '');
-  var f = function () { var p = innerHeight > innerWidth, gap = (p ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width)) - innerHeight;
-    if (gap > 80) return;   /* คีย์บอร์ดเปิด: คงค่าเดิม */
-    document.documentElement.toggleAttribute('data-rt-inset', p && gap >= 20); };
-  f(); addEventListener('resize', f); addEventListener('orientationchange', function () { setTimeout(f, 300); });
-} catch (e) {} })();</script>
 <script>try { var __t = localStorage.getItem('rt_theme'); if (__t) { document.documentElement.setAttribute('data-theme', __t); if (__t === 'navy') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#2A3C76'); } } catch (e) {}</script>
 <!-- เริ่มดึงข้อมูลเปิดแอปทันที ระหว่างที่หน้าเว็บยังโหลด/แปลงโค้ดอยู่ (เดิมรอจนโค้ดพร้อมก่อนจึงเริ่มดึง) · ลิงก์ต้องตรงกับ GAS_URL ด้านล่าง -->
 <script>window.__init0 = (function () { try { return fetch('https://script.google.com/macros/s/AKfycbwN_t3I53y5PoZY0lGVENHiTvR7Ne_K_OxvTjxfCaAUqyLt3lPPLLBY4gQ8XC2V8ddK/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getInitialData', payload: { c: 1 } }) }).then(function (r) { return r.json(); }).catch(function () { return null; }); } catch (e) { return null; } })();</script>
@@ -83,17 +74,7 @@ input[type=date], input[type=month], input[type=time] { min-width: 0; max-width:
 input[type=date]::-webkit-date-and-time-value, input[type=month]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { text-align: left; }
 .rt-dates > * { min-width: 0; } .rt-dates input { display: block; width: 100%; }
 .no-sb{scrollbar-width:none}.no-sb::-webkit-scrollbar{display:none}
-/* แถบบนเต็มจอแบบเฟซบุ๊ก (27/12/69-ญ): แอปวาดใต้แถบนาฬิกา/แบต · แถบสีธีมรองหลังตัวเลขสีขาว · หน้าแรกตอนอยู่บนสุดให้ภาพหัวแอปโชว์เต็ม */
-:root{--sat:env(safe-area-inset-top,0px)}
-/* iOS 27 (เว็บแอปที่ติดตั้งใหม่): ระบบกันแถบนาฬิกาไว้เอง หน้าเว็บเริ่มใต้แถบ แต่ยังรายงาน safe-area-inset-top ซ้ำ -> ไม่เว้นซ้ำ และให้แถบเป็นสีหลักของแอป (28/12/69-ณ) */
-html[data-rt-inset]{--sat:0px}
-html{--head-top:#BE185D}html[data-theme="navy"]{--head-top:#25356C}   /* = HEAD_PAL.top สีบนสุดของภาพหัวแอป */
-html[data-rt-app],html[data-rt-app] body{background:var(--head-top)}   /* iOS 27: แถบนาฬิกาที่ระบบวาดเองใช้สีพื้นของ body -> ให้เป็นสีหลัก (เนื้อหาแต่ละหน้ามีพื้นของตัวเองอยู่แล้ว) */   /* เว็บแอปบน iPhone: แถบนาฬิกาที่ระบบกันไว้ใช้สีพื้นของหน้า -> ให้เป็นสีหลัก */
-html[data-rt-inset] .rt-sbar{display:none}
-.rt-sbar{position:fixed;top:0;left:0;right:0;height:var(--sat);background:rgb(var(--primary));z-index:9999;pointer-events:none;transition:background-color .2s}
-html[data-rt-hero]:not([data-rt-scrolled]) .rt-sbar{background:transparent}
-body:has([role=dialog][aria-modal=true]) .rt-sbar{background:rgb(var(--primary))!important}
-@media print{.rt-sbar{display:none}}
+:root{--sat:0px}   /* ยกเลิกแถบบนเต็มจอแบบเฟซบุ๊ก (29/12/69-ก) · กลับเป็นแถบนาฬิกาปกติของเครื่อง · --sat เหลือไว้ให้โค้ดเดิมอ้างอิง (= 0) */
 /* กล่องที่กำลังใช้งานขึ้นกรอบเขียว · มือถือและ PC เหมือนกัน (28/12/69-ฐ) · ไม่แสดงตอนพิมพ์ */
 .rt-box{transition:border-color .2s,box-shadow .2s}
 @media screen{
@@ -195,7 +176,6 @@ input.rt-ok, input.rt-ok:focus { border-color: #059669 !important; }
 </style>
 </head>
 <body>
-<div class="rt-sbar" aria-hidden="true"></div>
 <div id="root"></div>
 
 <script>const { useState, useEffect, useRef, useMemo } = React;
@@ -249,18 +229,6 @@ const THAI_MONTHS = ["มกราคม", "กุมภาพันธ์", "�
 const TH_MON_S = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const THAI_DAYS = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
 (() => {
-  let on = false;
-  const f = () => {
-    const v = window.scrollY > 24;
-    if (v !== on) {
-      on = v;
-      document.documentElement.toggleAttribute("data-rt-scrolled", v);
-    }
-  };
-  window.addEventListener("scroll", f, { passive: true });
-  f();
-})();
-(() => {
   const pick = (t) => {
     const b = (t && t.closest ? t.closest(".rt-box") : null) || document.querySelector(".rt-box[data-rt-default]");
     document.querySelectorAll(".rt-box[data-rt-on]").forEach((x) => {
@@ -272,7 +240,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "28/12/69-ป";
+const APP_BUILD = "29/12/69-ก";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -2336,7 +2304,6 @@ function App() {
     else setTab("home");
     setGoTo("");
   }, [user, goTo]);
-  document.documentElement.toggleAttribute("data-rt-hero", !!user && !loading && tab === "home");
   if (!user) return /* @__PURE__ */ React.createElement(LoginView, { employees, ready: !loading, waitData: () => dataWait.current.p, onLogin: (u) => {
     setUser(u);
     setImgErr(false);
@@ -2854,26 +2821,6 @@ function SlideClock({ out, label, onDone }) {
     /* @__PURE__ */ React.createElement("i", { className: `fa-solid ${out ? "fa-right-from-bracket" : "fa-arrow-right"}`, "aria-hidden": "true" })
   )), hint && /* @__PURE__ */ React.createElement("p", { className: `mt-2 text-sm font-semibold text-center ${out ? "text-secondary" : "text-primary"}`, role: "status" }, "ลากปุ่มวงกลมไปทางขวาจนสุด เพื่อยืนยันการลงเวลา"));
 }
-let scrTap = 0, scrTapT = 0;
-const scrDiag = () => {
-  const n = Date.now();
-  scrTap = n - scrTapT < 600 ? scrTap + 1 : 1;
-  scrTapT = n;
-  if (scrTap < 3) return;
-  scrTap = 0;
-  const t = document.createElement("div");
-  t.style.cssText = "position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden";
-  document.body.appendChild(t);
-  const sat = t.offsetHeight;
-  t.remove();
-  const m = (q) => matchMedia(q).matches ? "Y" : "n", h = document.documentElement;
-  Swal.fire({ title: "ค่าจอ", html: `<div style="text-align:left;font-size:13px;line-height:1.7">standalone: ${navigator.standalone} · dm-standalone: ${m("(display-mode: standalone)")} · fullscreen: ${m("(display-mode: fullscreen)")}<br>inner: ${innerWidth}×${innerHeight} · screen: ${screen.width}×${screen.height}<br>safe-top: ${sat}px · inset: ${h.hasAttribute("data-rt-inset") ? "Y" : "n"} · app: ${h.hasAttribute("data-rt-app") ? "Y" : "n"}<br>${(navigator.userAgent.match(/OS [\d_]+/) || [""])[0]} · scrollY ${Math.round(scrollY)}<br>top: ${document.elementsFromPoint(innerWidth / 2, 8).slice(0, 4).map((e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + String(e.className || "").split(" ").slice(0, 2).join(".") + " [" + getComputedStyle(e).backgroundColor.replace(/\s/g, "") + " " + Math.round(e.getBoundingClientRect().top) + "]").join("<br>")}<br>root.top ${Math.round(document.getElementById("root").getBoundingClientRect().top)} · sbar ${(() => {
-    const b = document.querySelector(".rt-sbar");
-    if (!b) return "-";
-    const c = getComputedStyle(b);
-    return c.display + " " + c.height + " " + c.backgroundColor.replace(/\s/g, "");
-  })()}</div>`, confirmButtonColor: themeHex("p") });
-};
 function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt }) {
   const [type, setType] = useState(null), [picEdit, setPicEdit] = useState(false);
   useEffect(() => {
@@ -2894,7 +2841,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
   if (!type) return /* @__PURE__ */ React.createElement("div", { className: "rt-kan -mx-4 sm:mx-auto sm:max-w-md mt-[60px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-16 sm:pb-8 min-h-[calc(100dvh-14rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center" }, /* @__PURE__ */ React.createElement("div", { className: "relative -mt-[72px] mb-3 shrink-0" }, /* @__PURE__ */ React.createElement("button", { type: "button", disabled: !canPic, onClick: () => setPicEdit(true), "aria-label": "เปลี่ยนรูปโปรไฟล์", className: "block w-[144px] h-[144px] rounded-full border-[5px] border-white overflow-hidden bg-slate-100 shadow-lg disabled:cursor-default" }, /* @__PURE__ */ React.createElement("img", { src: avatar, alt: "Profile", className: `w-full h-full object-cover ${mirror ? "transform scale-x-[-1]" : ""}` })), canPic && /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "pointer-events-none absolute bottom-1.5 right-1.5 w-10 h-10 rounded-full bg-slate-100 border-[3px] border-white text-slate-700 flex items-center justify-center shadow" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-camera text-[15px]" })), fest && /* @__PURE__ */ React.createElement("span", { className: `absolute ${canPic ? "top-0 right-0" : "bottom-1 right-1"} text-4xl drop-shadow select-none` }, fest.emoji)), picEdit && /* @__PURE__ */ React.createElement(AvatarEditor, { user, hasPic, onClose: () => setPicEdit(false), onSaved: (v) => {
     setPicEdit(false);
     onPic && onPic(v);
-  } }), /* @__PURE__ */ React.createElement("h2", { className: "text-xl font-bold text-slate-800" }, user.fname, " ", user.lname), /* @__PURE__ */ React.createElement("p", { className: "text-sm text-slate-500 mb-4 font-medium" }, "แผนก ", user.dept), /* @__PURE__ */ React.createElement("div", { className: "rt-clock text-[64px] leading-none font-bold text-primary tracking-tight tabular-nums mb-2" }, formatTime24(now)), /* @__PURE__ */ React.createElement("p", { className: "text-sm font-semibold text-slate-500 mb-3" }, formatFullThaiDate(now)), /* @__PURE__ */ React.createElement("div", { className: `text-sm font-bold px-4 py-1.5 rounded-full text-center ${hint ? "mb-2" : "mb-6"} ${CHIP_CLS[chip[0]]}` }, chip[1]), hint && /* @__PURE__ */ React.createElement("p", { className: `text-sm font-semibold mb-4 text-center ${hint[0]}` }, hint[1]), /* @__PURE__ */ React.createElement(SlideClock, { key: main, out: main === "out", label: main === "out" ? "เลื่อนปุ่มเพื่อลงเวลาออก" : "เลื่อนปุ่มเพื่อลงเวลาเข้า", onDone: () => setType(main) }), /* @__PURE__ */ React.createElement("button", { onClick: () => setType(main === "out" ? "in" : "out"), className: "font-head mt-2 w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors" }, main === "out" ? "ลงเวลาเข้ากะอื่น" : "ลงเวลาออก"), /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("calendar"), className: "mt-3 w-full flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-slate-100 transition-colors" }, nx ? /* @__PURE__ */ React.createElement("div", { className: "w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center leading-none" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, SW_WD[nx.s.getDay()]), /* @__PURE__ */ React.createElement("span", { className: "text-base font-bold text-slate-800" }, nx.s.getDate())) : /* @__PURE__ */ React.createElement("div", { className: "w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400" }, /* @__PURE__ */ React.createElement("i", { className: "fa-regular fa-calendar", "aria-hidden": "true" })), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("p", { className: "text-xs font-semibold text-slate-500" }, "เวรถัดไป", nx ? ` · ${relDay(nx.d, today)}` : ""), /* @__PURE__ */ React.createElement("p", { className: "text-[15px] font-bold text-slate-800 truncate" }, nx ? `กะ ${nx.c} · ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)} น.` : "ยังไม่มีเวรที่ประกาศล่วงหน้า")), /* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-primary whitespace-nowrap" }, "ตารางเวร ", /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-chevron-right ml-0.5", "aria-hidden": "true" }))), leave && /* @__PURE__ */ React.createElement(LeaveMini, { leave, onOpen: () => setTab("leave") }), /* @__PURE__ */ React.createElement("p", { className: "mt-4 text-xs text-slate-500", onClick: scrDiag }, "ข้อมูลอัปเดตล่าสุด ", syncedAt ? formatTime24(syncedAt) + " น." : "-", " · เวอร์ชัน ", APP_BUILD));
+  } }), /* @__PURE__ */ React.createElement("h2", { className: "text-xl font-bold text-slate-800" }, user.fname, " ", user.lname), /* @__PURE__ */ React.createElement("p", { className: "text-sm text-slate-500 mb-4 font-medium" }, "แผนก ", user.dept), /* @__PURE__ */ React.createElement("div", { className: "rt-clock text-[64px] leading-none font-bold text-primary tracking-tight tabular-nums mb-2" }, formatTime24(now)), /* @__PURE__ */ React.createElement("p", { className: "text-sm font-semibold text-slate-500 mb-3" }, formatFullThaiDate(now)), /* @__PURE__ */ React.createElement("div", { className: `text-sm font-bold px-4 py-1.5 rounded-full text-center ${hint ? "mb-2" : "mb-6"} ${CHIP_CLS[chip[0]]}` }, chip[1]), hint && /* @__PURE__ */ React.createElement("p", { className: `text-sm font-semibold mb-4 text-center ${hint[0]}` }, hint[1]), /* @__PURE__ */ React.createElement(SlideClock, { key: main, out: main === "out", label: main === "out" ? "เลื่อนปุ่มเพื่อลงเวลาออก" : "เลื่อนปุ่มเพื่อลงเวลาเข้า", onDone: () => setType(main) }), /* @__PURE__ */ React.createElement("button", { onClick: () => setType(main === "out" ? "in" : "out"), className: "font-head mt-2 w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors" }, main === "out" ? "ลงเวลาเข้ากะอื่น" : "ลงเวลาออก"), /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("calendar"), className: "mt-3 w-full flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-slate-100 transition-colors" }, nx ? /* @__PURE__ */ React.createElement("div", { className: "w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center leading-none" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, SW_WD[nx.s.getDay()]), /* @__PURE__ */ React.createElement("span", { className: "text-base font-bold text-slate-800" }, nx.s.getDate())) : /* @__PURE__ */ React.createElement("div", { className: "w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400" }, /* @__PURE__ */ React.createElement("i", { className: "fa-regular fa-calendar", "aria-hidden": "true" })), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("p", { className: "text-xs font-semibold text-slate-500" }, "เวรถัดไป", nx ? ` · ${relDay(nx.d, today)}` : ""), /* @__PURE__ */ React.createElement("p", { className: "text-[15px] font-bold text-slate-800 truncate" }, nx ? `กะ ${nx.c} · ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)} น.` : "ยังไม่มีเวรที่ประกาศล่วงหน้า")), /* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-primary whitespace-nowrap" }, "ตารางเวร ", /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-chevron-right ml-0.5", "aria-hidden": "true" }))), leave && /* @__PURE__ */ React.createElement(LeaveMini, { leave, onOpen: () => setTab("leave") }), /* @__PURE__ */ React.createElement("p", { className: "mt-4 text-xs text-slate-500" }, "ข้อมูลอัปเดตล่าสุด ", syncedAt ? formatTime24(syncedAt) + " น." : "-", " · เวอร์ชัน ", APP_BUILD));
   const props = { user, now, records, setRecords, avatar: scanPic || avatar, onBack: () => setType(null), onDone: () => setType(null) };
   return /* @__PURE__ */ React.createElement("div", { className: "max-w-md mx-auto" }, type === "in" ? /* @__PURE__ */ React.createElement(ClockInModule, { ...props, schedules }) : /* @__PURE__ */ React.createElement(ClockOutModule, { ...props }));
 }
