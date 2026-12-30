@@ -241,7 +241,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '30/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '30/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -5012,7 +5012,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const recByEmp = useMemo(() => { const m = {}; records.forEach(r => { if (r.date.startsWith(matrixMonth)) (m[r.empId] = m[r.empId] || []).push(r); }); return m; }, [records, matrixMonth]);
 
   const hasExtra = extraDaysIn(matrixMonth).length > 0;   // เดือน ธ.ค. / ม.ค. / พ.ค. มีช่องเวร Extra
-  const summaryMatrix = useMemo(() => matrixEmployees.map(empId => {
+  const rowOf = empId => {
     const e = employees[empId], temp = isTempLevel(e?.level);
     let c;
     if (adminTab === 'schedules') {
@@ -5021,18 +5021,41 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       c = { shiftsByDay, shiftCounts, credit, late: 0 };
     } else c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr);   // กติกาเดียวกับการปิดรอบจ่าย OT
     return { empId, fname: e.fname, lname: e.lname, dept: e.dept, level: e.level, shiftsByDay: c.shiftsByDay, credit: c.credit, late: c.late, ot: temp ? null : otOf(empId, c.credit, wdOf(empId, matrixMonth, localWorkDays)), wd: wdOf(empId, matrixMonth, localWorkDays), temp, shiftCounts: c.shiftCounts, extra: extraOf(schedules, empId, matrixMonth) };
-  }), [matrixEmployees.join(), recByEmp, schedules, employees, adminTab, matrixMonth, localWorkDays]);
+  };
+  const summaryMatrix = useMemo(() => matrixEmployees.map(rowOf), [matrixEmployees.join(), recByEmp, schedules, employees, adminTab, matrixMonth, localWorkDays]);
 
-  const getDaily = day => {
+  const dailyOf = rows => day => {
     const counts = {};
-    summaryMatrix.forEach(row => {
+    rows.forEach(row => {
       const list = adminTab === 'schedules' ? (schedules[dayStr(day)]?.[row.empId]?.shifts || [])
         : adminTab === 'summary' ? row.shiftsByDay[day].ui.filter(e => e.type === 'worked' || e.type === 'pending').map(e => e.shift) : [];
       list.forEach(s => { if (s && !NON_WORK.includes(s)) Object.entries(SHIFT_CATEGORY_MAP[s] || { [s]: 1 }).forEach(([c, n]) => { counts[c] = (counts[c] || 0) + n; }); });
     });
     return counts;
   };
-  const types = [...new Set(summaryMatrix.flatMap(r => Object.keys(r.shiftCounts)))].sort((a, b) => (NON_WORK.includes(a) - NON_WORK.includes(b)) || a.localeCompare(b));
+  const getDaily = dailyOf(summaryMatrix);
+  const typesOf = rows => [...new Set(rows.flatMap(r => Object.keys(r.shiftCounts)))].sort((a, b) => (NON_WORK.includes(a) - NON_WORK.includes(b)) || a.localeCompare(b));
+  const types = typesOf(summaryMatrix);
+  // 30/12/69: แอดมินพิมพ์ตารางเวร / สรุป OT ทุกแผนกในครั้งเดียว (แผนกละหน้า เรียงตามรายชื่อแผนก)
+  const [printAll, setPrintAll] = useState(null);
+  const allDeptSheets = useMemo(() => {
+    if (!printAll) return [];
+    return [...new Set(Object.values(employees).filter(e => !e.off).map(e => e.dept))].filter(d => d && d !== 'ADMIN').sort((a, b) => deptRank(a) - deptRank(b) || a.localeCompare(b, 'th'))
+      .map(d => { const rows = Object.keys(employees).filter(id => !employees[id].off && employees[id].dept === d && !excluded.includes(id)).map(rowOf); return { d, rows }; }).filter(x => x.rows.length);
+  }, [printAll]);
+  useEffect(() => {
+    if (!printAll) return;
+    const old = document.title, done = () => { document.title = old; setPrintAll(null); window.removeEventListener('afterprint', done); };
+    document.title = `${adminTab === 'summary' ? 'สรุปOT' : 'ตารางเวร'}_ทุกแผนก_${ymTh(matrixMonth).replace(' ', '')}`;
+    window.addEventListener('afterprint', done);
+    const t = setTimeout(() => window.print(), 400);
+    return () => { clearTimeout(t); window.removeEventListener('afterprint', done); };
+  }, [printAll]);
+  const askPrintAll = async () => {
+    const n = new Set(Object.values(employees).filter(e => !e.off && e.dept && e.dept !== 'ADMIN').map(e => e.dept)).size;
+    const c = await Swal.fire({ icon: 'question', title: `พิมพ์${adminTab === 'summary' ? 'สรุป OT' : 'ตารางเวร'}ทุกแผนก?`, html: `${ymTh(matrixMonth)} · ${n} แผนก<br><span style="font-size:13px;color:#64748b">แผนกละหน้า เรียงตามรายชื่อแผนก · บันทึกเป็น PDF ได้จากหน้าต่างพิมพ์</span>`, showCancelButton: true, confirmButtonText: 'พิมพ์ทุกแผนก', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p') });
+    if (c.isConfirmed) setPrintAll(Date.now());
+  };
 
   // ---------- Actions ----------
   const saveSettings = async () => {
@@ -5162,7 +5185,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   };
 
   // ---------- ส่งออก PDF: ใช้หน้าพิมพ์แบบใหม่ แล้วให้เบราว์เซอร์บันทึกเป็น PDF (ชื่อไฟล์ตั้งจากชื่อเอกสาร) ----------
+  const isMatrixTab = adminTab === 'summary' || adminTab === 'schedules';
   const exportPdf = async () => {
+    if (!filterDept && role === 'admin' && isMatrixTab) return askPrintAll();
     if (!filterDept) return Swal.fire({ icon: 'info', title: 'เลือกแผนกก่อน', text: 'ส่งออก PDF ได้ทีละแผนก', confirmButtonColor: themeHex('p') });
     let seen = false; try { seen = !!localStorage.getItem('rt_pdf_tip'); } catch (e) {}
     if (!seen) {
@@ -5340,7 +5365,10 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
           </div>
         </div>)}
       {isMatrix && filterDept && <SchedPrintSheet mode={adminTab} showLate={adminTab === 'summary' && showLate} rows={summaryMatrix} types={types} daysArray={daysArray} dayStr={dayStr} schedules={schedules} getDaily={getDaily} my={my} mm={mm} dept={filterDept} matrixMonth={matrixMonth} workDays={localWorkDays} pub={pub} user={user} />}
-      <div className={`hidden ${isMatrix && filterDept ? '' : 'print-show'} text-center mb-6`}>
+      {isMatrix && !filterDept && allDeptSheets.map((x, i) => <div key={x.d} style={{ pageBreakBefore: i ? 'always' : 'auto' }}>
+        <SchedPrintSheet mode={adminTab} showLate={adminTab === 'summary' && showLate} rows={x.rows} types={typesOf(x.rows)} daysArray={daysArray} dayStr={dayStr} schedules={schedules} getDaily={dailyOf(x.rows)} my={my} mm={mm} dept={x.d} matrixMonth={matrixMonth} workDays={localWorkDays} pub={pubInfo(settings, x.d, matrixMonth)} user={user} />
+      </div>)}
+      <div className={`hidden ${isMatrix && (filterDept || printAll) ? '' : 'print-show'} text-center mb-6`}>
         <h2 className="text-2xl font-bold text-black mb-1">{title}</h2>
         <p className="text-base font-bold text-gray-700">แผนก: {filterDept || 'ทั้งหมด'} | ประจำเดือน: {matrixMonth}</p>
       </div>
@@ -5531,7 +5559,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
                   {moreOpen.sheet && <div className="w-10 h-1.5 rounded-full bg-slate-300 mx-auto mb-2" aria-hidden="true"></div>}
                   {[
                     ['fa-file-excel', 'text-emerald-600', adminTab === 'schedules' ? 'ส่งออก Excel' : 'ส่งออก CSV', { logs: exportLogs, exceptions: exportEx, summary: exportSummary, schedules: exportSchedule }[adminTab]],
-                    ['fa-print', 'text-slate-500', 'พิมพ์', () => setTimeout(() => window.print(), 50)],
+                    ['fa-print', 'text-slate-500', !filterDept && role === 'admin' && isMatrix ? 'พิมพ์ทุกแผนก' : 'พิมพ์', () => !filterDept && role === 'admin' && isMatrix ? askPrintAll() : setTimeout(() => window.print(), 50)],
                     isMatrix && ['fa-file-pdf', 'text-red-500', 'บันทึก PDF', exportPdf],
                     '-',
                     ['fa-file-signature', 'text-primary', 'ขออนุมัติ OT', () => setOtOpen('ot')],
