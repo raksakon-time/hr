@@ -249,7 +249,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1977,12 +1977,12 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
   }
   const cap = more ? 99 : 5;
   return (
-    <div data-rt-name="ภาพรวมวันนี้" className={`${CARD} ${window.__rtV2 ? '' : 'rt-box'} p-4 mb-3 print-hide`}>
+    <div data-rt-name="ภาพรวมวันนี้" className={`${CARD} p-4 mb-3 print-hide`}>
       <button onClick={toggle} aria-expanded={open} className="w-full flex items-center justify-between gap-2 text-left">
         <span className="text-base font-bold text-slate-800">ภาพรวมวันนี้{adm ? ' · ทุกแผนก' : ''} <span className="text-xs font-semibold text-slate-500">{formatTime24(now)} น.</span></span>
         <span className="flex items-center gap-2">{!open && missing.length > 0 && <span className="text-xs font-bold rounded-full px-2.5 py-1 bg-rose-100 text-rose-800">ยังไม่ลงเวลา {missing.length}</span>}<i className={`fa-solid fa-chevron-down text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true"></i></span>
       </button>
-      {window.__rtV2 && (pend > 0 || missing.length > 0 || forgot > 0) && <div className="mt-3" role="group" aria-label="งานที่ต้องทำ">
+      {(pend > 0 || missing.length > 0 || forgot > 0) && <div className="mt-3" role="group" aria-label="งานที่ต้องทำ">
         <p className="text-sm font-semibold text-slate-700 mb-2">งานที่ต้องทำ</p>
         <div className="flex gap-2 overflow-x-auto no-sb -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3">
           {[pend > 0 && ['fa-inbox', 'bg-pink-50 text-pink-700', `คำขอรออนุมัติ ${pend} รายการ`, 'เปลี่ยนเวร / เพิ่มเวร', 'ไปหน้าอนุมัติ', () => onGo({ tab: 'swaps' }), true],
@@ -1996,7 +1996,7 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
         </div>
       </div>}
       {open && <div className="mt-3 space-y-3">
-        <div className={`flex gap-2 overflow-x-auto no-sb -mx-4 px-4 sm:mx-0 sm:px-0 ${window.__rtV2 ? 'sm:flex-wrap' : 'sm:grid sm:grid-cols-3 lg:grid-cols-6'}`}>
+        <div className={`flex gap-2 overflow-x-auto no-sb -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap`}>
           <TdTile n={onDuty} t="คนขึ้นเวรวันนี้" tone="slate" on={sel === 'duty'} onClick={() => pick('duty')} />
           <TdTile n={working} t="กำลังปฏิบัติงาน" tone="green" on={sel === 'on'} onClick={() => pick('on')} />
           <TdTile n={missing.length} t="ยังไม่ลงเวลาเข้า" tone={missing.length ? 'rose' : 'slate'} on={sel === 'miss'} onClick={() => pick('miss')} />
@@ -2363,8 +2363,7 @@ function App() {
   }, [user, goTo]);
 
   // เร็วขึ้น (28/12/69-ฑ): แสดงหน้าเข้าสู่ระบบทันที ไม่รอข้อมูล · กดเข้าสู่ระบบก่อนข้อมูลมาจะรอให้เสร็จก่อน
-  const LoginV = homeV === 'v2' ? LoginPadView : LoginView;
-  if (!user) return <LoginV employees={employees} ready={!loading} waitData={() => dataWait.current.p} onLogin={u => { setUser(u); setImgErr(false); }} />;
+  if (!user) return <LoginPadView employees={employees} ready={!loading} waitData={() => dataWait.current.p} onLogin={u => { setUser(u); setImgErr(false); }} />;
   if (loading) return <LoginSkel />;
 
   const isManager = user.mg.length > 0 || user.dept === 'ADMIN';
@@ -2409,7 +2408,7 @@ function App() {
     ...(isManager ? [['manager', 'fa-solid fa-layer-group', 'จัดการ']] : [])];
 
   return (
-    <div className={`min-h-screen flex flex-col ${plain && homeV !== 'v2' ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
+    <div className={`min-h-screen flex flex-col ${plain && homeV !== 'v2' && tab !== 'manager' ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
       <PullRefresh off={compact} onRefresh={async () => { window.dispatchEvent(new Event('rt-pull')); await sync(); }} />
       {!plain && !(tab === 'home' && homeV === 'v2') && <div className={`rt-band bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
@@ -2445,7 +2444,7 @@ function App() {
           {tab === 'leave' && <MyLeaveView key={quick?.k || 0} initForm={!!quick?.form} user={user} leave={leave} openFull={openLeave} />}
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
           {tab === 'manager' && isManager && (<div className="space-y-3">
-            <Sheet wide><TodayBoard role={role} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} now={now} onGo={x => setMgrStart({ ...x, k: Date.now() })} />{typeof ReportView !== 'undefined'
+            <Sheet wide flat><TodayBoard role={role} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} now={now} onGo={x => setMgrStart({ ...x, k: Date.now() })} />{typeof ReportView !== 'undefined'
             ? <ReportView key={mgrStart?.k || 0} start={mgrStart} ensureRange={ensureRange} role={role} user={user} records={records} setRecords={setRecords} employees={employees} schedules={schedules} setSchedules={setSchedules} sendToGoogleSheet={sendToGoogleSheet} settings={settings} setSettings={setSettings} swaps={swaps} reload={reload} />
             : <div className={`${CARD} p-8 text-center text-slate-500`}>ยังไม่ได้ติดตั้งโมดูลจัดการ (ReportView)</div>}</Sheet>
           </div>)}
@@ -2767,7 +2766,7 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
   const n = Math.max(4, code.length + (code.length >= 4 && st !== 'ok' && st !== 'bad' && longer(code) ? 1 : 0));
   const emp = employees[id] || null, hasPw = !emp || !!emp.hasPw;
   const getEmps = async () => { if (ready || !waitData) return empsRef.current; setBusy(true); const e = await waitData(); setBusy(false); return e; };
-  const go = (cid, em) => { setId(cid); setPassword(''); setErr(''); setAbc(false); setStep('pw'); setTimeout(() => pwRef.current?.focus({ preventScroll: true }), 380); if (em && !em.hasPw) submit(null, cid, em); };
+  const go = (cid, em) => { setId(cid); setPassword(''); setErr(''); setAbc(false); setStep('pw'); if (em && !em.hasPw) submit(null, cid, em); };
   const check = c => {
     if (!ready) return;   // ข้อมูลยังโหลดไม่เสร็จ: ตรวจอีกครั้งเมื่อพร้อม (useEffect ด้านล่าง)
     const emps = empsRef.current, em = emps[c];
@@ -2785,7 +2784,8 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
     const c = code + k; setCode(c); if (c.length >= 4) check(c);
   };
   useEffect(() => { if (ready && step === 'id' && code.length >= 4 && !st) check(code); }, [ready]);
-  useEffect(() => { if (step !== 'id' || abc) return; const h = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); });
+  useEffect(() => { if (step === 'pw' && !pwKb) { const h = e => { if (/^\d$/.test(e.key)) pk(e.key); else if (e.key === 'Backspace') pk('del'); else if (e.key === 'Enter') submit(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }
+    if (step !== 'id' || abc) return; const h = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); });
   const submitAbc = async e => { e?.preventDefault(); const v = abcV.trim().toUpperCase(); if (!v) return; const emps = await getEmps(); const em = emps?.[v];
     if (!em || em.off) { setErr(em ? 'บัญชีนี้ปิดแล้ว ติดต่อแอดมิน' : 'ไม่พบรหัสพนักงานนี้ในระบบ'); return; } setErr(''); go(v, em); };
   async function submit(e, cid = id, em0) {
@@ -2796,11 +2796,18 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
     setBusy(true); let r = null;
     try { r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'login', payload: { empId: cid, password: em0 ? '' : password } }) }).then(x => x.json()); } catch (er) {}
     setBusy(false);
-    if (!r || r.status !== 'success') { setErr(r?.message || 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง'); return; }
+    if (!r || r.status !== 'success') { setErr(r?.message || 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง'); if (r) { setPwShake(k => k + 1); setPassword(''); } return; }
     try { remember ? localStorage.setItem('rt_emp', cid) : localStorage.removeItem('rt_emp'); } catch (er) {}
     onLogin({ id: cid, ...em, st: r.token || r.data?.token || '' });
   }
-  const back = () => { setStep('id'); setCode(''); setSt(''); setMsg(''); setErr(''); setPassword(''); };
+  const back = () => { setStep('id'); setCode(''); setSt(''); setMsg(''); setErr(''); setPassword(''); setPwKb(false); setShowPw(false); };
+  const [pwKb, setPwKb] = useState(false), [pwShake, setPwShake] = useState(0);
+  const setKb = on => { setPwKb(on); setShowPw(false); if (on) setTimeout(() => pwRef.current?.focus({ preventScroll: true }), 60); else setPassword(v => v.replace(/\D/g, '')); };
+  const pk = k => { if (k === 'abc') return setKb(true); setErr(''); if (k === 'del') setPassword(v => v.slice(0, -1)); else setPassword(v => v.length < 20 ? v + k : v); };
+  const padKeys = (on, abcL, h) => ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'abc', '0', 'del'].map(k => k === 'abc'
+    ? <button key={k} type="button" onClick={() => on(k)} aria-label={abcL} className={`${h} rounded-[20px] text-sm text-slate-500 active:bg-slate-100`}>ABC</button>
+    : k === 'del' ? <button key={k} type="button" onClick={() => on(k)} aria-label="ลบ" className={`${h} rounded-[20px] text-slate-600 active:bg-slate-100 flex items-center justify-center`}><svg width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M9 2h16a1 1 0 011 1v16a1 1 0 01-1 1H9l-7-9z" /><path d="M13 7l7 8M20 7l-7 8" /></svg></button>
+    : <button key={k} type="button" onClick={() => on(k)} className={`${h} rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[26px] text-slate-800 transition-transform select-none`}>{k}</button>);
   const KEY = 'h-[62px] rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[26px] text-slate-800 transition-transform select-none';
   const ini = emp ? `${(emp.fname || '').slice(0, 1)}${(emp.lname || '').slice(0, 1)}` : '';
   return (
@@ -2818,33 +2825,37 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
             {Array.from({ length: n }, (_, i) => <div key={i} className={`${n > 5 ? 'w-11' : 'w-14'} h-16 rounded-[18px] border-[1.5px] flex items-center justify-center text-[28px] font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
           </div>
           <p className={`h-5 mt-3 text-center text-[13px] ${st.startsWith('bad') ? 'text-red-700' : 'text-emerald-700'}`}>{!ready && code.length >= 4 ? 'กำลังโหลดข้อมูล...' : msg}</p>
-          <div className="mt-auto mb-[max(20px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2.5">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'abc', '0', 'del'].map(k => k === 'abc'
-              ? <button key={k} type="button" onClick={() => press(k)} aria-label="พิมพ์รหัสที่มีตัวอักษร" className="h-[62px] rounded-[20px] text-sm text-slate-500 active:bg-slate-100">ABC</button>
-              : k === 'del' ? <button key={k} type="button" onClick={() => press(k)} aria-label="ลบ" className="h-[62px] rounded-[20px] text-slate-600 active:bg-slate-100 flex items-center justify-center"><svg width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M9 2h16a1 1 0 011 1v16a1 1 0 01-1 1H9l-7-9z" /><path d="M13 7l7 8M20 7l-7 8" /></svg></button>
-              : <button key={k} type="button" onClick={() => press(k)} className={KEY}>{k}</button>)}
-          </div>
+          <label className="mt-2 flex items-center justify-center gap-2 text-[13px] text-slate-500 min-h-[40px] cursor-pointer"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="w-[18px] h-[18px]" style={{ accentColor: 'rgb(var(--primary))' }} />จดจำรหัสพนักงานในเครื่องนี้</label>
+          <div className="mt-auto mb-[max(20px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2.5">{padKeys(press, 'พิมพ์รหัสที่มีตัวอักษร', 'h-[62px]')}          </div>
         </section>
         <section aria-label="กรอกรหัสผ่าน" aria-hidden={step !== 'pw'} className={`absolute inset-0 px-6 flex flex-col transition-all duration-300 ${step === 'pw' ? '' : 'translate-x-full opacity-0 pointer-events-none'}`}>
-          <button type="button" onClick={back} aria-label="กลับไปแก้รหัสพนักงาน" className="mt-7 w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center"><i className="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-          <div className="mt-7 flex flex-col items-center text-center">
-            <div className="w-[76px] h-[76px] rounded-full bg-primary/10 text-primary flex items-center justify-center text-[28px] font-semibold">{ini || <i className="fa-solid fa-user" aria-hidden="true"></i>}</div>
-            <p className="mt-3 text-xl font-semibold text-slate-800">{emp ? `${emp.fname} ${emp.lname}` : id}</p>
-            {emp && <p className="text-sm text-slate-500">{emp.dept}{emp.level ? ` · ${emp.level}` : ''}</p>}
-            <button type="button" onClick={back} className="mt-2 h-8 px-3 rounded-full bg-slate-100 text-[13px] text-slate-600">รหัส {id} · เปลี่ยน</button>
+          <button type="button" onClick={back} aria-label="กลับไปแก้รหัสพนักงาน" className="mt-[min(22px,2.5dvh)] w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center shrink-0"><i className="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+          <div className="flex flex-col items-center text-center -mt-2">
+            <div className="w-[60px] h-[60px] rounded-full bg-primary/10 text-primary flex items-center justify-center text-[22px] font-semibold">{ini || <i className="fa-solid fa-user" aria-hidden="true"></i>}</div>
+            <p className="mt-2 text-lg font-semibold text-slate-800 leading-tight">{emp ? `${emp.fname} ${emp.lname}` : id}</p>
+            {emp && <p className="text-[13px] text-slate-500">{emp.dept}{emp.level ? ` · ${emp.level}` : ''}</p>}
+            <button type="button" onClick={back} className="mt-1.5 h-8 px-3 rounded-full bg-slate-100 text-[13px] text-slate-600">รหัส {id} · เปลี่ยน</button>
           </div>
-          {err && <div role="alert" className="mt-5 p-3 bg-red-50 text-red-700 rounded-2xl text-sm border border-red-100 flex items-center gap-2"><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{err}</div>}
-          <form onSubmit={submit} className="mt-6">
+          <form onSubmit={submit} className="flex-1 flex flex-col min-h-0">
             <input type="text" name="username" autoComplete="username" value={id} readOnly hidden />
-            <label htmlFor="login-pw" className="block text-[13px] font-medium text-slate-700 mb-1.5">รหัสผ่าน {emp && !hasPw && <span className="font-normal text-slate-400">(บัญชีนี้ไม่ต้องใช้รหัสผ่าน)</span>}</label>
-            <div className="relative">
-              <input ref={pwRef} id="login-pw" type={showPw ? 'text' : 'password'} placeholder={emp && !hasPw ? 'เว้นว่างได้' : '••••••••'} autoComplete="current-password" value={password} onChange={e => { setPassword(e.target.value); setErr(''); }} className="w-full h-[52px] border-[1.5px] border-slate-200 rounded-2xl pl-4 pr-14 text-base text-slate-800 bg-white outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" />
+            <p className="mt-[min(16px,2dvh)] text-sm font-medium text-slate-700 text-center">กรอกรหัสผ่าน {emp && !hasPw && <span className="font-normal text-slate-400">(บัญชีนี้ไม่ต้องใช้รหัสผ่าน)</span>}</p>
+            {!pwKb && <div key={pwShake} role="status" aria-live="polite" aria-label={`กรอกรหัสผ่านแล้ว ${password.length} ตัว`} className={`h-10 mt-2 flex items-center justify-center gap-3.5 ${pwShake ? 'rt-shake' : ''}`}>
+              {showPw && password ? <span className="text-[26px] font-semibold tracking-[6px] text-slate-800">{password}</span>
+                : Array.from({ length: Math.max(4, password.length) }, (_, i) => <span key={i} className={`w-4 h-4 rounded-full border-2 ${i < password.length ? 'bg-primary border-primary' : 'border-slate-300'}`}></span>)}
+            </div>}
+            {pwKb && <div className="relative mt-3">
+              <input ref={pwRef} id="login-pw" type={showPw ? 'text' : 'password'} placeholder="พิมพ์รหัสผ่าน" autoComplete="current-password" value={password} onChange={e => { setPassword(e.target.value); setErr(''); }} className="w-full h-[52px] border-[1.5px] border-slate-200 rounded-2xl pl-4 pr-14 text-base text-slate-800 bg-white outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" />
               <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} aria-pressed={showPw} className="absolute right-1 top-1 w-11 h-11 rounded-xl text-slate-500 flex items-center justify-center"><i className={`fa-solid ${showPw ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden="true"></i></button>
+            </div>}
+            <p role={err ? 'alert' : undefined} className="min-h-5 mt-1 text-center text-[13px] text-red-700">{err}</p>
+            <div className="flex justify-center gap-1">
+              {!pwKb && <button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} className="h-9 px-3 rounded-xl text-[13px] text-slate-500">{showPw ? 'ซ่อนรหัส' : 'แสดงรหัส'}</button>}
+              <button type="button" onClick={() => setKb(!pwKb)} className="h-9 px-3 rounded-xl text-[13px] text-slate-500">{pwKb ? 'กลับไปแป้นตัวเลข' : 'มีตัวอักษร? ใช้แป้นพิมพ์'}</button>
             </div>
-            <label className="mt-3 flex items-center gap-2.5 text-sm text-slate-600 min-h-[44px] cursor-pointer"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="w-5 h-5" style={{ accentColor: 'rgb(var(--primary))' }} />จดจำรหัสพนักงานในเครื่องนี้</label>
-            <button type="submit" disabled={busy} className="mt-3 w-full h-14 rounded-full text-white text-lg font-semibold shadow-lg shadow-primary/30 disabled:opacity-70" style={{ background: 'linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))' }}>{busy ? <><i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>กำลังเข้าสู่ระบบ...</> : 'เข้าสู่ระบบ'}</button>
+            <button type="submit" disabled={busy || (hasPw && !password)} className={`${pwKb ? 'mt-4' : 'mt-auto'} w-full h-14 shrink-0 rounded-full text-white text-lg font-semibold shadow-lg shadow-primary/30 disabled:opacity-50 disabled:shadow-none`} style={{ background: 'linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))' }}>{busy ? <><i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>กำลังเข้าสู่ระบบ...</> : 'เข้าสู่ระบบ'}</button>
+            {!pwKb && <div className="mt-3 mb-[max(16px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2">{padKeys(pk, 'ใช้แป้นพิมพ์', 'h-[56px]')}</div>}
+            {pwKb && <p className="mt-auto mb-8 text-center text-sm text-slate-500">ลืมรหัสผ่าน? <span className="text-primary font-semibold">ติดต่อแอดมิน</span></p>}
           </form>
-          <p className="mt-auto mb-8 text-center text-sm text-slate-500">ลืมรหัสผ่าน? <span className="text-primary font-semibold">ติดต่อแอดมิน</span></p>
         </section>
         <section aria-label="พิมพ์รหัสพนักงานด้วยแป้นพิมพ์" aria-hidden={!abc} className={`absolute inset-0 px-6 bg-white flex flex-col transition-transform duration-300 ${abc ? '' : 'translate-y-full pointer-events-none'}`}>
           <button type="button" onClick={() => { setAbc(false); setErr(''); }} aria-label="กลับไปแป้นตัวเลข" className="mt-7 w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center"><i className="fa-solid fa-xmark" aria-hidden="true"></i></button>
@@ -3078,7 +3089,6 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
       <SlideClock key={main} out={main === 'out'} label={main === 'out' ? 'เลื่อนปุ่มเพื่อลงเวลาออก' : 'เลื่อนปุ่มเพื่อลงเวลาเข้า'} onDone={() => setType(main)} />
       <button onClick={() => setType(main === 'out' ? 'in' : 'out')} className="font-head mt-2 w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors">{main === 'out' ? 'ลงเวลาเข้ากะอื่น' : 'ลงเวลาออก'}</button>
       {nextBtn()}
-      {leave && <LeaveMini leave={leave} onOpen={() => setTab('leave')} />}
       <p className="mt-4 text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
     </div>
   );
@@ -3249,9 +3259,9 @@ function ClockOutModule({ user, now, records, setRecords, onDone, onBack, avatar
 }
 
 // ================= ตารางเวร / ประวัติ =================
-const Sheet = ({ children, wide, tight }) => tight ? (
+const Sheet = ({ children, wide, tight, flat }) => tight ? (
   <div className="rt-kan sm:mx-auto sm:max-w-md mt-3 mb-6 bg-white rounded-[26px] border border-slate-200 shadow-[0_6px_20px_rgba(15,23,42,0.06)] p-4 space-y-3">{children}</div>
-) : window.__rtV2 ? (
+) : (flat || window.__rtV2) ? (
   <div className={`rt-v2 ${wide ? '' : 'sm:mx-auto sm:max-w-md'} pt-3 pb-8 sm:mb-8 space-y-3 print:p-0 print:mb-0`}>{children}</div>
 ) : (
   <div className={`-mx-4 ${wide ? 'sm:-mx-6 lg:-mx-8' : 'sm:mx-auto sm:max-w-md'} bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] group-[.plain]:shadow-none group-[.plain]:pt-3 px-4 sm:px-5 ${tight ? 'pt-4 pb-4' : 'pt-5 pb-8'} min-h-[calc(100dvh-15rem)] sm:min-h-0 sm:mb-8 space-y-3 print:shadow-none print:rounded-none print:p-0 print:min-h-0 print:mb-0`}>{children}</div>
@@ -5517,7 +5527,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   // แถบเมนูแนวนอนจัด 3 กลุ่ม: งานประจำวัน · ตารางและ OT · รายงานและตั้งค่า
   const TAB_GROUPS = [[['logs', 'ประวัติ'], ['exceptions', 'รายงานผิดปกติ'], ['swaps', 'ขอเปลี่ยนเวร']], [['schedules', 'ตารางเวร'], ['summary', 'สรุป OT'], ['audit', 'ประวัติแก้เวร']], [['year', 'สรุปทั้งปี'], ...(role === 'admin' ? [['emps', 'พนักงาน']] : [])]];
   // 31/12/69-ฉ: หน้าลงเวลาแบบใหม่ (v2) · เมนูจัดการ 4 กลุ่ม + แท็บย่อย · แท็บ "รายงาน" เป็นปุ่มไอคอน · กล่องชั้นเดียว ไม่มีกรอบเขียว
-  const v2 = !!window.__rtV2;
+  const v2 = true;   // 01/01/70-ข: หน้าจัดการแบบใหม่ใช้กับทุกธีม
   const V2G = [['today', 'วันนี้', 'fa-sun', [['logs', 'ประวัติ'], ['exceptions', 'ผิดปกติ'], ['swaps', 'คำขอ']]], ['sched', 'ตารางเวร', 'fa-calendar-days', [['schedules', 'ตารางเวร'], ['audit', 'ประวัติแก้เวร']]],
     ['ot', 'OT / รายงาน', 'fa-chart-simple', [['summary', 'สรุป OT'], ['reports', 'รายงาน'], ['year', 'สรุปทั้งปี']]], ...(role === 'admin' ? [['emp', 'พนักงาน', 'fa-users-gear', [['emps', 'พนักงาน']]]] : [])];
   const curG = V2G.find(g => g[3].some(([k]) => k === adminTab)) || V2G[0];
