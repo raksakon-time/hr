@@ -56,6 +56,8 @@ body :is(.text-xs,[class*="text-[9"],[class*="text-[10"],[class*="text-[11"],[cl
 [style*="Sarabun"] { font-weight: 400; }
 [style*="Sarabun"] :is(b,strong,th,.font-head,[style*="font-weight: 600"],[style*="font-weight: 700"],[style*="font-weight: 800"]) { font-weight: 500 !important; }
 html body .rt-clock { font-family: 'Prompt', sans-serif !important; font-weight: 600 !important; }
+/* 31/12/69-จ: กฎน้ำหนักฟอนต์ด้านบน (เช่น .text-xs = 400) ห้ามโดนไอคอน · Font Awesome แบบทึบต้อง 900 ไม่งั้นขึ้นเป็นกล่อง ☒ */
+body :is(.fa-solid,.fas,.fa-brands) { font-weight: 900 !important; } body :is(.fa-regular,.far) { font-weight: 400 !important; }
 /* 31/12/69-ก: สีแท็บที่เลือกในแถบเมนูลอย · ส้มปะการัง (เลือกได้ที่ปุ่มเลือกสี) */
 html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] { color: #EE5A47; }
 html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] .rt-nav-pill { background: rgba(255, 111, 97, .16); }
@@ -259,7 +261,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "31/12/69-ง";
+const APP_BUILD = "31/12/69-จ";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
