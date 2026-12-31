@@ -58,6 +58,7 @@ body :is(.text-xs,[class*="text-[9"],[class*="text-[10"],[class*="text-[11"],[cl
 html body .rt-clock { font-family: 'Prompt', sans-serif !important; font-weight: 600 !important; }
 /* 31/12/69-จ: กฎน้ำหนักฟอนต์ด้านบน (เช่น .text-xs = 400) ห้ามโดนไอคอน · Font Awesome แบบทึบต้อง 900 ไม่งั้นขึ้นเป็นกล่อง ☒ */
 html[data-rt-scan] .rt-band { display: none !important; }
+.rt-shake { animation: rtShake .4s; } @keyframes rtShake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
 body :is(.fa-solid,.fas) { font-weight: 900 !important; } body :is(.fa-regular,.far,.fa-brands,.fab) { font-weight: 400 !important; }
 /* 31/12/69-ก: สีแท็บที่เลือกในแถบเมนูลอย · ส้มปะการัง (เลือกได้ที่ปุ่มเลือกสี) */
 html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] { color: #EE5A47; }
@@ -262,7 +263,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "01/01/70-ก";
+const APP_BUILD = "01/01/70-ข";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -2368,7 +2369,8 @@ function App() {
     else setTab("home");
     setGoTo("");
   }, [user, goTo]);
-  if (!user) return /* @__PURE__ */ React.createElement(LoginView, { employees, ready: !loading, waitData: () => dataWait.current.p, onLogin: (u) => {
+  const LoginV = homeV === "v2" ? LoginPadView : LoginView;
+  if (!user) return /* @__PURE__ */ React.createElement(LoginV, { employees, ready: !loading, waitData: () => dataWait.current.p, onLogin: (u) => {
     setUser(u);
     setImgErr(false);
   } });
@@ -2762,6 +2764,162 @@ function MyLeaveView({ user, leave, openFull, initForm }) {
     const s = LV_STATE[l.state] || LV_STATE.pending;
     return /* @__PURE__ */ React.createElement("div", { key: l.id, className: "rounded-2xl border border-slate-200 bg-white p-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-start gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm font-bold text-slate-800" }, l.type, " · ", lvAmt(l)), /* @__PURE__ */ React.createElement("p", { className: "text-sm text-slate-600" }, lvWhen(l))), /* @__PURE__ */ React.createElement("span", { className: `text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${s[1]}` }, s[0])), l.reason && /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-xs text-slate-500 break-words" }, "เหตุผล: ", l.reason), l.hod_remark && l.hod_remark.trim() !== "-" && l.state !== "pending" && /* @__PURE__ */ React.createElement("p", { className: "mt-0.5 text-xs text-slate-500 break-words" }, "หมายเหตุ: ", l.hod_remark), l.medical_cert && /* @__PURE__ */ React.createElement("a", { href: l.medical_cert, target: "_blank", rel: "noopener", className: "mt-1 inline-block text-xs font-semibold text-primary" }, "ดูใบรับรองแพทย์"), l.state === "pending" && /* @__PURE__ */ React.createElement("button", { onClick: () => cancel(l), disabled: !!busyId, className: "mt-2 h-9 px-4 rounded-xl border border-rose-200 text-rose-700 text-sm font-semibold disabled:opacity-60" }, busyId === l.id ? "กำลังยกเลิก…" : "ยกเลิกใบลา"));
   })))), /* @__PURE__ */ React.createElement("a", { href: LEAVE_SYSTEM_URL, target: "_blank", onClick: openFull, className: "w-full h-11 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold flex items-center justify-center gap-2 hover:border-primary", style: { textDecoration: "none" } }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-arrow-up-right-from-square text-primary", "aria-hidden": "true" }), canApprove ? "อนุมัติใบลา / เปิดระบบลาเต็มรูปแบบ" : "เปิดระบบลาเต็มรูปแบบ"), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-500 pb-2" }, "ยื่นใบลาที่นี่ = ยื่นในระบบลาเดียวกัน หัวหน้าพิจารณาในระบบลาตามเดิม · ยกเลิกเองได้ระหว่างรอพิจารณา")));
+}
+function LoginPadView({ employees, onLogin, ready = true, waitData }) {
+  const saved = (() => {
+    try {
+      return localStorage.getItem("rt_emp") || "";
+    } catch (e) {
+      return "";
+    }
+  })();
+  const [code, setCode] = useState(""), [id, setId] = useState(saved), [step, setStep] = useState(saved ? "pw" : "id");
+  const [remember, setRemember] = useState(true), [password, setPassword] = useState(""), [showPw, setShowPw] = useState(false);
+  const [st, setSt] = useState(""), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [shake, setShake] = useState(0);
+  const [abc, setAbc] = useState(false), [abcV, setAbcV] = useState("");
+  const pwRef = useRef(null), abcRef = useRef(null), empsRef = useRef(employees);
+  empsRef.current = employees;
+  const longer = (c) => Object.keys(empsRef.current).some((k) => k.length > c.length && k.startsWith(c) && /^\d+$/.test(k));
+  const n = Math.max(4, code.length + (code.length >= 4 && st !== "ok" && st !== "bad" && longer(code) ? 1 : 0));
+  const emp = employees[id] || null, hasPw = !emp || !!emp.hasPw;
+  const getEmps = async () => {
+    if (ready || !waitData) return empsRef.current;
+    setBusy(true);
+    const e = await waitData();
+    setBusy(false);
+    return e;
+  };
+  const go = (cid, em) => {
+    setId(cid);
+    setPassword("");
+    setErr("");
+    setAbc(false);
+    setStep("pw");
+    setTimeout(() => pwRef.current?.focus({ preventScroll: true }), 380);
+    if (em && !em.hasPw) submit(null, cid, em);
+  };
+  const check = (c) => {
+    if (!ready) return;
+    const emps = empsRef.current, em = emps[c];
+    if (em && !em.off) {
+      setSt("ok");
+      setMsg(`พบรหัสพนักงาน · ${em.fname} ${em.lname}`);
+      setTimeout(() => {
+        go(c, em);
+        setCode("");
+        setSt("");
+        setMsg("");
+      }, 550);
+      return;
+    }
+    if (!em && Object.keys(emps).some((k) => k.length > c.length && k.startsWith(c))) return;
+    setSt("bad");
+    setMsg(em ? "บัญชีนี้ปิดแล้ว ติดต่อแอดมิน" : "ไม่พบรหัสพนักงานนี้ในระบบ");
+    setShake((k) => k + 1);
+    setTimeout(() => {
+      setCode("");
+      setSt("bad0");
+    }, 900);
+  };
+  const press = (k) => {
+    if (st === "ok") return;
+    if (k === "abc") {
+      setAbc(true);
+      setTimeout(() => abcRef.current?.focus({ preventScroll: true }), 320);
+      return;
+    }
+    if (k === "del") {
+      if (st === "bad") return;
+      setCode((c2) => c2.slice(0, -1));
+      setSt("");
+      setMsg("");
+      return;
+    }
+    if (st === "bad" || code.length >= 10) return;
+    if (st === "bad0") {
+      setSt("");
+      setMsg("");
+    }
+    const c = code + k;
+    setCode(c);
+    if (c.length >= 4) check(c);
+  };
+  useEffect(() => {
+    if (ready && step === "id" && code.length >= 4 && !st) check(code);
+  }, [ready]);
+  useEffect(() => {
+    if (step !== "id" || abc) return;
+    const h = (e) => {
+      if (/^\d$/.test(e.key)) press(e.key);
+      else if (e.key === "Backspace") press("del");
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  });
+  const submitAbc = async (e) => {
+    e?.preventDefault();
+    const v = abcV.trim().toUpperCase();
+    if (!v) return;
+    const emps = await getEmps();
+    const em = emps?.[v];
+    if (!em || em.off) {
+      setErr(em ? "บัญชีนี้ปิดแล้ว ติดต่อแอดมิน" : "ไม่พบรหัสพนักงานนี้ในระบบ");
+      return;
+    }
+    setErr("");
+    go(v, em);
+  };
+  async function submit(e, cid = id, em0) {
+    e?.preventDefault();
+    if (busy) return;
+    setErr("");
+    const emps = await getEmps();
+    const em = em0 || emps?.[cid];
+    if (!em) {
+      setErr("ไม่พบรหัสพนักงานนี้ในระบบ");
+      return;
+    }
+    if (em.hasPw && !password && !em0) {
+      setErr("กรุณากรอกรหัสผ่าน");
+      return;
+    }
+    setBusy(true);
+    let r = null;
+    try {
+      r = await fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "login", payload: { empId: cid, password: em0 ? "" : password } }) }).then((x) => x.json());
+    } catch (er) {
+    }
+    setBusy(false);
+    if (!r || r.status !== "success") {
+      setErr(r?.message || "เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง");
+      return;
+    }
+    try {
+      remember ? localStorage.setItem("rt_emp", cid) : localStorage.removeItem("rt_emp");
+    } catch (er) {
+    }
+    onLogin({ id: cid, ...em, st: r.token || r.data?.token || "" });
+  }
+  const back = () => {
+    setStep("id");
+    setCode("");
+    setSt("");
+    setMsg("");
+    setErr("");
+    setPassword("");
+  };
+  const KEY = "h-[62px] rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[26px] text-slate-800 transition-transform select-none";
+  const ini = emp ? `${(emp.fname || "").slice(0, 1)}${(emp.lname || "").slice(0, 1)}` : "";
+  return /* @__PURE__ */ React.createElement("div", { className: "rt-kan min-h-[100dvh] bg-white relative flex justify-center", style: { paddingTop: "var(--sat)", overflow: "clip" } }, /* @__PURE__ */ React.createElement("div", { className: "absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-primary/10", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("div", { className: "relative w-full max-w-md min-h-[100dvh]", style: { overflow: "clip" } }, /* @__PURE__ */ React.createElement("section", { "aria-label": "กรอกรหัสพนักงาน", "aria-hidden": step !== "id", className: `absolute inset-0 px-6 flex flex-col transition-all duration-300 ${step === "id" ? "" : "-translate-x-full opacity-0 pointer-events-none"}` }, /* @__PURE__ */ React.createElement("div", { className: "absolute top-9 right-7 w-14 h-14 rounded-[20px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("svg", { width: "30", height: "30", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" }), /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "10", r: "1" }), /* @__PURE__ */ React.createElement("circle", { cx: "15", cy: "10", r: "1" }), /* @__PURE__ */ React.createElement("path", { d: "M9 15c1.5 1.3 4.5 1.3 6 0" }))), /* @__PURE__ */ React.createElement("h1", { className: "mt-[min(110px,14dvh)] text-[28px] leading-tight font-semibold text-slate-800" }, "รักษ์สกล Time"), /* @__PURE__ */ React.createElement("p", { className: "text-[15px] text-slate-500 mt-1" }, "เข้าสู่ระบบเพื่อปฏิบัติงาน"), /* @__PURE__ */ React.createElement("p", { className: "mt-[min(36px,4dvh)] mb-3 text-sm font-medium text-slate-700 text-center" }, "กรอกรหัสพนักงาน"), /* @__PURE__ */ React.createElement("div", { key: shake, role: "status", "aria-live": "polite", "aria-label": `รหัสพนักงาน ${code.split("").join(" ") || "ว่าง"}`, className: `flex gap-3 justify-center ${shake ? "rt-shake" : ""}` }, Array.from({ length: n }, (_, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: `${n > 5 ? "w-11" : "w-14"} h-16 rounded-[18px] border-[1.5px] flex items-center justify-center text-[28px] font-semibold text-slate-800 transition-colors ${st === "ok" ? "border-emerald-400 bg-emerald-50" : st === "bad" ? "border-red-400 bg-red-50" : i === code.length ? "border-primary ring-4 ring-primary/10" : "border-slate-200 bg-white"}` }, code[i] || ""))), /* @__PURE__ */ React.createElement("p", { className: `h-5 mt-3 text-center text-[13px] ${st.startsWith("bad") ? "text-red-700" : "text-emerald-700"}` }, !ready && code.length >= 4 ? "กำลังโหลดข้อมูล..." : msg), /* @__PURE__ */ React.createElement("div", { className: "mt-auto mb-[max(20px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2.5" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "abc", "0", "del"].map((k) => k === "abc" ? /* @__PURE__ */ React.createElement("button", { key: k, type: "button", onClick: () => press(k), "aria-label": "พิมพ์รหัสที่มีตัวอักษร", className: "h-[62px] rounded-[20px] text-sm text-slate-500 active:bg-slate-100" }, "ABC") : k === "del" ? /* @__PURE__ */ React.createElement("button", { key: k, type: "button", onClick: () => press(k), "aria-label": "ลบ", className: "h-[62px] rounded-[20px] text-slate-600 active:bg-slate-100 flex items-center justify-center" }, /* @__PURE__ */ React.createElement("svg", { width: "28", height: "22", viewBox: "0 0 28 22", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M9 2h16a1 1 0 011 1v16a1 1 0 01-1 1H9l-7-9z" }), /* @__PURE__ */ React.createElement("path", { d: "M13 7l7 8M20 7l-7 8" }))) : /* @__PURE__ */ React.createElement("button", { key: k, type: "button", onClick: () => press(k), className: KEY }, k)))), /* @__PURE__ */ React.createElement("section", { "aria-label": "กรอกรหัสผ่าน", "aria-hidden": step !== "pw", className: `absolute inset-0 px-6 flex flex-col transition-all duration-300 ${step === "pw" ? "" : "translate-x-full opacity-0 pointer-events-none"}` }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: back, "aria-label": "กลับไปแก้รหัสพนักงาน", className: "mt-7 w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-chevron-left", "aria-hidden": "true" })), /* @__PURE__ */ React.createElement("div", { className: "mt-7 flex flex-col items-center text-center" }, /* @__PURE__ */ React.createElement("div", { className: "w-[76px] h-[76px] rounded-full bg-primary/10 text-primary flex items-center justify-center text-[28px] font-semibold" }, ini || /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-user", "aria-hidden": "true" })), /* @__PURE__ */ React.createElement("p", { className: "mt-3 text-xl font-semibold text-slate-800" }, emp ? `${emp.fname} ${emp.lname}` : id), emp && /* @__PURE__ */ React.createElement("p", { className: "text-sm text-slate-500" }, emp.dept, emp.level ? ` · ${emp.level}` : ""), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: back, className: "mt-2 h-8 px-3 rounded-full bg-slate-100 text-[13px] text-slate-600" }, "รหัส ", id, " · เปลี่ยน")), err && /* @__PURE__ */ React.createElement("div", { role: "alert", className: "mt-5 p-3 bg-red-50 text-red-700 rounded-2xl text-sm border border-red-100 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-circle-exclamation", "aria-hidden": "true" }), err), /* @__PURE__ */ React.createElement("form", { onSubmit: submit, className: "mt-6" }, /* @__PURE__ */ React.createElement("input", { type: "text", name: "username", autoComplete: "username", value: id, readOnly: true, hidden: true }), /* @__PURE__ */ React.createElement("label", { htmlFor: "login-pw", className: "block text-[13px] font-medium text-slate-700 mb-1.5" }, "รหัสผ่าน ", emp && !hasPw && /* @__PURE__ */ React.createElement("span", { className: "font-normal text-slate-400" }, "(บัญชีนี้ไม่ต้องใช้รหัสผ่าน)")), /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement("input", { ref: pwRef, id: "login-pw", type: showPw ? "text" : "password", placeholder: emp && !hasPw ? "เว้นว่างได้" : "••••••••", autoComplete: "current-password", value: password, onChange: (e) => {
+    setPassword(e.target.value);
+    setErr("");
+  }, className: "w-full h-[52px] border-[1.5px] border-slate-200 rounded-2xl pl-4 pr-14 text-base text-slate-800 bg-white outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" }), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setShowPw((v) => !v), "aria-label": showPw ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน", "aria-pressed": showPw, className: "absolute right-1 top-1 w-11 h-11 rounded-xl text-slate-500 flex items-center justify-center" }, /* @__PURE__ */ React.createElement("i", { className: `fa-solid ${showPw ? "fa-eye-slash" : "fa-eye"}`, "aria-hidden": "true" }))), /* @__PURE__ */ React.createElement("label", { className: "mt-3 flex items-center gap-2.5 text-sm text-slate-600 min-h-[44px] cursor-pointer" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: remember, onChange: (e) => setRemember(e.target.checked), className: "w-5 h-5", style: { accentColor: "rgb(var(--primary))" } }), "จดจำรหัสพนักงานในเครื่องนี้"), /* @__PURE__ */ React.createElement("button", { type: "submit", disabled: busy, className: "mt-3 w-full h-14 rounded-full text-white text-lg font-semibold shadow-lg shadow-primary/30 disabled:opacity-70", style: { background: "linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))" } }, busy ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-spinner fa-spin mr-2", "aria-hidden": "true" }), "กำลังเข้าสู่ระบบ...") : "เข้าสู่ระบบ")), /* @__PURE__ */ React.createElement("p", { className: "mt-auto mb-8 text-center text-sm text-slate-500" }, "ลืมรหัสผ่าน? ", /* @__PURE__ */ React.createElement("span", { className: "text-primary font-semibold" }, "ติดต่อแอดมิน"))), /* @__PURE__ */ React.createElement("section", { "aria-label": "พิมพ์รหัสพนักงานด้วยแป้นพิมพ์", "aria-hidden": !abc, className: `absolute inset-0 px-6 bg-white flex flex-col transition-transform duration-300 ${abc ? "" : "translate-y-full pointer-events-none"}` }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => {
+    setAbc(false);
+    setErr("");
+  }, "aria-label": "กลับไปแป้นตัวเลข", className: "mt-7 w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-xmark", "aria-hidden": "true" })), /* @__PURE__ */ React.createElement("form", { onSubmit: submitAbc, className: "mt-8" }, /* @__PURE__ */ React.createElement("label", { htmlFor: "login-emp", className: "block text-[13px] font-medium text-slate-700 mb-1.5" }, "รหัสพนักงาน (มีตัวอักษร)"), /* @__PURE__ */ React.createElement("input", { ref: abcRef, id: "login-emp", type: "text", placeholder: "เช่น ADMIN1101", autoComplete: "username", value: abcV, onChange: (e) => {
+    setAbcV(e.target.value.toUpperCase());
+    setErr("");
+  }, className: "w-full h-[52px] border-[1.5px] border-slate-200 rounded-2xl px-4 text-base text-slate-800 bg-white outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" }), abc && err && /* @__PURE__ */ React.createElement("p", { role: "alert", className: "mt-2 text-sm text-red-700" }, err), /* @__PURE__ */ React.createElement("button", { type: "submit", disabled: busy, className: "mt-5 w-full h-14 rounded-full text-white text-lg font-semibold disabled:opacity-70", style: { background: "linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))" } }, "ถัดไป")))));
 }
 function LoginView({ employees, onLogin, ready = true, waitData }) {
   const [empId, setEmpId] = useState(() => {
