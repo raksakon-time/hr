@@ -249,7 +249,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2770,6 +2770,8 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
   const check = c => {
     if (!ready) return;   // ข้อมูลยังโหลดไม่เสร็จ: ตรวจอีกครั้งเมื่อพร้อม (useEffect ด้านล่าง)
     const emps = empsRef.current, em = emps[c];
+    // มีรหัสยาวกว่าที่ขึ้นต้นเหมือนกัน (เช่น 1101 กับ 11011 แผนกเสริม): ไม่ไปต่อเอง ให้กดเลขต่อ หรือกดยืนยันรหัสนี้
+    if (em && !em.off && Object.keys(emps).some(k => k.length > c.length && k.startsWith(c))) { setSt('pick'); setMsg(''); return; }
     if (em && !em.off) { setSt('ok'); setMsg(`พบรหัสพนักงาน · ${em.fname} ${em.lname}`); setTimeout(() => { go(c, em); setCode(''); setSt(''); setMsg(''); }, 550); return; }
     if (!em && Object.keys(emps).some(k => k.length > c.length && k.startsWith(c))) return;   // ยังกดไม่ครบ
     setSt('bad'); setMsg(em ? 'บัญชีนี้ปิดแล้ว ติดต่อแอดมิน' : 'ไม่พบรหัสพนักงานนี้ในระบบ'); setShake(k => k + 1);
@@ -2778,9 +2780,9 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
   const press = k => {
     if (st === 'ok') return;
     if (k === 'abc') { setAbc(true); setTimeout(() => abcRef.current?.focus({ preventScroll: true }), 320); return; }
-    if (k === 'del') { if (st === 'bad') return; setCode(c => c.slice(0, -1)); setSt(''); setMsg(''); return; }
+    if (k === 'del') { if (st === 'bad') return; if (st === 'pick') setSt(''); setCode(c => c.slice(0, -1)); setSt(''); setMsg(''); return; }
     if (st === 'bad' || code.length >= 10) return;
-    if (st === 'bad0') { setSt(''); setMsg(''); }
+    if (st === 'bad0' || st === 'pick') { setSt(''); setMsg(''); }
     const c = code + k; setCode(c); if (c.length >= 4) check(c);
   };
   useEffect(() => { if (ready && step === 'id' && code.length >= 4 && !st) check(code); }, [ready]);
@@ -2825,6 +2827,10 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
             {Array.from({ length: n }, (_, i) => <div key={i} className={`${n > 5 ? 'w-11' : 'w-14'} h-16 rounded-[18px] border-[1.5px] flex items-center justify-center text-[28px] font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
           </div>
           <p className={`h-5 mt-3 text-center text-[13px] ${st.startsWith('bad') ? 'text-red-700' : 'text-emerald-700'}`}>{!ready && code.length >= 4 ? 'กำลังโหลดข้อมูล...' : msg}</p>
+          {st === 'pick' && employees[code] && <div className="mt-1 flex flex-col items-center gap-1.5 text-center">
+            <p className="text-[13px] text-slate-500">กดเลขต่อหากใช้รหัสแผนกเสริม หรือ</p>
+            <button type="button" onClick={() => { const em = employees[code]; setSt('ok'); setTimeout(() => { go(code, em); setCode(''); setSt(''); }, 250); }} className="h-10 px-4 rounded-full bg-primary/10 text-primary text-sm font-semibold">เข้าด้วยรหัส {code} · {employees[code].fname} {employees[code].lname}</button>
+          </div>}
           <label className="mt-2 flex items-center justify-center gap-2 text-[13px] text-slate-500 min-h-[40px] cursor-pointer"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="w-[18px] h-[18px]" style={{ accentColor: 'rgb(var(--primary))' }} />จดจำรหัสพนักงานในเครื่องนี้</label>
           <div className="mt-auto mb-[max(20px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2.5">{padKeys(press, 'พิมพ์รหัสที่มีตัวอักษร', 'h-[62px]')}          </div>
         </section>
