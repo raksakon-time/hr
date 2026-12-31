@@ -245,7 +245,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '31/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '31/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -618,7 +618,25 @@ const AvatarEditor = ({ user, hasPic, onClose, onSaved }) => {
 };
 // หัวหน้าลงเวลาเข้า/ออก (26/12/69-ช แบบ A): แคบลง ~100px · ชื่อหน้า+วันที่ย่อ · การ์ดเดียวรวมสถานะ คำอธิบาย และเวลา
 const TH_DOW_S = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => (
+const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => window.__rtV2 ? (
+  <div className="rt-kan pt-4 pb-1 max-w-md mx-auto">
+    <div className="flex items-center gap-3">
+      <button onClick={onBack} aria-label="ย้อนกลับ" className="w-11 h-11 shrink-0 rounded-full bg-white border border-slate-200 shadow-sm text-slate-700 hover:bg-slate-50 flex items-center justify-center transition-colors"><i className="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+      <div className="flex-1 min-w-0">
+        <h2 className="text-xl font-semibold text-slate-800 leading-tight truncate">{title}</h2>
+        <p className="text-[13px] text-slate-500 leading-snug">{TH_DOW_S[now.getDay()]} {now.getDate()} {TH_MON_S[now.getMonth()]} {now.getFullYear() + 543}</p>
+      </div>
+      {avatar && <img src={avatar} alt="" className="w-11 h-11 shrink-0 rounded-full object-cover border-2 border-white shadow bg-slate-100" />}
+    </div>
+    <section role="status" aria-live="polite" className="mt-3 rounded-[26px] bg-white border border-slate-200 shadow-[0_6px_20px_rgba(15,23,42,0.06)] p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="rt-clock text-[40px] leading-none text-slate-800 tabular-nums shrink-0" aria-label={`เวลา ${formatTime24(now)} น.`}>{formatTime24(now)}</p>
+        <span className={`inline-flex items-center gap-1.5 rounded-2xl px-3 py-1.5 text-[13px] font-semibold leading-tight text-right ${tone === 'ok' ? 'bg-emerald-50 text-emerald-700' : tone === 'bad' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'}`}><i className={`fa-solid ${tone === 'ok' ? 'fa-location-dot' : tone === 'bad' ? 'fa-circle-exclamation' : 'fa-spinner fa-spin'}`} aria-hidden="true"></i>{status}</span>
+      </div>
+      {detail && <p className="text-[13px] text-slate-500 leading-snug mt-2 line-clamp-2">{detail}</p>}
+    </section>
+  </div>
+) : (
   <div className="text-white pt-3 pb-5 max-w-md mx-auto">
     <div className="flex items-center gap-3">
       <button onClick={onBack} aria-label="ย้อนกลับ" className="w-10 h-10 shrink-0 rounded-[14px] bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors"><i className="fa-solid fa-chevron-left"></i></button>
@@ -638,7 +656,7 @@ const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => (
     </div>
   </div>
 );
-const SheetHandle = () => <div aria-hidden="true" className="mx-auto w-12 h-1.5 rounded-full bg-slate-200 -mt-1"></div>;
+const SheetHandle = () => window.__rtV2 ? null : <div aria-hidden="true" className="mx-auto w-12 h-1.5 rounded-full bg-slate-200 -mt-1"></div>;
 const ShiftPills = ({ code, note }) => {
   const t = SHIFT_TYPES[code];
   return (
@@ -2190,6 +2208,7 @@ function App() {
   }).current;
   // Ja ผู้ช่วยตอบคำถาม: ปุ่มลอย + หน้าแชท (ข้อความเก็บไว้จนปิดแอป) · ปุ่ม "ถาม Ja วิธีแก้" ใต้ข้อความ error ส่งเหตุการณ์ rt-ja มาเปิดแชท
   const [jaOpen, setJaOpen] = useState(false), [jaMsgs, setJaMsgs] = useState([]), [jaLeft, setJaLeft] = useState(null), [jaInit, setJaInit] = useState(null);
+  window.__rtV2 = homeV === 'v2';   // 31/12/69-ค: หน้าสแกนเข้า/ออกแบบใหม่ตามหน้าลงเวลาแบบใหม่
   window.__rtJa = !!(settings.ja && authUser && authUser.dept !== 'ADMIN');   // 29/12/69-จ: ไม่แสดง Ja ในบัญชีแอดมิน
   useEffect(() => { const f = e => { if (!window.__rtJa) return; setJaInit({ ...(e.detail || {}), k: Date.now() }); setJaOpen(true); }; window.addEventListener('rt-ja', f); return () => window.removeEventListener('rt-ja', f); }, []);
   const leave = useLeave(user);   // การลา: เชื่อมระบบลา (สิทธิ์คงเหลือ / ยื่น / ยกเลิกใบลา)
@@ -2389,7 +2408,7 @@ function App() {
   return (
     <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
       <PullRefresh off={compact} onRefresh={async () => { window.dispatchEvent(new Event('rt-pull')); await sync(); }} />
-      {!plain && !v2h && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
+      {!plain && !(tab === 'home' && homeV === 'v2') && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
       </div>}
@@ -3121,7 +3140,9 @@ function ClockOutModule({ user, now, records, setRecords, onDone, onBack, avatar
 }
 
 // ================= ตารางเวร / ประวัติ =================
-const Sheet = ({ children, wide, tight }) => (
+const Sheet = ({ children, wide, tight }) => tight && window.__rtV2 ? (
+  <div className="rt-kan sm:mx-auto sm:max-w-md mt-3 mb-6 bg-white rounded-[26px] border border-slate-200 shadow-[0_6px_20px_rgba(15,23,42,0.06)] p-4 space-y-3">{children}</div>
+) : (
   <div className={`-mx-4 ${wide ? 'sm:-mx-6 lg:-mx-8' : 'sm:mx-auto sm:max-w-md'} bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] group-[.plain]:shadow-none group-[.plain]:pt-3 px-4 sm:px-5 ${tight ? 'pt-4 pb-4' : 'pt-5 pb-8'} min-h-[calc(100dvh-15rem)] sm:min-h-0 sm:mb-8 space-y-3 print:shadow-none print:rounded-none print:p-0 print:min-h-0 print:mb-0`}>{children}</div>
 );
 const PageTitle = ({ sub, title, right }) => (
