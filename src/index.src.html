@@ -245,7 +245,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '31/12/69-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '31/12/69-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2406,7 +2406,7 @@ function App() {
     ...(isManager ? [['manager', 'fa-solid fa-layer-group', 'จัดการ']] : [])];
 
   return (
-    <div className={`min-h-screen flex flex-col ${plain ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
+    <div className={`min-h-screen flex flex-col ${plain && homeV !== 'v2' ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
       <PullRefresh off={compact} onRefresh={async () => { window.dispatchEvent(new Event('rt-pull')); await sync(); }} />
       {!plain && !(tab === 'home' && homeV === 'v2') && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
@@ -2698,7 +2698,7 @@ function MyLeaveView({ user, leave, openFull, initForm }) {
     <div className="max-w-md mx-auto space-y-3">
       <PageTitle sub={`${user.fname} ${user.lname}`} title="การลา" />
       <Sheet>
-        {leave.status === 'loading' && <div className="space-y-4 py-1"><div className="grid grid-cols-3 gap-2">{[0, 1, 2].map(i => <div key={i} className="rounded-2xl border border-slate-100 p-3 space-y-2"><span className="rt-sk block h-3 w-12 rounded"></span><span className="rt-sk block h-6 w-10 rounded-lg"></span></div>)}</div><Skel rows={3} card={false} label="กำลังเชื่อมต่อระบบลา" /></div>}
+        {leave.status === 'loading' && <div className="space-y-4 py-1"><div className="grid grid-cols-3 gap-2">{[0, 1, 2].map(i => <div key={i} className="rounded-2xl border border-slate-100 bg-white p-3 space-y-2"><span className="rt-sk block h-3 w-12 rounded"></span><span className="rt-sk block h-6 w-10 rounded-lg"></span></div>)}</div><Skel rows={3} card={false} label="กำลังเชื่อมต่อระบบลา" /></div>}
         {(leave.status === 'none' || leave.status === 'error' || leave.status === 'off') && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
           <p className="font-bold">{leave.status === 'none' ? 'ยังไม่มีบัญชีในระบบลา' : 'เชื่อมต่อระบบลาไม่สำเร็จ'}</p>
           <p className="text-sm mt-1">{leave.status === 'none' ? `ไม่พบรหัสพนักงาน ${user.id} ในระบบลา กรุณาติดต่อ HR เพื่อเพิ่มบัญชีหรือแก้รหัสให้ตรงกัน` : (leave.msg || 'กรุณาลองใหม่อีกครั้ง')}</p>
@@ -3142,6 +3142,8 @@ function ClockOutModule({ user, now, records, setRecords, onDone, onBack, avatar
 // ================= ตารางเวร / ประวัติ =================
 const Sheet = ({ children, wide, tight }) => tight && window.__rtV2 ? (
   <div className="rt-kan sm:mx-auto sm:max-w-md mt-3 mb-6 bg-white rounded-[26px] border border-slate-200 shadow-[0_6px_20px_rgba(15,23,42,0.06)] p-4 space-y-3">{children}</div>
+) : window.__rtV2 ? (
+  <div className={`rt-v2 ${wide ? '' : 'sm:mx-auto sm:max-w-md'} pt-3 pb-8 sm:mb-8 space-y-3 print:p-0 print:mb-0`}>{children}</div>
 ) : (
   <div className={`-mx-4 ${wide ? 'sm:-mx-6 lg:-mx-8' : 'sm:mx-auto sm:max-w-md'} bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] group-[.plain]:shadow-none group-[.plain]:pt-3 px-4 sm:px-5 ${tight ? 'pt-4 pb-4' : 'pt-5 pb-8'} min-h-[calc(100dvh-15rem)] sm:min-h-0 sm:mb-8 space-y-3 print:shadow-none print:rounded-none print:p-0 print:min-h-0 print:mb-0`}>{children}</div>
 );
