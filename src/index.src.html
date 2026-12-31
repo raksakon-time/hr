@@ -20,13 +20,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Anuphan:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&family=Prompt:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 const twRgb = n => `rgb(var(--${n}) / <alpha-value>)`;
 const twScale = p => Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(k => [k, twRgb(p + k)]));
 tailwind.config = { theme: { extend: {
-  fontFamily: { sans: ['Anuphan', 'Kanit', 'sans-serif'] },
+  fontFamily: { sans: ['Kanit', 'sans-serif'] },
   boxShadow: { soft: '0 4px 20px -2px rgba(0,0,0,0.04)', subtle: '0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03)' },
   colors: { primary: twRgb('primary'), secondary: twRgb('secondary'), pink: twScale('p'), rose: twScale('r'), dark: '#1e293b' }
 } } }
@@ -42,18 +42,22 @@ tailwind.config = { theme: { extend: {
 html[data-theme="navy"]{--primary:42 60 118;--secondary:214 57 63;--hex-p:#2A3C76;--hex-s:#D6393F;
 --p50:243 245 251;--p100:232 236 247;--p200:211 218 238;--p300:182 195 230;--p400:137 160 207;--p500:91 115 179;--p600:42 60 118;--p700:36 52 104;--p800:31 44 88;--p900:24 35 74;
 --r50:255 241 241;--r100:255 227 228;--r200:255 201 203;--r300:255 163 166;--r400:254 105 110;--r500:240 73 79;--r600:214 57 63;--r700:184 45 51;--r800:165 38 43;--r900:143 29 33}
-/* ฟอนต์ผสม (28/12/69-ท): ข้อความทั่วไป Anuphan · หัวข้อ ชื่อ ปุ่ม ตัวหนา หัวตาราง Kanit · ตัวเลขนาฬิกา Prompt (.rt-clock) · ใบพิมพ์ใช้แบบเดียวกัน (เดิม Sarabun) */
-:is(h1,h2,h3,h4,h5,h6,.font-head), .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', 'Anuphan', sans-serif; letter-spacing: .1px; }
-/* 28/12/69-บ: ตัวหนา / ปุ่ม เป็น Kanit เฉพาะหน้าลงเวลาและหน้าเข้าสู่ระบบ (.rt-kan) และใบพิมพ์ · ประวัติ รายละเอียด และเนื้อหาแท็บอื่นใช้ Anuphan */
-.rt-kan :is(button,strong,b,.font-semibold,.font-bold,.font-extrabold,.font-black) { font-family: 'Kanit', 'Anuphan', sans-serif; letter-spacing: .1px; }
-/* 29/12/69-ง: ฟอร์มรายงาน / ใบพิมพ์ทุกแบบ (กล่องที่ตั้งฟอนต์ 'Anuphan', 'Sarabun') ใช้ Anuphan ทั้งหมด รวมหัวข้อ หัวตาราง ตัวหนา */
-[style*="Sarabun"], [style*="Sarabun"] :not(i):not(.rt-clock) { font-family: 'Anuphan', sans-serif !important; letter-spacing: 0 !important; }
-html body .rt-clock { font-family: 'Prompt', sans-serif; font-weight: 600 !important; }
-.rt-anu, .rt-anu :not(.rt-clock):not(i) { font-family: 'Anuphan', sans-serif !important; }   /* ตารางเวร (ปฏิทินของฉัน · ตารางจัดเวร · ใบพิมพ์ตารางเวร): Anuphan ทั้งหมด (28/12/69-น) */
-/* Kanit (26/12/69) ตัวหนากว่า Anuphan ที่น้ำหนักเดียวกัน: ลดลง 1 ระดับให้โปร่งแบบตัวอย่าง · ไม่แตะหน้าพิมพ์ (Sarabun) */
-body .font-medium:not([style*="Sarabun"] *){font-weight:400} body .font-semibold:not([style*="Sarabun"] *){font-weight:500} body .font-bold:not([style*="Sarabun"] *){font-weight:600} body :is(.font-extrabold,.font-black):not([style*="Sarabun"] *){font-weight:700}
-
-.swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea { font-family: 'Anuphan', 'Kanit', sans-serif !important; }
+/* 31/12/69-ก: Kanit ทั้งแอปแบบเบา (แบบ B) · ข้อความทั่วไป 300 · font-medium 400 · semibold / bold / หัวข้อ / ตัวหนา 500 · extrabold 600 · ตัวเล็ก ≤12px ไม่ต่ำกว่า 400 · นาฬิกา Prompt */
+body, [style*="Anuphan"], .swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea, .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', sans-serif !important; }
+body { font-weight: 300; }
+:is(h1,h2,h3,h4,h5,h6,.font-head) { font-family: 'Kanit', sans-serif; letter-spacing: .1px; }
+body :is(b,strong,th), .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-weight: 500; }
+body :is(input,select,textarea,label) { font-weight: 400; }
+body .font-normal:not([style*="Sarabun"] *){font-weight:300} body .font-medium:not([style*="Sarabun"] *){font-weight:400} body :is(.font-semibold,.font-bold):not([style*="Sarabun"] *){font-weight:500} body :is(.font-extrabold,.font-black):not([style*="Sarabun"] *){font-weight:600}
+body :is(.text-xs,[class*="text-[9"],[class*="text-[10"],[class*="text-[11"],[class*="text-[12"]):not(.font-medium,.font-semibold,.font-bold,.font-extrabold,.font-black,b,strong) { font-weight: 400; }
+/* ฟอร์มรายงาน / ใบพิมพ์ทุกแบบ (กล่องที่ตั้ง 'Anuphan', 'Sarabun'): Kanit · รายละเอียด 400 (ตัวพิมพ์เล็ก) · หัวข้อ ตัวหนา หัวตาราง 500 */
+[style*="Sarabun"], [style*="Sarabun"] :not(i):not(.rt-clock) { font-family: 'Kanit', sans-serif !important; letter-spacing: 0 !important; }
+[style*="Sarabun"] { font-weight: 400; }
+[style*="Sarabun"] :is(b,strong,th,.font-head,[style*="font-weight: 600"],[style*="font-weight: 700"],[style*="font-weight: 800"]) { font-weight: 500 !important; }
+html body .rt-clock { font-family: 'Prompt', sans-serif !important; font-weight: 600 !important; }
+/* 31/12/69-ก: สีแท็บที่เลือกในแถบเมนูลอย · ส้มปะการัง (เลือกได้ที่ปุ่มเลือกสี) */
+html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] { color: #EE5A47; }
+html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] .rt-nav-pill { background: rgba(255, 111, 97, .16); }
 body.rt-pend .rt-leave-fab { display: none !important; }
 /* แถบเมนูลอยยุบเป็นวงกลมเมื่อเลื่อนลง (คล้าย X) */
 .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: all .32s cubic-bezier(.2,.8,.2,1); }
@@ -78,7 +82,7 @@ body.rt-pend .rt-leave-fab { display: none !important; }
 .rt-jab:active .rt-jab-pic { transform: scale(.95); }
 @media (prefers-reduced-motion: reduce) { .rt-bub { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: none; } }
-body { font-family: 'Anuphan', 'Kanit', sans-serif; background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
+body { background: #f8fafc; -webkit-font-smoothing: antialiased; color: #1e293b; font-size: 15px; margin: 0; }
 input, select { transition: all .2s ease; }
 input[type=date], input[type=month], input[type=time] { min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
 /* iPhone: ช่องวันที่มีความกว้างขั้นต่ำของตัวเอง ล้นกรอบ / ชนกันในตาราง 2 คอลัมน์ (28/12/69-ป) */
@@ -241,7 +245,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '30/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '31/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -899,7 +903,8 @@ const HeaderArt = ({ kind, theme }) => {
 };
 
 const HOME_VS = [['v1', 'แบบเดิม', 'รูปโปรไฟล์วงใหญ่ นาฬิกาตัวใหญ่กลางจอ', 'fa-circle-user'], ['v2', 'แบบใหม่ (ทดลอง)', 'หัวทักทาย การ์ดลงเวลา เมนูลัด และคำขอของฉัน', 'fa-table-cells-large']];
-const ThemeModal = ({ theme, onPick, head, onHead, home, onHome, onClose }) => (
+const NAV_TINTS = [['theme', 'ตามสีธีม', null], ['coral', 'ส้มปะการัง', '#EE5A47']];
+const ThemeModal = ({ theme, onPick, head, onHead, home, onHome, tint, onTint, onClose }) => (
   <ToBody><div className="fixed inset-0 z-[300] bg-slate-900/50 flex items-end sm:items-center justify-center print-hide" onClick={onClose}>
     <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[92dvh] overflow-y-auto" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-slate-800">ตั้งค่าหน้าตาแอป</h3><button onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark"></i></button></div>
@@ -912,6 +917,18 @@ const ThemeModal = ({ theme, onPick, head, onHead, home, onHome, onClose }) => (
           {theme === t.key && <i className="fa-solid fa-circle-check text-primary text-xl"></i>}
         </button>
       ))}
+      {onTint && <>
+        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider pt-1">สีแท็บที่เลือกในเมนูลอย</p>
+        <div className="grid grid-cols-2 gap-2">
+          {NAV_TINTS.map(([k, name, hex]) => (
+            <button key={k} onClick={() => onTint(k)} aria-pressed={tint === k} className={`flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition-colors ${tint === k ? 'border-primary bg-pink-50' : 'border-slate-200 hover:border-slate-300'}`}>
+              <span className="w-[54px] h-10 shrink-0 rounded-full flex items-center justify-center text-lg" style={hex ? { background: 'rgba(255, 111, 97, .16)', color: hex } : undefined}>{hex ? <i className="fa-solid fa-clock" aria-hidden="true"></i> : <span className="w-full h-full rounded-full bg-primary/10 text-primary flex items-center justify-center"><i className="fa-solid fa-clock" aria-hidden="true"></i></span>}</span>
+              <span className="flex-1 font-bold text-slate-800 text-sm">{name}</span>
+              {tint === k && <i className="fa-solid fa-circle-check text-primary" aria-hidden="true"></i>}
+            </button>
+          ))}
+        </div>
+      </>}
       {onHome && <>
         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider pt-1">หน้าลงเวลา</p>
         {HOME_VS.map(([k, name, desc, ico]) => (
@@ -2130,6 +2147,7 @@ function App() {
   const [authUser, setUser] = useState(null), [tab, setTab] = useState('home'), [imgErr, setImgErr] = useState(false), [formOpen, setFormOpen] = useState(false), [picNow, setPicNow] = useState(undefined);
   const [now, setNow] = useState(new Date()), [loading, setLoading] = useState(true), [syncedAt, setSyncedAt] = useState(null), [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'pink'), [themeOpen, setThemeOpen] = useState(false), [headArt, setHeadArt] = useState(() => { try { return localStorage.getItem('rt_head') || 'cityicons'; } catch (e) { return 'cityicons'; } });
   const [homeV, setHomeV] = useState(() => { try { return localStorage.getItem('rt_home') || 'v1'; } catch (e) { return 'v1'; } });   // หน้าลงเวลา: v1 แบบเดิม · v2 แบบใหม่ (ทดลอง)
+  const [navTint, setNavTint] = useState(() => { let v = 'theme'; try { v = localStorage.getItem('rt_navtint') || 'theme'; } catch (e) {} document.documentElement.dataset.navtint = v; return v; });   // สีแท็บที่เลือกในเมนูลอย: theme / coral
   const [quick, setQuick] = useState(null);   // เมนูลัดหน้าลงเวลา: เปิดฟอร์มลา / คำขอเพิ่มเวรทันที
   useEffect(() => { if (quick && tab !== quick.tab) setQuick(null); }, [tab]);
   const [records, setRecords] = useState([]), [employees, setEmployees] = useState({}), [schedules, setSchedules] = useState({}), [swaps, setSwaps] = useState([]);
@@ -2349,6 +2367,7 @@ function App() {
   };
   const applyHead = k => { try { localStorage.setItem('rt_head', k); } catch (e) {} setHeadArt(k); };
   const applyHome = k => { try { localStorage.setItem('rt_home', k); } catch (e) {} setHomeV(k); };
+  const applyNavTint = k => { try { localStorage.setItem('rt_navtint', k); } catch (e) {} document.documentElement.dataset.navtint = k; setNavTint(k); };
   const logout = () => { setUser(null); setTab('home'); setImgErr(false); setPicNow(undefined); };
   const askLogout = async () => {   // ถามก่อนออกจากระบบ (เหมือนระบบลา)
     const r = await Swal.fire({ title: 'ออกจากระบบ', text: 'คุณต้องการออกจากระบบหรือไม่?', icon: 'question', showCancelButton: true, confirmButtonText: 'ยืนยัน', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p') });
@@ -2411,7 +2430,7 @@ function App() {
         </main>
       </div>
 
-      {themeOpen && <ThemeModal theme={theme} onPick={applyTheme} head={headArt} onHead={applyHead} home={homeV} onHome={applyHome} onClose={() => setThemeOpen(false)} />}
+      {themeOpen && <ThemeModal theme={theme} onPick={applyTheme} head={headArt} onHead={applyHead} home={homeV} onHome={applyHome} tint={navTint} onTint={applyNavTint} onClose={() => setThemeOpen(false)} />}
       {notifyOpen && <NotifyModal user={user} role={role} employees={employees} onClose={() => { setNotifyOpen(false); setPushOn(pushMine()); }} />}
 
       {/* แถบเมนูลอย (แบบ A) + ยุบเป็นวงกลมเมื่อเลื่อนลง (แบบ C) · ปุ่มลางานอยู่ในกรอบเดียวกัน ยุบเหลือไอคอนแถวเดียวกับวงกลม */}
