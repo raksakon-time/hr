@@ -247,7 +247,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '31/12/69-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '31/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2009,7 +2009,7 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
         </div>
       </div>}
       {open && <div className="mt-3 space-y-3">
-        <div className="flex gap-2 overflow-x-auto no-sb -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 lg:grid-cols-6">
+        <div className={`flex gap-2 overflow-x-auto no-sb -mx-4 px-4 sm:mx-0 sm:px-0 ${window.__rtV2 ? 'sm:flex-wrap' : 'sm:grid sm:grid-cols-3 lg:grid-cols-6'}`}>
           <TdTile n={onDuty} t="คนขึ้นเวรวันนี้" tone="slate" on={sel === 'duty'} onClick={() => pick('duty')} />
           <TdTile n={working} t="กำลังปฏิบัติงาน" tone="green" on={sel === 'on'} onClick={() => pick('on')} />
           <TdTile n={missing.length} t="ยังไม่ลงเวลาเข้า" tone={missing.length ? 'rose' : 'slate'} on={sel === 'miss'} onClick={() => pick('miss')} />
@@ -3575,6 +3575,25 @@ const prTxt = s => PR_ABBR[s] || s;
 const prLen = s => [...s].filter(ch => !/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)).length;   // นับเฉพาะตัวที่กินที่ (ไม่นับสระบน-ล่าง วรรณยุกต์)
 const prSize = s => { const n = prLen(s); return n <= 1 ? '8.5pt' : n === 2 ? '7.5pt' : n === 3 ? '6.6pt' : '6pt'; };
 const prDec = n => `${+(+n).toFixed(2)}`;   // ช่องรวม / OT ใช้ทศนิยมเหมือนบนจอ: 38.5, +15.5
+// 31/12/69-ช: หน้าจัดการแบบใหม่ · ประวัติลงเวลา / ผิดปกติ บนมือถือเป็นการ์ดรายการ (ชื่อ กะ เข้า-ออก สถานะ) · แตะเพื่อแก้ไข (แอดมิน)
+const RecCards = ({ list, employees, mode, canEdit, onEdit, onPhoto, exTabs }) => (
+  <div className="sm:hidden space-y-2 print-hide">
+    {exTabs && <div className="flex gap-1.5">{[['late', 'มาสาย'], ['missing_out', 'ลืมลงเวลาออก']].map(([k, l]) => <button key={k} type="button" onClick={() => exTabs[1](k)} aria-pressed={exTabs[0] === k} className={`h-9 px-3.5 rounded-full text-sm ${exTabs[0] === k ? 'bg-primary text-white font-semibold' : 'bg-slate-100 text-slate-600'}`}>{l}</button>)}</div>}
+    <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+      {list.map(r => { const e = employees[r.empId] || {}, st = mode === 'missing_out' ? ['ลืมลงเวลาออก', 'bg-amber-50 text-amber-700'] : r.isLate ? [`สาย ${r.lateMinutes} น.`, 'bg-amber-50 text-amber-700'] : r.timeIn ? ['ตรงเวลา', 'bg-emerald-50 text-emerald-700'] : ['-', 'bg-slate-100 text-slate-600'];
+        return <div key={r.id} className="flex items-center gap-3 px-3 py-2.5">
+          <span className="w-9 h-9 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold">{(e.fname || '?').slice(0, 1)}{(e.lname || '').slice(0, 1)}</span>
+          <button type="button" disabled={!canEdit} onClick={() => onEdit(r)} className="flex-1 min-w-0 text-left disabled:cursor-default">
+            <span className="block text-[15px] font-semibold text-slate-800 truncate">{e.fname ? `${e.fname} ${e.lname}` : r.empId}</span>
+            <span className="block text-[13px] text-slate-500 truncate">{formatDisplayDate(r.date).slice(0, 5)} · กะ {r.shiftId || '-'} · เข้า {r.timeIn ? r.timeIn.slice(0, 5) : '-'} · ออก {r.timeOut ? r.timeOut.slice(0, 5) : '-'}</span>
+          </button>
+          {(r.photoInUrl || r.photoOutUrl) && <button type="button" onClick={() => onPhoto(r)} aria-label="ดูรูปสแกน" className="w-9 h-9 shrink-0 rounded-full bg-slate-50 text-slate-500 flex items-center justify-center"><i className="fa-solid fa-image" aria-hidden="true"></i></button>}
+          <span className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full ${st[1]}`}>{st[0]}</span>
+        </div>; })}
+      {!list.length && <p className="px-4 py-8 text-center text-sm text-slate-500">ไม่มีรายการในช่วงนี้</p>}
+    </div>
+  </div>
+);
 // 31/12/69-ฉ: หน้าลงเวลาแบบใหม่ · สรุป OT บนมือถือเป็นการ์ดรายคน (เครดิต / OT / สาย) กดดูกะรายวัน · บนจอใหญ่ยังเป็นตารางเต็ม
 const MatrixCards = ({ rows, daysArray, my, mm, showLate }) => {
   const [open, setOpen] = useState(null);
@@ -5071,7 +5090,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   useEffect(() => { localStorage.setItem('excludedEmpIdsByMonth_' + user.id, JSON.stringify(exclByMonth)); }, [exclByMonth, user.id]);
   const excluded = exclByMonth[matrixMonth] || [];
   const setExcluded = fn => setExclByMonth(p => ({ ...p, [matrixMonth]: fn(p[matrixMonth] || []) }));
-  const [showDrop, setShowDrop] = useState(false), [exFilter, setExFilter] = useState(start?.ex || 'late');
+  const [showDrop, setShowDrop] = useState(false), [exFilter, setExFilter] = useState(start?.ex || 'late'), [showF, setShowF] = useState(false);
   const [localWorkDays, setLocalWorkDays] = useState(22);
   useEffect(() => { setLocalWorkDays(parseInt(settings?.standardWorkDays?.[matrixMonth]) || 22); }, [settings, matrixMonth]);
   const [mapRec, setMapRec] = useState(null), [photoRec, setPhotoRec] = useState(null), [editData, setEditData] = useState(null), [addData, setAddData] = useState(null);
@@ -5408,17 +5427,17 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const V2G = [['today', 'วันนี้', 'fa-sun', [['logs', 'ประวัติ'], ['exceptions', 'ผิดปกติ'], ['swaps', 'คำขอ']]], ['sched', 'ตารางเวร', 'fa-calendar-days', [['schedules', 'ตารางเวร'], ['audit', 'ประวัติแก้เวร']]],
     ['ot', 'OT / รายงาน', 'fa-chart-simple', [['summary', 'สรุป OT'], ['reports', 'รายงาน'], ['year', 'สรุปทั้งปี']]], ...(role === 'admin' ? [['emp', 'พนักงาน', 'fa-users-gear', [['emps', 'พนักงาน']]]] : [])];
   const curG = V2G.find(g => g[3].some(([k]) => k === adminTab)) || V2G[0];
-  const tabBar = v2 ? <div className="print-hide p-1.5 space-y-1.5">
-    <div className={`grid gap-1 rounded-[18px] bg-slate-100 p-1 ${V2G.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`} role="tablist" aria-label="กลุ่มเมนูจัดการ">
+  const tabBar = v2 ? <div className="print-hide space-y-2 mb-3">
+    <div className={`grid gap-1 rounded-[18px] bg-white border border-slate-200 p-1 ${V2G.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`} role="tablist" aria-label="กลุ่มเมนูจัดการ">
       {V2G.map(([g, l, ic, subs]) => { const on = curG[0] === g, n = g === 'today' ? pendingSw : 0; return <button key={g} role="tab" aria-selected={on} onClick={() => !on && setAdminTab(subs[0][0])}
-        className={`relative h-12 rounded-[14px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 text-[13px] sm:text-sm leading-tight transition-colors ${on ? 'bg-white text-primary font-semibold shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}>
+        className={`relative h-12 rounded-[14px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 text-[13px] sm:text-sm leading-tight transition-colors ${on ? 'bg-primary text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
         <i className={`fa-solid ${ic}`} aria-hidden="true"></i>{l}
         {n > 0 && <span className="absolute top-1 right-1.5 sm:static min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold inline-flex items-center justify-center">{n}</span>}
       </button>; })}
     </div>
     {curG[3].length > 1 && <div className="flex gap-1.5 overflow-x-auto no-sb px-0.5" role="tablist" aria-label={`แท็บย่อยของ ${curG[1]}`}>
       {curG[3].map(([k, l]) => <button key={k} data-tab={k} role="tab" aria-selected={adminTab === k} onClick={() => setAdminTab(k)}
-        className={`shrink-0 h-9 px-3.5 rounded-full text-sm whitespace-nowrap transition-colors ${adminTab === k ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>{l}{k === 'swaps' && pendingSw > 0 ? ` (${pendingSw})` : ''}</button>)}
+        className={`shrink-0 h-9 px-3.5 rounded-full text-sm whitespace-nowrap transition-colors ${adminTab === k ? 'bg-white text-primary font-semibold shadow-sm' : 'text-slate-600 hover:bg-white/70'}`}>{l}{k === 'swaps' && pendingSw > 0 ? ` (${pendingSw})` : ''}</button>)}
     </div>}
   </div> : <div className="print-hide p-1.5">
     <div ref={tabBarRef} className="flex items-center gap-1 overflow-x-auto no-sb rounded-xl" role="group" aria-label="เมนูจัดการ">
@@ -5428,9 +5447,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   // เมนู + ตัวกรอง + ตาราง รวมเป็นกล่องเดียว · เลือกเมนูไหนแสดงเฉพาะของเมนูนั้น · มือถือ: กล่องที่ใช้ขึ้นขอบเขียว + ป้ายชื่อเมนู
   const tabName = (TAB_GROUPS.flat().find(([k]) => k === adminTab) || (adminTab === 'reports' ? [0, 'รายงาน'] : [0, '']))[1];
   const PANEL = v2 ? 'bg-white border border-slate-200 rounded-[24px] shadow-[0_4px_16px_rgba(15,23,42,0.04)] print:border-0 print:shadow-none print:rounded-none' : 'rt-box bg-white border border-slate-200 rounded-[24px] shadow-sm print:border-0 print:shadow-none print:rounded-none';
-  const PBODY = v2 ? 'border-t border-slate-100 rounded-b-[23px] p-3 print:p-0 print:border-0' : 'border-t border-dashed border-emerald-100 sm:bg-slate-50/60 rounded-b-[23px] p-3 print:bg-transparent print:p-0 print:border-0';
+  const PBODY = v2 ? 'rounded-[23px] p-3 print:p-0' : 'border-t border-dashed border-emerald-100 sm:bg-slate-50/60 rounded-b-[23px] p-3 print:bg-transparent print:p-0 print:border-0';
   const secHead = (ic, t) => v2 ? null : <p className="sm:hidden h-8 flex items-center gap-1.5 text-xs font-bold text-emerald-700 mb-1.5"><i className={`fa-solid ${ic}`} aria-hidden="true"></i>{t}</p>;
-  const panel = body => <div data-rt-name={v2 ? undefined : tabName} data-rt-default={v2 ? undefined : ''} data-rt-on={v2 ? undefined : ''} className={PANEL}>{tabBar}<div className={PBODY}>{secHead('fa-table', tabName)}{body}</div></div>;
+  const panel = body => <>{v2 && tabBar}<div data-rt-name={v2 ? undefined : tabName} data-rt-default={v2 ? undefined : ''} data-rt-on={v2 ? undefined : ''} className={PANEL}>{!v2 && tabBar}<div className={PBODY}>{secHead('fa-table', tabName)}{body}</div></div></>;
   const swapCells = new Set();
   const swapDone = new Set();   // ช่องที่เปลี่ยนจากคำขอที่อนุมัติแล้ว (จุดเขียว)
   const cellsOf = s => [[s.empId, s.dateA], [s.empId, s.dateB], ...(s.friendId ? [[s.friendId, s.dateA], [s.friendId, s.dateB]] : [])];
@@ -5629,27 +5648,29 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       </div></div></Modal>}
 
 
+      {v2 && tabBar}
       <div data-rt-name={v2 ? undefined : tabName} data-rt-default={v2 ? undefined : ''} data-rt-on={v2 ? undefined : ''} className={PANEL}>
-      {tabBar}
-      <div className={`relative p-3 sm:p-4 border-t ${v2 ? 'border-slate-100' : 'border-dashed border-emerald-100'} print-hide`}>
+      {!v2 && tabBar}
+      <div className={`relative p-3 sm:p-4 ${v2 ? '' : 'border-t border-dashed border-emerald-100'} print-hide`}>
         {secHead('fa-filter', `ตัวกรองของ ${tabName}`)}
-        <div className="flex flex-col lg:flex-row lg:items-start gap-3">
-          <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2.5 text-sm">
+        <div className={v2 ? 'flex flex-col gap-3' : 'flex flex-col lg:flex-row lg:items-start gap-3'}>
+          <div className={`flex-1 min-w-0 grid gap-2.5 text-sm ${v2 ? (isMatrix ? 'grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)]' : 'grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]') : 'grid-cols-2 md:grid-cols-4'}`}>
             {isMatrix
-              ? <MonthNav value={matrixMonth} onChange={setMatrixMonth} className="col-span-2 md:col-span-1" />
+              ? <MonthNav value={matrixMonth} onChange={setMatrixMonth} className={v2 ? 'col-span-full md:col-span-1' : 'col-span-2 md:col-span-1'} />
               : <><input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} aria-label="ตั้งแต่วันที่" className={IN} /><input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} aria-label="ถึงวันที่" className={IN} /></>}
-            {isMatrix && (() => { const hs = Object.keys(TH_HOLIDAYS).filter(k => k.startsWith(matrixMonth)); return hs.length > 0 && <p className="col-span-2 md:col-span-4 md:order-last text-xs font-semibold text-slate-600 flex flex-wrap items-center gap-2">
+            {isMatrix && (() => { const hs = Object.keys(TH_HOLIDAYS).filter(k => k.startsWith(matrixMonth)); return hs.length > 0 && <p className={`${v2 ? 'col-span-full order-last' : 'col-span-2 md:col-span-4 md:order-last'} text-xs font-semibold text-slate-600 flex flex-wrap items-center gap-2`}>
               <span><i className="fa-solid fa-flag text-primary mr-1" aria-hidden="true"></i>วันหยุดนักขัตฤกษ์เดือนนี้:</span>
               {hs.map(k => <span key={k} className="px-2.5 py-1 rounded-full bg-pink-50 text-pink-800">{+k.slice(8)} {THAI_MONTHS[+k.slice(5, 7) - 1].slice(0, 3)}. · {TH_HOLIDAYS[k]}</span>)}
             </p>; })()}
-            {adminTab === 'logs' && <p className="col-span-2 md:col-span-4 md:order-last text-xs font-semibold text-slate-500 flex flex-wrap items-center gap-2">
+            {adminTab === 'logs' && <p className={`${v2 ? 'col-span-full order-last' : 'col-span-2 md:col-span-4 md:order-last'} text-xs font-semibold text-slate-500 flex flex-wrap items-center gap-2`}>
               {logsLatest ? <><span className="px-2.5 py-1 rounded-full bg-pink-50 text-pink-800"><i className="fa-solid fa-calendar-day mr-1"></i>แสดงวันล่าสุด: {formatDisplayDate(latestDay)}{latestDay === todayStr ? ' (วันนี้)' : ''}</span>เลือกวันที่ด้านบนเพื่อดูวันอื่น</>
                 : (startDate || endDate) && <><span>แสดงช่วง {startDate ? formatDisplayDate(startDate) : 'เริ่มต้น'} – {endDate ? formatDisplayDate(endDate) : 'ล่าสุด'}</span><button onClick={() => { setStartDate(''); setEndDate(''); }} className="h-8 px-3 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">กลับไปวันล่าสุด</button></>}
             </p>}
             <select value={filterDept} onChange={e => setFilterDept(e.target.value)} disabled={role === 'supervisor' && user.mg.length < 2} aria-label="แผนก" className={`${IN} bg-white disabled:bg-slate-100 disabled:text-slate-400`}>{role === 'admin' && <option value="">ทุกแผนก</option>}{(role === 'supervisor' ? user.mg : DEPARTMENTS).map(d => <option key={d} value={d}>{d}</option>)}</select>
-            <input type="text" placeholder="ค้นหาชื่อหรือรหัส..." value={filterEmp} onChange={e => setFilterEmp(e.target.value)} className={`${IN} col-span-2 md:col-span-1 order-last md:order-none`} />
+            {v2 && <button type="button" onClick={() => setShowF(v => !v)} aria-expanded={showF} className={`h-11 px-3.5 rounded-2xl border font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap ${showF || filterEmp || (isMatrix && excluded.some(id => dropdownEmps.includes(id))) ? 'border-primary text-primary bg-primary/5' : 'border-slate-200 text-slate-700 bg-white'}`}><i className="fa-solid fa-sliders" aria-hidden="true"></i><span className={isMatrix ? 'max-sm:sr-only' : ''}>ตัวกรอง</span></button>}
+            <input type="text" placeholder="ค้นหาชื่อหรือรหัส..." value={filterEmp} onChange={e => setFilterEmp(e.target.value)} className={`${IN} ${v2 ? (showF ? 'col-span-full md:col-span-1' : 'hidden') : 'col-span-2 md:col-span-1 order-last md:order-none'}`} />
             {isMatrix && (
-              <div className="relative">
+              <div className={`relative ${v2 && !showF ? 'hidden' : v2 ? 'col-span-full md:col-span-1' : ''}`}>
                 <button onClick={() => setShowDrop(!showDrop)} className="w-full h-11 px-3 border border-slate-200 rounded-2xl font-semibold text-slate-700 bg-white text-left flex justify-between items-center outline-none shadow-sm hover:bg-slate-50">
                   <span className="truncate">พนักงาน ({dropdownEmps.filter(id => !excluded.includes(id)).length}/{dropdownEmps.length})</span><i className="fa-solid fa-chevron-down text-slate-400 ml-2"></i>
                 </button>
@@ -5672,12 +5693,13 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
               </div>
             )}
           </div>
-          <div className={`gap-2 items-center sm:flex sm:static sm:z-auto sm:flex-wrap sm:justify-end sm:shrink-0 ${fab ? `${pendN > 0 ? 'hidden' : 'flex'} fixed z-[55] right-3 bottom-[calc(96px+env(safe-area-inset-bottom))]` : 'flex absolute top-3 right-3 z-[5]'}`}>
-            {adminTab === 'logs' && role === 'admin' && <button onClick={() => setAddData({ empId: '', date: '', shiftId: '', timeIn: '', timeOut: '' })} className="h-12 sm:h-10 px-5 sm:px-4 bg-primary hover:opacity-90 text-white rounded-full text-sm sm:text-xs font-bold transition-colors shadow-lg sm:shadow-sm"><i className="fa-solid fa-plus mr-1.5"></i>เพิ่มย้อนหลัง</button>}
-            {adminTab === 'schedules' && <button onClick={openAuto} disabled={!filterDept || locked} title={locked ? 'ตารางเวรส่งแล้ว' : ''} className="h-12 sm:h-10 px-5 sm:px-4 bg-primary hover:opacity-90 text-white rounded-full text-sm sm:text-xs font-bold disabled:opacity-50 disabled:hidden sm:disabled:inline-block transition-colors shadow-lg sm:shadow-sm"><i className="fa-solid fa-wand-magic-sparkles mr-1.5"></i>จัดเวรออโต้</button>}
+          <div className={v2 ? 'order-first flex gap-2 items-center' : `gap-2 items-center sm:flex sm:static sm:z-auto sm:flex-wrap sm:justify-end sm:shrink-0 ${fab ? `${pendN > 0 ? 'hidden' : 'flex'} fixed z-[55] right-3 bottom-[calc(96px+env(safe-area-inset-bottom))]` : 'flex absolute top-3 right-3 z-[5]'}`}>
+            {v2 && <h3 className="flex-1 min-w-0 truncate text-base font-semibold text-slate-800">{tabName}</h3>}
+            {adminTab === 'logs' && role === 'admin' && <button onClick={() => setAddData({ empId: '', date: '', shiftId: '', timeIn: '', timeOut: '' })} className={`${v2 ? 'h-10 px-4 shadow-sm' : 'h-12 sm:h-10 px-5 sm:px-4 shadow-lg sm:shadow-sm'} bg-primary hover:opacity-90 text-white rounded-full text-sm sm:text-xs font-bold transition-colors`}><i className="fa-solid fa-plus mr-1.5"></i>เพิ่มย้อนหลัง</button>}
+            {adminTab === 'schedules' && <button onClick={openAuto} disabled={!filterDept || locked} title={locked ? 'ตารางเวรส่งแล้ว' : ''} className={`${v2 ? 'h-10 px-4 shadow-sm' : 'h-12 sm:h-10 px-5 sm:px-4 shadow-lg sm:shadow-sm'} bg-primary hover:opacity-90 text-white rounded-full text-sm sm:text-xs font-bold disabled:opacity-50 disabled:hidden sm:disabled:inline-block transition-colors`}><i className="fa-solid fa-wand-magic-sparkles mr-1.5"></i>จัดเวรออโต้</button>}
             <div className="relative">
               <button onClick={e => { if (window.innerWidth < 640) return setMoreOpen(o => o ? false : { sheet: true }); const r = e.currentTarget.getBoundingClientRect(); setMoreOpen(o => o ? false : { right: Math.max(8, window.innerWidth - r.right), ...(window.innerHeight - r.bottom > 320 ? { top: r.bottom + 8 } : { bottom: window.innerHeight - r.top + 8 }) }); }} aria-label="เมนูเพิ่มเติม: ส่งออก พิมพ์ PDF รายงาน" aria-haspopup="menu" aria-expanded={!!moreOpen} title="ส่งออก / พิมพ์ / รายงาน"
-                className={`h-12 w-12 sm:h-10 sm:w-10 rounded-full border text-slate-600 shadow-lg sm:shadow-sm transition-colors ${fab ? '' : 'max-sm:!h-8 max-sm:!w-8 max-sm:!rounded-xl max-sm:!shadow-none max-sm:text-sm'} ${moreOpen ? 'bg-slate-100 border-slate-300' : 'bg-white border-slate-200 hover:bg-slate-50'}`}><i className="fa-solid fa-ellipsis-vertical text-base" aria-hidden="true"></i></button>
+                className={`${v2 ? 'h-10 w-10' : 'h-12 w-12 sm:h-10 sm:w-10 shadow-lg sm:shadow-sm'} rounded-full border text-slate-600 transition-colors ${fab || v2 ? '' : 'max-sm:!h-8 max-sm:!w-8 max-sm:!rounded-xl max-sm:!shadow-none max-sm:text-sm'} ${moreOpen ? 'bg-slate-100 border-slate-300' : 'bg-white border-slate-200 hover:bg-slate-50'}`}><i className="fa-solid fa-ellipsis-vertical text-base" aria-hidden="true"></i></button>
               {moreOpen && <ToBody>
                 <div className={`fixed inset-0 z-[240] print-hide ${moreOpen.sheet ? 'bg-slate-900/40' : ''}`} onClick={() => setMoreOpen(false)} onWheel={() => setMoreOpen(false)} onTouchMove={() => !moreOpen.sheet && setMoreOpen(false)}></div>
                 <div role="menu" style={moreOpen.sheet ? { paddingBottom: 'max(16px, env(safe-area-inset-bottom))' } : moreOpen} className={`fixed z-[245] print-hide bg-white text-sm ${moreOpen.sheet ? 'rt-msheet inset-x-0 bottom-0 rounded-t-[26px] px-3 pt-2 shadow-[0_-10px_30px_rgba(15,23,42,0.18)] [&_[role=menuitem]]:h-[52px] [&_[role=menuitem]]:text-[15px]' : 'w-60 max-w-[calc(100vw-16px)] rounded-2xl border border-slate-200 shadow-xl p-1.5'}`} onKeyDown={e => e.key === 'Escape' && setMoreOpen(false)}>
@@ -5713,8 +5735,10 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       <div className={`${PBODY} space-y-3`}>
         {secHead('fa-table', tabName)}
 
+      {v2 && (adminTab === 'logs' || adminTab === 'exceptions') && <RecCards list={adminTab === 'logs' ? filteredRecords : exceptionRecords} employees={employees} mode={adminTab === 'exceptions' ? exFilter : 'logs'} canEdit={role === 'admin' && adminTab === 'logs'}
+        onEdit={r => setEditData({ ...r, lateMinutes: r.isLate ? Number(r.lateMinutes) || 0 : 0 })} onPhoto={setPhotoRec} exTabs={adminTab === 'exceptions' ? [exFilter, setExFilter] : null} />}
       {adminTab === 'logs' && (
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm"><div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper rounded-2xl"><table className="min-w-full text-sm text-left">
+        <div className={`bg-white border border-slate-200 rounded-2xl shadow-sm ${v2 ? 'max-sm:hidden' : ''}`}><div className="overflow-auto max-h-[70dvh] scroll-frame print-table-wrapper rounded-2xl"><table className="min-w-full text-sm text-left">
           <thead className={`${THEAD} sticky top-0 z-20`}><tr><th className={TH}>วันที่</th><th className={TH}>พนักงาน</th><th className={TH}>กะ</th><th className={`${TH} text-center`}>เข้า</th><th className={`${TH} text-center`}>ออก</th><th className={`${TH} text-center`}>สาย</th><th className={`${TH} text-center print-hide`}>รูป</th>{role === 'admin' && <th className={`${TH} text-right print-hide`}>จัดการ</th>}</tr></thead>
           <tbody className="divide-y divide-slate-100">{filteredRecords.map(r => (
             <tr key={r.id} className="hover:bg-pink-50/50 transition-colors">
@@ -5728,7 +5752,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       )}
 
       {adminTab === 'exceptions' && (
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm">
+        <div className={`bg-white border border-slate-200 rounded-2xl shadow-sm ${v2 ? 'max-sm:hidden' : ''}`}>
           <div className="p-4 bg-slate-50 border-b border-slate-200 flex gap-2 print-hide rounded-t-2xl">
             {[['late', 'พนักงานผู้มาสาย'], ['missing_out', 'ลืมลงเวลาออก']].map(([k, l]) => <button key={k} onClick={() => setExFilter(k)} className={`font-head h-10 px-4 rounded-full text-sm font-medium transition-all ${exFilter === k ? 'bg-primary text-white shadow-sm' : 'bg-pink-50 text-pink-800 hover:bg-pink-100'}`}>{l}</button>)}
           </div>
