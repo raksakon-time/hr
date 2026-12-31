@@ -247,7 +247,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '31/12/69-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '31/12/69-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -1990,11 +1990,24 @@ const TodayBoard = ({ role, user, employees, schedules, records, settings, swaps
   }
   const cap = more ? 99 : 5;
   return (
-    <div data-rt-name="ภาพรวมวันนี้" className={`${CARD} rt-box p-4 mb-3 print-hide`}>
+    <div data-rt-name="ภาพรวมวันนี้" className={`${CARD} ${window.__rtV2 ? '' : 'rt-box'} p-4 mb-3 print-hide`}>
       <button onClick={toggle} aria-expanded={open} className="w-full flex items-center justify-between gap-2 text-left">
         <span className="text-base font-bold text-slate-800">ภาพรวมวันนี้{adm ? ' · ทุกแผนก' : ''} <span className="text-xs font-semibold text-slate-500">{formatTime24(now)} น.</span></span>
         <span className="flex items-center gap-2">{!open && missing.length > 0 && <span className="text-xs font-bold rounded-full px-2.5 py-1 bg-rose-100 text-rose-800">ยังไม่ลงเวลา {missing.length}</span>}<i className={`fa-solid fa-chevron-down text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true"></i></span>
       </button>
+      {window.__rtV2 && (pend > 0 || missing.length > 0 || forgot > 0) && <div className="mt-3" role="group" aria-label="งานที่ต้องทำ">
+        <p className="text-sm font-semibold text-slate-700 mb-2">งานที่ต้องทำ</p>
+        <div className="flex gap-2 overflow-x-auto no-sb -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3">
+          {[pend > 0 && ['fa-inbox', 'bg-pink-50 text-pink-700', `คำขอรออนุมัติ ${pend} รายการ`, 'เปลี่ยนเวร / เพิ่มเวร', 'ไปหน้าอนุมัติ', () => onGo({ tab: 'swaps' }), true],
+            missing.length > 0 && ['fa-user-clock', 'bg-rose-50 text-rose-700', `ยังไม่ลงเวลาเข้า ${missing.length} คน`, 'ถึงเวลาเข้ากะแล้ว', 'ดูรายชื่อ', () => { if (!open) toggle(); pick('miss'); }],
+            forgot > 0 && ['fa-right-from-bracket', 'bg-sky-50 text-sky-700', `ลืมลงเวลาออก ${forgot} รายการ`, 'ใน 7 วันที่ผ่านมา', 'ตรวจสอบ', () => onGo({ tab: 'exceptions', ex: 'missing_out' })]].filter(Boolean).map(([ic, cls, t, d, b, fn, pri]) => (
+            <div key={t} className="shrink-0 w-[230px] sm:w-auto rounded-[20px] border border-slate-200 bg-white p-3 flex flex-col gap-1.5">
+              <div className="flex items-center gap-2.5"><span className={`w-9 h-9 shrink-0 rounded-xl flex items-center justify-center ${cls}`}><i className={`fa-solid ${ic}`} aria-hidden="true"></i></span><span className="text-[15px] font-semibold text-slate-800 leading-tight">{t}</span></div>
+              <span className="text-xs text-slate-500">{d}</span>
+              <button type="button" onClick={fn} className={`self-start h-9 px-3.5 rounded-full text-[13px] font-semibold ${pri ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-primary'}`}>{b}</button>
+            </div>))}
+        </div>
+      </div>}
       {open && <div className="mt-3 space-y-3">
         <div className="flex gap-2 overflow-x-auto no-sb -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 lg:grid-cols-6">
           <TdTile n={onDuty} t="คนขึ้นเวรวันนี้" tone="slate" on={sel === 'duty'} onClick={() => pick('duty')} />
@@ -3562,6 +3575,36 @@ const prTxt = s => PR_ABBR[s] || s;
 const prLen = s => [...s].filter(ch => !/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)).length;   // นับเฉพาะตัวที่กินที่ (ไม่นับสระบน-ล่าง วรรณยุกต์)
 const prSize = s => { const n = prLen(s); return n <= 1 ? '8.5pt' : n === 2 ? '7.5pt' : n === 3 ? '6.6pt' : '6pt'; };
 const prDec = n => `${+(+n).toFixed(2)}`;   // ช่องรวม / OT ใช้ทศนิยมเหมือนบนจอ: 38.5, +15.5
+// 31/12/69-ฉ: หน้าลงเวลาแบบใหม่ · สรุป OT บนมือถือเป็นการ์ดรายคน (เครดิต / OT / สาย) กดดูกะรายวัน · บนจอใหญ่ยังเป็นตารางเต็ม
+const MatrixCards = ({ rows, daysArray, my, mm, showLate }) => {
+  const [open, setOpen] = useState(null);
+  const wd = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], n2 = v => Math.round((v || 0) * 100) / 100;
+  if (!rows.length) return <p className="sm:hidden text-center text-sm text-slate-500 py-6">ไม่มีพนักงานในแผนกนี้</p>;
+  return (
+    <div className="sm:hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 print-hide">
+      {rows.map(r => { const on = open === r.empId, ot = r.temp ? r.credit : r.ot; return (
+        <div key={r.empId} className="px-3 py-2.5">
+          <button type="button" onClick={() => setOpen(on ? null : r.empId)} aria-expanded={on} className="w-full flex items-center gap-3 text-left">
+            <span className="w-9 h-9 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold">{(r.fname || '?').slice(0, 1)}{(r.lname || '').slice(0, 1)}</span>
+            <span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold text-slate-800 truncate">{r.fname} {r.lname}</span><span className="block text-xs text-slate-500 truncate">{r.empId} · {r.level || '-'}</span></span>
+            <span className="flex gap-3 text-right leading-tight">
+              <span><span className="block text-[11px] text-slate-500">เครดิต</span><span className="text-[15px] font-semibold text-slate-800">{n2(r.credit)}</span></span>
+              <span><span className="block text-[11px] text-slate-500">{r.temp ? 'ค่าเวร' : 'OT'}</span><span className={`text-[15px] font-semibold ${ot < 0 ? 'text-red-600' : 'text-primary'}`}>{ot > 0 && !r.temp ? '+' : ''}{n2(ot)}</span></span>
+              {showLate && <span><span className="block text-[11px] text-slate-500">สาย</span><span className="text-[15px] font-semibold text-slate-800">{r.late > 0 ? r.late : '-'}</span></span>}
+            </span>
+            <i className={`fa-solid fa-chevron-${on ? 'up' : 'down'} text-xs text-slate-400`} aria-hidden="true"></i>
+          </button>
+          {on && <div className="mt-2.5 grid grid-cols-7 gap-1">
+            {daysArray.map(d => { const ui = r.shiftsByDay[d]?.ui || [], dow = new Date(my, mm - 1, d).getDay(), we = dow === 0 || dow === 6;
+              return <div key={d} className={`rounded-lg py-1 text-center ${we ? 'bg-pink-50' : 'bg-slate-50'}`}>
+                <span className={`block text-[10px] ${we ? 'text-pink-700' : 'text-slate-500'}`}>{wd[dow]} {d}</span>
+                {ui.length ? ui.map((e, i) => <span key={i} className={`block text-[12px] font-semibold leading-tight ${e.type === 'absent' ? 'text-red-600 line-through' : e.shift === 'Off' ? 'text-red-600' : e.type === 'pending' ? 'text-slate-400' : 'text-slate-800'}`}>{e.shift}</span>) : <span className="block text-[12px] text-slate-300">-</span>}
+              </div>; })}
+          </div>}
+        </div>); })}
+    </div>
+  );
+};
 const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, daysArray, dayStr, schedules, getDaily, my, mm, dept, matrixMonth, workDays, pub, user }) => {
   const hasExtra = extraDaysIn(matrixMonth).length > 0;
   const sum = mode === 'summary';   // หน้าสรุป OT: แสดงกะที่ลงเวลาจริง
@@ -5360,21 +5403,67 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const pendingSw = swPendingCount(swaps, employees, role, user), swTabLabel = 'ขอเปลี่ยนเวร';
   // แถบเมนูแนวนอนจัด 3 กลุ่ม: งานประจำวัน · ตารางและ OT · รายงานและตั้งค่า
   const TAB_GROUPS = [[['logs', 'ประวัติ'], ['exceptions', 'รายงานผิดปกติ'], ['swaps', 'ขอเปลี่ยนเวร']], [['schedules', 'ตารางเวร'], ['summary', 'สรุป OT'], ['audit', 'ประวัติแก้เวร']], [['year', 'สรุปทั้งปี'], ...(role === 'admin' ? [['emps', 'พนักงาน']] : [])]];
-  const tabBar = <div className="print-hide p-1.5">
+  // 31/12/69-ฉ: หน้าลงเวลาแบบใหม่ (v2) · เมนูจัดการ 4 กลุ่ม + แท็บย่อย · แท็บ "รายงาน" เป็นปุ่มไอคอน · กล่องชั้นเดียว ไม่มีกรอบเขียว
+  const v2 = !!window.__rtV2;
+  const V2G = [['today', 'วันนี้', 'fa-sun', [['logs', 'ประวัติ'], ['exceptions', 'ผิดปกติ'], ['swaps', 'คำขอ']]], ['sched', 'ตารางเวร', 'fa-calendar-days', [['schedules', 'ตารางเวร'], ['audit', 'ประวัติแก้เวร']]],
+    ['ot', 'OT / รายงาน', 'fa-chart-simple', [['summary', 'สรุป OT'], ['reports', 'รายงาน'], ['year', 'สรุปทั้งปี']]], ...(role === 'admin' ? [['emp', 'พนักงาน', 'fa-users-gear', [['emps', 'พนักงาน']]]] : [])];
+  const curG = V2G.find(g => g[3].some(([k]) => k === adminTab)) || V2G[0];
+  const tabBar = v2 ? <div className="print-hide p-1.5 space-y-1.5">
+    <div className={`grid gap-1 rounded-[18px] bg-slate-100 p-1 ${V2G.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`} role="tablist" aria-label="กลุ่มเมนูจัดการ">
+      {V2G.map(([g, l, ic, subs]) => { const on = curG[0] === g, n = g === 'today' ? pendingSw : 0; return <button key={g} role="tab" aria-selected={on} onClick={() => !on && setAdminTab(subs[0][0])}
+        className={`relative h-12 rounded-[14px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 text-[13px] sm:text-sm leading-tight transition-colors ${on ? 'bg-white text-primary font-semibold shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}>
+        <i className={`fa-solid ${ic}`} aria-hidden="true"></i>{l}
+        {n > 0 && <span className="absolute top-1 right-1.5 sm:static min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold inline-flex items-center justify-center">{n}</span>}
+      </button>; })}
+    </div>
+    {curG[3].length > 1 && <div className="flex gap-1.5 overflow-x-auto no-sb px-0.5" role="tablist" aria-label={`แท็บย่อยของ ${curG[1]}`}>
+      {curG[3].map(([k, l]) => <button key={k} data-tab={k} role="tab" aria-selected={adminTab === k} onClick={() => setAdminTab(k)}
+        className={`shrink-0 h-9 px-3.5 rounded-full text-sm whitespace-nowrap transition-colors ${adminTab === k ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>{l}{k === 'swaps' && pendingSw > 0 ? ` (${pendingSw})` : ''}</button>)}
+    </div>}
+  </div> : <div className="print-hide p-1.5">
     <div ref={tabBarRef} className="flex items-center gap-1 overflow-x-auto no-sb rounded-xl" role="group" aria-label="เมนูจัดการ">
       {TAB_GROUPS.map((g, i) => <React.Fragment key={i}>{i > 0 && <span className="w-px h-6 bg-slate-200 mx-1 shrink-0" aria-hidden="true"></span>}{g.map(([k, l]) => tabBtn(k, l))}</React.Fragment>)}
     </div>
   </div>;
   // เมนู + ตัวกรอง + ตาราง รวมเป็นกล่องเดียว · เลือกเมนูไหนแสดงเฉพาะของเมนูนั้น · มือถือ: กล่องที่ใช้ขึ้นขอบเขียว + ป้ายชื่อเมนู
-  const tabName = (TAB_GROUPS.flat().find(([k]) => k === adminTab) || [0, ''])[1];
-  const PANEL = 'rt-box bg-white border border-slate-200 rounded-[24px] shadow-sm print:border-0 print:shadow-none print:rounded-none';
-  const PBODY = 'border-t border-dashed border-emerald-100 sm:bg-slate-50/60 rounded-b-[23px] p-3 print:bg-transparent print:p-0 print:border-0';
-  const secHead = (ic, t) => <p className="sm:hidden h-8 flex items-center gap-1.5 text-xs font-bold text-emerald-700 mb-1.5"><i className={`fa-solid ${ic}`} aria-hidden="true"></i>{t}</p>;
-  const panel = body => <div data-rt-name={tabName} data-rt-default="" data-rt-on="" className={PANEL}>{tabBar}<div className={PBODY}>{secHead('fa-table', tabName)}{body}</div></div>;
+  const tabName = (TAB_GROUPS.flat().find(([k]) => k === adminTab) || (adminTab === 'reports' ? [0, 'รายงาน'] : [0, '']))[1];
+  const PANEL = v2 ? 'bg-white border border-slate-200 rounded-[24px] shadow-[0_4px_16px_rgba(15,23,42,0.04)] print:border-0 print:shadow-none print:rounded-none' : 'rt-box bg-white border border-slate-200 rounded-[24px] shadow-sm print:border-0 print:shadow-none print:rounded-none';
+  const PBODY = v2 ? 'border-t border-slate-100 rounded-b-[23px] p-3 print:p-0 print:border-0' : 'border-t border-dashed border-emerald-100 sm:bg-slate-50/60 rounded-b-[23px] p-3 print:bg-transparent print:p-0 print:border-0';
+  const secHead = (ic, t) => v2 ? null : <p className="sm:hidden h-8 flex items-center gap-1.5 text-xs font-bold text-emerald-700 mb-1.5"><i className={`fa-solid ${ic}`} aria-hidden="true"></i>{t}</p>;
+  const panel = body => <div data-rt-name={v2 ? undefined : tabName} data-rt-default={v2 ? undefined : ''} data-rt-on={v2 ? undefined : ''} className={PANEL}>{tabBar}<div className={PBODY}>{secHead('fa-table', tabName)}{body}</div></div>;
   const swapCells = new Set();
   const swapDone = new Set();   // ช่องที่เปลี่ยนจากคำขอที่อนุมัติแล้ว (จุดเขียว)
   const cellsOf = s => [[s.empId, s.dateA], [s.empId, s.dateB], ...(s.friendId ? [[s.friendId, s.dateA], [s.friendId, s.dateB]] : [])];
   swaps.forEach(s => { if (s.status === 'pending') cellsOf(s).forEach(([e, d]) => swapCells.add(d + '_' + e)); else if (s.status === 'approved') cellsOf(s).forEach(([e, d]) => swapDone.add(d + '_' + e)); });
+  const reportModals = <>
+      {diffOpen && settings?.payroll?.[matrixMonth] && <PayDiffModal ym={matrixMonth} snap={settings.payroll[matrixMonth]} role={role} user={user} employees={employees} records={records} schedules={schedules} defDept={filterDept} onClose={() => setDiffOpen(false)} />}
+      {payRows && <PayReportModal kind={payRows} user={user} employees={employees} ym={matrixMonth} defDept={filterDept} workDays={localWorkDays} onClose={() => setPayRows(null)}
+        build={ids => ids.map(empId => { const e = employees[empId], temp = isTempLevel(e?.level), c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr), wd = wdOf(empId, matrixMonth, localWorkDays); return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, temp, wd, credit: r2(c.credit), ot: temp ? null : r2(otOf(empId, c.credit, wd)), late: c.late || 0, extra: extraOf(schedules, empId, matrixMonth) }; }).filter(r => r.credit || r.extra)}
+        buildLate={ids => ids.map(empId => { const e = employees[empId], items = (recByEmp[empId] || []).filter(x => x.isLate && Number(x.lateMinutes) > 0).sort((a, b) => a.date.localeCompare(b.date)).map(x => ({ date: x.date, shift: x.shiftId, min: Number(x.lateMinutes) || 0 })); return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, temp: isTempLevel(e.level), items, count: items.length, minutes: items.reduce((a, x) => a + x.min, 0) }; }).filter(r => r.minutes > 0)}
+        buildOnTime={ids => ids.map(empId => { const e = employees[empId], rs = (recByEmp[empId] || []).filter(x => x.timeIn); return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, temp: isTempLevel(e.level), logs: rs.length, days: new Set(rs.map(x => x.date)).size, late: rs.some(x => x.isLate && Number(x.lateMinutes) > 0) }; }).filter(r => r.logs && !r.late)}
+        buildNight={ids => ids.map(empId => { const e = employees[empId], c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr), cnt = {}; let b = 0, d = 0;
+          Object.values(c.shiftsByDay).forEach(x => x.ui.forEach(u => { if ((u.type !== 'worked' && u.type !== 'pending') || !SHIFT_TYPES[u.shift]) return; const p = nightPart(u.shift); if (!p.b && !p.d) return; b += p.b; d += p.d; const k = cnt[u.shift] = cnt[u.shift] || { s: u.shift, n: 0, pend: 0 }; k.n++; if (u.type === 'pending') k.pend++; }));
+          return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, b: r2(b), d: r2(d), hours: r2(b + d), items: Object.values(cnt) }; }).filter(r => r.hours > 0)} />}
+      {otOpen && <OtReportModal ensureRange={ensureRange} kind={otOpen} schedules={schedules} role={role} user={user} employees={employees} swaps={swaps} records={records} defMonth={matrixMonth} defDept={filterDept} onClose={() => setOtOpen(false)} />}
+  </>;
+  if (adminTab === 'reports') {
+    const R = [['fa-file-signature', 'ขออนุมัติ OT', 'bg-indigo-50 text-indigo-700', () => setOtOpen('ot')], ['fa-user-clock', 'สรุปเวรรายวัน', 'bg-emerald-50 text-emerald-700', () => setOtOpen('temp')],
+      ...(isSuper ? [['fa-sack-dollar', 'สรุปค่าตอบแทน OT', 'bg-orange-50 text-orange-700', () => setPayRows('ot')], ['fa-user-xmark', 'รายงานมาสาย', 'bg-rose-50 text-rose-700', () => setPayRows('late')],
+        ['fa-user-check', 'รายงานผู้ไม่มาสาย', 'bg-teal-50 text-teal-700', () => setPayRows('ontime')], ['fa-moon', 'ค่าขึ้นเวรบ่าย / ดึก', 'bg-violet-50 text-violet-700', () => setPayRows('night')]] : []),
+      ...(settings?.payroll?.[matrixMonth] ? [['fa-scale-unbalanced', 'ส่วนต่างหลังปิดรอบ', 'bg-amber-50 text-amber-700', () => setDiffOpen(true)]] : [])];
+    return (
+      <div className="space-y-4">
+        {reportModals}
+        {panel(<div className="space-y-3">
+          <p className="text-sm text-slate-500 px-1">เลือกรายงาน แล้วเลือกเดือนและแผนกในหน้าต่างถัดไป · ส่งออก Excel / พิมพ์ / PDF ของตารางอยู่ที่ปุ่ม ⋮ ในแท็บตารางเวรและสรุป OT</p>
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+            {R.map(([ic, t, cls, fn]) => <button key={t} type="button" onClick={fn} className="flex flex-col items-center gap-2 rounded-[18px] border border-slate-200 bg-white px-1.5 py-3 text-[13px] leading-tight text-slate-700 text-center hover:bg-slate-50 transition-colors">
+              <span className={`w-11 h-11 rounded-[14px] flex items-center justify-center text-lg ${cls}`}><i className={`fa-solid ${ic}`} aria-hidden="true"></i></span>{t}</button>)}
+          </div>
+        </div>)}
+      </div>
+    );
+  }
   if (adminTab === 'year') return (
     <div className="space-y-4">
       {panel(<YearReport ensureRange={ensureRange} role={role} user={user} employees={employees} records={records} schedules={schedules} settings={settings} />)}
@@ -5451,15 +5540,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         <Actions onCancel={() => setAddData(null)} onOk={saveAdd} okText={saving ? 'บันทึก...' : 'เพิ่มข้อมูล'} disabled={saving} />
       </div></div></Modal>}
 
-      {diffOpen && settings?.payroll?.[matrixMonth] && <PayDiffModal ym={matrixMonth} snap={settings.payroll[matrixMonth]} role={role} user={user} employees={employees} records={records} schedules={schedules} defDept={filterDept} onClose={() => setDiffOpen(false)} />}
-      {payRows && <PayReportModal kind={payRows} user={user} employees={employees} ym={matrixMonth} defDept={filterDept} workDays={localWorkDays} onClose={() => setPayRows(null)}
-        build={ids => ids.map(empId => { const e = employees[empId], temp = isTempLevel(e?.level), c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr), wd = wdOf(empId, matrixMonth, localWorkDays); return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, temp, wd, credit: r2(c.credit), ot: temp ? null : r2(otOf(empId, c.credit, wd)), late: c.late || 0, extra: extraOf(schedules, empId, matrixMonth) }; }).filter(r => r.credit || r.extra)}
-        buildLate={ids => ids.map(empId => { const e = employees[empId], items = (recByEmp[empId] || []).filter(x => x.isLate && Number(x.lateMinutes) > 0).sort((a, b) => a.date.localeCompare(b.date)).map(x => ({ date: x.date, shift: x.shiftId, min: Number(x.lateMinutes) || 0 })); return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, temp: isTempLevel(e.level), items, count: items.length, minutes: items.reduce((a, x) => a + x.min, 0) }; }).filter(r => r.minutes > 0)}
-        buildOnTime={ids => ids.map(empId => { const e = employees[empId], rs = (recByEmp[empId] || []).filter(x => x.timeIn); return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, temp: isTempLevel(e.level), logs: rs.length, days: new Set(rs.map(x => x.date)).size, late: rs.some(x => x.isLate && Number(x.lateMinutes) > 0) }; }).filter(r => r.logs && !r.late)}
-        buildNight={ids => ids.map(empId => { const e = employees[empId], c = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr), cnt = {}; let b = 0, d = 0;
-          Object.values(c.shiftsByDay).forEach(x => x.ui.forEach(u => { if ((u.type !== 'worked' && u.type !== 'pending') || !SHIFT_TYPES[u.shift]) return; const p = nightPart(u.shift); if (!p.b && !p.d) return; b += p.b; d += p.d; const k = cnt[u.shift] = cnt[u.shift] || { s: u.shift, n: 0, pend: 0 }; k.n++; if (u.type === 'pending') k.pend++; }));
-          return { empId, fname: e.fname, lname: e.lname, level: e.level, dept: e.dept, b: r2(b), d: r2(d), hours: r2(b + d), items: Object.values(cnt) }; }).filter(r => r.hours > 0)} />}
-      {otOpen && <OtReportModal ensureRange={ensureRange} kind={otOpen} schedules={schedules} role={role} user={user} employees={employees} swaps={swaps} records={records} defMonth={matrixMonth} defDept={filterDept} onClose={() => setOtOpen(false)} />}
+      {reportModals}
       {adjCell && <AdjustModal user={user} employees={employees} schedules={schedules} records={records} settings={settings} targetId={adjCell.empId} fixedDate={adjCell.ds} onClose={() => setAdjCell(null)} onSent={async () => { setAdjCell(null); await reload(); }} />}
       {cellData && <Modal><div className="p-6">
         <h3 className="font-bold text-slate-800 mb-1">จัดการเวร <span className="text-slate-500 font-semibold text-sm ml-2">{formatDisplayDate(cellData.dateStr)}</span></h3>
@@ -5548,9 +5629,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       </div></div></Modal>}
 
 
-      <div data-rt-name={tabName} data-rt-default="" data-rt-on="" className={PANEL}>
+      <div data-rt-name={v2 ? undefined : tabName} data-rt-default={v2 ? undefined : ''} data-rt-on={v2 ? undefined : ''} className={PANEL}>
       {tabBar}
-      <div className="relative p-3 sm:p-4 border-t border-dashed border-emerald-100 print-hide">
+      <div className={`relative p-3 sm:p-4 border-t ${v2 ? 'border-slate-100' : 'border-dashed border-emerald-100'} print-hide`}>
         {secHead('fa-filter', `ตัวกรองของ ${tabName}`)}
         <div className="flex flex-col lg:flex-row lg:items-start gap-3">
           <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2.5 text-sm">
@@ -5678,8 +5759,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
           {locked && role === 'admin' && <button onClick={unlock} className="shrink-0 h-11 px-5 rounded-full bg-white border border-emerald-300 text-emerald-900 text-sm font-bold"><i className="fa-solid fa-lock-open mr-1.5"></i>ปลดล็อกกลับเป็นร่าง</button>}
         </div>
       )}
+      {v2 && adminTab === 'summary' && filterDept && <MatrixCards rows={summaryMatrix} daysArray={daysArray} my={my} mm={mm} showLate={showLate} />}
       {isMatrix && filterDept && (
-        <div className={`bg-white border border-slate-200 rounded-2xl shadow-sm ${isMatrix ? 'print-hide' : 'print-table-wrapper'}`}>
+        <div className={`bg-white border border-slate-200 rounded-2xl shadow-sm ${isMatrix ? 'print-hide' : 'print-table-wrapper'} ${v2 && adminTab === 'summary' ? 'max-sm:hidden' : ''}`}>
           {adminTab === 'schedules' && <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 border-b border-slate-100 text-xs font-semibold text-slate-500">
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-sky-500"></span>มีคำขอรออนุมัติ</span>
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>เปลี่ยนจากคำขอแล้ว</span>
