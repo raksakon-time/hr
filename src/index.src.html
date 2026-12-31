@@ -93,9 +93,9 @@ input[type=date]::-webkit-date-and-time-value, input[type=month]::-webkit-date-a
 /* กล่องที่กำลังใช้งานขึ้นกรอบเขียว · มือถือและ PC เหมือนกัน (28/12/69-ฐ) · ไม่แสดงตอนพิมพ์ */
 .rt-box{transition:border-color .2s,box-shadow .2s}
 @media screen{
-  /* แบบ 3: ขอบเขียว 2px + เงา + พื้นเขียวอ่อนด้านบน + ป้ายชื่อกล่อง + กล่องอื่นจาง (สปอตไลต์) */
+  /* แบบ 3: ขอบเขียวอ่อนเส้นเดียว + เงาบาง + พื้นเขียวอ่อนด้านบน + ป้ายชื่อกล่อง + กล่องอื่นจาง (สปอตไลต์) */
   .rt-box{position:relative;transition:border-color .2s,box-shadow .2s}
-  .rt-box[data-rt-on]{border-color:#10b981!important;background-image:linear-gradient(#f0fdf7,rgba(255,255,255,0) 64px)!important;box-shadow:0 0 0 1px #10b981,0 0 0 5px rgba(16,185,129,.16),0 10px 24px rgba(16,185,129,.14)!important}
+  .rt-box[data-rt-on]{border-color:#6EE7B7!important;background-image:linear-gradient(#f0fdf7,rgba(255,255,255,0) 64px)!important;box-shadow:0 8px 20px rgba(16,185,129,.10)!important}   /* 31/12/69-ข: เส้นขอบเส้นเดียว สีเขียวอ่อน (เดิมขอบเขียวเข้ม + วงเรืองแสง) */
   .rt-box[data-rt-on][data-rt-name]::before{content:attr(data-rt-name);position:absolute;left:14px;top:-12px;height:22px;line-height:22px;padding:0 10px 0 22px;border-radius:999px;background:#10b981;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;box-shadow:0 3px 8px rgba(16,185,129,.35);z-index:6;pointer-events:none}
   .rt-box[data-rt-on][data-rt-name]::after{content:"";position:absolute;left:23px;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff;z-index:7;pointer-events:none;animation:rtPulse 1.6s ease-in-out infinite}
   /* กล่องอื่นจาง: ใช้ม่านโปร่งทับ (ไม่ใช้ opacity/filter เพราะจะทำให้ปุ่มลอยในกล่องจางและเลื่อนตำแหน่ง) */
@@ -245,7 +245,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '31/12/69-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '31/12/69-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
