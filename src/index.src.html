@@ -56,6 +56,7 @@ body :is(.text-xs,[class*="text-[9"],[class*="text-[10"],[class*="text-[11"],[cl
 [style*="Sarabun"] :is(b,strong,th,.font-head,[style*="font-weight: 600"],[style*="font-weight: 700"],[style*="font-weight: 800"]) { font-weight: 500 !important; }
 html body .rt-clock { font-family: 'Prompt', sans-serif !important; font-weight: 600 !important; }
 /* 31/12/69-จ: กฎน้ำหนักฟอนต์ด้านบน (เช่น .text-xs = 400) ห้ามโดนไอคอน · Font Awesome แบบทึบต้อง 900 ไม่งั้นขึ้นเป็นกล่อง ☒ */
+html[data-rt-scan] .rt-band { display: none !important; }
 body :is(.fa-solid,.fas) { font-weight: 900 !important; } body :is(.fa-regular,.far,.fa-brands,.fab) { font-weight: 400 !important; }
 /* 31/12/69-ก: สีแท็บที่เลือกในแถบเมนูลอย · ส้มปะการัง (เลือกได้ที่ปุ่มเลือกสี) */
 html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] { color: #EE5A47; }
@@ -247,7 +248,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '31/12/69-ช';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -620,7 +621,10 @@ const AvatarEditor = ({ user, hasPic, onClose, onSaved }) => {
 };
 // หัวหน้าลงเวลาเข้า/ออก (26/12/69-ช แบบ A): แคบลง ~100px · ชื่อหน้า+วันที่ย่อ · การ์ดเดียวรวมสถานะ คำอธิบาย และเวลา
 const TH_DOW_S = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => window.__rtV2 ? (
+// 01/01/70-ก: หน้าสแกนแบบใหม่ใช้กับทุกธีม (ธีมเดิมซ่อนแถบสีด้านบนขณะอยู่หน้าสแกน)
+const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => {
+  useEffect(() => { const h = document.documentElement; h.setAttribute('data-rt-scan', ''); return () => h.removeAttribute('data-rt-scan'); }, []);
+  return (
   <div className="rt-kan pt-4 pb-1 max-w-md mx-auto">
     <div className="flex items-center gap-3">
       <button onClick={onBack} aria-label="ย้อนกลับ" className="w-11 h-11 shrink-0 rounded-full bg-white border border-slate-200 shadow-sm text-slate-700 hover:bg-slate-50 flex items-center justify-center transition-colors"><i className="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
@@ -638,27 +642,9 @@ const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => wind
       {detail && <p className="text-[13px] text-slate-500 leading-snug mt-2 line-clamp-2">{detail}</p>}
     </section>
   </div>
-) : (
-  <div className="text-white pt-3 pb-5 max-w-md mx-auto">
-    <div className="flex items-center gap-3">
-      <button onClick={onBack} aria-label="ย้อนกลับ" className="w-10 h-10 shrink-0 rounded-[14px] bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors"><i className="fa-solid fa-chevron-left"></i></button>
-      <div className="flex-1 min-w-0">
-        <h2 className="text-xl font-bold leading-tight truncate">{title}</h2>
-        <p className="text-[13px] text-white/70 leading-snug">{TH_DOW_S[now.getDay()]} {now.getDate()} {TH_MON_S[now.getMonth()]} {now.getFullYear() + 543}</p>
-      </div>
-      {avatar && !/drive\.google/.test(avatar) && <img src={avatar} alt="" className="w-10 h-10 shrink-0 rounded-full object-cover border-2 border-white/70 bg-white" />}
-      {avatar && /drive\.google/.test(avatar) && <button type="button" aria-label="ดูรูปสแกนใบหน้า" onClick={() => Swal.fire({ title: 'รูปสแกนใบหน้า', imageUrl: avatar.replace('w400-h400', 'w800-h800'), imageAlt: 'รูปสแกนใบหน้า', confirmButtonText: 'ปิด', confirmButtonColor: themeHex('p'), customClass: { image: 'rt-scan-img' } })} className="w-10 h-10 shrink-0 rounded-full overflow-hidden border-2 border-white/70 bg-white"><img src={avatar} alt="" className="w-full h-full object-cover transform scale-x-[-1]" /></button>}
-    </div>
-    <div role="status" aria-live="polite" className="mt-3.5 flex items-center gap-3 rounded-[18px] bg-white/10 px-3.5 py-2.5">
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 text-[15px] font-bold leading-tight"><StatusSwitch tone={tone} />{status}</div>
-        {detail && <p className="text-[13px] text-white/75 leading-snug mt-1 line-clamp-2">{detail}</p>}
-      </div>
-      <p className="text-[32px] leading-none font-bold tracking-tight tabular-nums shrink-0" aria-label={`เวลา ${formatTime24(now)} น.`}>{formatTime24(now)}</p>
-    </div>
-  </div>
-);
-const SheetHandle = () => window.__rtV2 ? null : <div aria-hidden="true" className="mx-auto w-12 h-1.5 rounded-full bg-slate-200 -mt-1"></div>;
+  );
+};
+const SheetHandle = () => null;
 const ShiftPills = ({ code, note }) => {
   const t = SHIFT_TYPES[code];
   return (
@@ -2423,7 +2409,7 @@ function App() {
   return (
     <div className={`min-h-screen flex flex-col ${plain && homeV !== 'v2' ? 'bg-white' : 'bg-slate-50'} pb-28 font-sans text-slate-900 relative`} style={{ paddingTop: 'var(--sat)' }}>
       <PullRefresh off={compact} onRefresh={async () => { window.dispatchEvent(new Event('rt-pull')); await sync(); }} />
-      {!plain && !(tab === 'home' && homeV === 'v2') && <div className={`bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
+      {!plain && !(tab === 'home' && homeV === 'v2') && <div className={`rt-band bg-primary ${compact ? 'h-72' : 'h-[268px]'} w-full absolute top-0 left-0 z-0 print-hide rounded-b-[2rem] shadow-sm transition-all overflow-hidden`} style={{ height: `calc(${compact ? 288 : tab === 'home' ? 204 + alertH : 268}px + var(--sat))`, background: compact ? (formOpen === 'out' ? 'rgb(var(--secondary))' : 'rgb(var(--p900))') : fest ? fest.bg : `linear-gradient(180deg,${(HEAD_PAL[theme] || HEAD_PAL.pink).top} var(--sat),${(HEAD_PAL[theme] || HEAD_PAL.pink).bot})` }}>
         {!fest && !compact && <HeaderArt kind={headArt} theme={theme} />}
         {fest && !compact && fest.deco.map((e, i) => <span key={i} className="absolute select-none pointer-events-none festi-float" style={{ left: `${6 + i * 16}%`, top: `${10 + (i % 3) * 24}%`, fontSize: 20 + (i % 3) * 6, opacity: .4, animationDelay: `${i * .7}s` }}>{e}</span>)}
       </div>}
@@ -3155,7 +3141,7 @@ function ClockOutModule({ user, now, records, setRecords, onDone, onBack, avatar
 }
 
 // ================= ตารางเวร / ประวัติ =================
-const Sheet = ({ children, wide, tight }) => tight && window.__rtV2 ? (
+const Sheet = ({ children, wide, tight }) => tight ? (
   <div className="rt-kan sm:mx-auto sm:max-w-md mt-3 mb-6 bg-white rounded-[26px] border border-slate-200 shadow-[0_6px_20px_rgba(15,23,42,0.06)] p-4 space-y-3">{children}</div>
 ) : window.__rtV2 ? (
   <div className={`rt-v2 ${wide ? '' : 'sm:mx-auto sm:max-w-md'} pt-3 pb-8 sm:mb-8 space-y-3 print:p-0 print:mb-0`}>{children}</div>
