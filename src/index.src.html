@@ -293,7 +293,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ฝ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '02/01/70-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2932,11 +2932,10 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
             <div className="w-[84px] h-[84px] [@media(max-height:720px)]:w-[64px] [@media(max-height:720px)]:h-[64px] rounded-full bg-primary/10 text-primary flex items-center justify-center text-[30px] font-semibold overflow-hidden border-[3px] border-white shadow">{emp?.pic && badPic !== id ? <img src={driveImg(emp.pic, 'w200-h200')} alt="" onError={() => setBadPic(id)} className="w-full h-full object-cover" /> : ini || <i className="fa-solid fa-user" aria-hidden="true"></i>}</div>
             <p className="mt-2.5 text-[23px] [@media(max-height:720px)]:text-[20px] font-semibold text-slate-800 leading-tight">{emp ? `${emp.fname} ${emp.lname}` : id}</p>
             {emp && <p className="mt-0.5 text-[16px] text-slate-500">{emp.dept}{emp.level ? ` · ${emp.level}` : ''}</p>}
-            <button type="button" onClick={back} className="mt-2 h-10 px-4 rounded-full bg-slate-100 text-[16px] text-slate-700">รหัส {id} · เปลี่ยน</button>
           </div>
           <form onSubmit={submit} className="flex-1 flex flex-col min-h-0">
             <input type="text" name="username" autoComplete="username" value={id} readOnly hidden />
-            <p className="mt-[min(24px,2.6dvh)] text-[20px] font-medium text-slate-700 text-center">{pwKb ? 'พิมพ์รหัสผ่าน' : 'กดรหัสผ่าน'} {emp && !hasPw && <span className="font-normal text-slate-400">(บัญชีนี้ไม่ต้องใช้รหัสผ่าน)</span>}</p>
+            <p className="mt-[min(24px,2.6dvh)] text-[20px] font-medium text-slate-700 text-center">{pwKb ? 'ใส่รหัสผ่าน' : 'ใส่รหัสผ่าน : PIN'} {emp && !hasPw && <span className="font-normal text-slate-400">(บัญชีนี้ไม่ต้องใช้รหัสผ่าน)</span>}</p>
             {!pwKb && <div key={pwShake} role="status" aria-live="polite" aria-label={`กรอกรหัสผ่านแล้ว ${password.length} ตัว`} className={`h-10 mt-3 flex items-center justify-center gap-[22px] ${pwShake ? 'rt-shake' : ''}`}>
               {showPw && password ? <span className="text-[30px] font-semibold tracking-[8px] text-slate-800">{password}</span>
                 : Array.from({ length: emp?.pl || Math.max(4, password.length) }, (_, i) => <span key={i} className={`w-6 h-6 rounded-full border-[2.5px] ${i < password.length ? 'rt-dot-on bg-primary border-primary' : 'border-slate-300'}`}></span>)}
@@ -2947,8 +2946,8 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
             </div>}
             <p role={err ? 'alert' : undefined} className={`min-h-6 mt-1 text-center text-[15px] ${busy ? 'text-slate-500' : 'text-red-700'}`}>{busy ? 'กำลังเข้าสู่ระบบ...' : err}</p>
             <div className="flex justify-center gap-2">
-              {!pwKb && <button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} className="h-[46px] px-[14px] rounded-full border-[1.5px] border-slate-200 bg-white text-[16px] text-slate-700 whitespace-nowrap">{showPw ? 'ซ่อนรหัส' : 'แสดงรหัส'}</button>}
-              <button type="button" onClick={() => setKb(!pwKb)} className="h-[46px] px-[14px] rounded-full border-[1.5px] border-slate-200 bg-white text-[16px] text-slate-700 whitespace-nowrap">{pwKb ? 'กลับไปแป้นตัวเลข' : 'มีตัวอักษร? ใช้แป้นพิมพ์'}</button>
+              {!pwKb && <button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} className="h-9 px-3 rounded-full border border-slate-200 bg-white text-[14px] text-slate-600 whitespace-nowrap">{showPw ? 'ซ่อนรหัส' : 'แสดงรหัส'}</button>}
+              <button type="button" onClick={() => setKb(!pwKb)} className="h-9 px-3 rounded-full border border-slate-200 bg-white text-[14px] text-slate-600 whitespace-nowrap">{pwKb ? 'กลับไปแป้นตัวเลข' : 'มีตัวอักษร? ใช้แป้นพิมพ์'}</button>
             </div>
             <button type="submit" disabled={busy || (hasPw && !password)} className={`${pwKb ? 'mt-4' : 'mt-auto md:mt-6'} ${!pwKb && emp?.pl ? 'invisible md:hidden [@media(max-height:720px)]:hidden' : ''} w-full h-14 shrink-0 rounded-full text-white text-lg font-semibold shadow-lg shadow-primary/30 disabled:opacity-50 disabled:shadow-none`} style={{ background: 'linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))' }}>{busy ? <><i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>กำลังเข้าสู่ระบบ...</> : 'เข้าสู่ระบบ'}</button>
             {!pwKb && <div className={`mt-3 ${emp?.pl ? 'md:mt-6' : ''} mb-[max(16px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2`}>{padKeys(pk, 'ใช้แป้นพิมพ์', 'h-[56px] [@media(max-height:720px)]:h-[50px]')}</div>}
