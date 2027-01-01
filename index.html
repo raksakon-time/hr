@@ -62,7 +62,11 @@ html[data-rt-scan] .rt-band { display: none !important; }
 body :is(.fa-solid,.fas) { font-weight: 900 !important; } body :is(.fa-regular,.far,.fa-brands,.fab) { font-weight: 400 !important; }
 /* 31/12/69-ก: สีแท็บที่เลือกในแถบเมนูลอย · ส้มปะการัง (เลือกได้ที่ปุ่มเลือกสี) */
 html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] { color: #EE5A47; }
-html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] .rt-nav-pill { background: rgba(255, 111, 97, .16); }
+html[data-navtint="coral"] .rt-nav-tab[aria-current="page"] .rt-nav-pill.rt-pill-on, html[data-navtint="coral"] .rt-nav-hl { background: rgba(255, 111, 97, .16); }
+.rt-nav-hl { transition: transform .38s cubic-bezier(.3,1.35,.5,1), opacity .2s; }
+.rt-seg-hl { transition: transform .38s cubic-bezier(.3,1.35,.5,1), width .3s ease; } @media (prefers-reduced-motion: reduce) { .rt-seg-hl { transition: none; } }
+.rt-nic .f { display: none; } .rt-nav-tab[aria-current="page"] .rt-nic .f { display: inline; } .rt-nav-tab[aria-current="page"] .rt-nic .o { display: none; }
+@media (prefers-reduced-motion: reduce) { .rt-nav-hl { transition: none; } }
 body.rt-pend .rt-leave-fab { display: none !important; }
 /* แถบเมนูลอยยุบเป็นวงกลมเมื่อเลื่อนลง (คล้าย X) */
 .rt-nav, .rt-nav-row, .rt-nav-pill, .rt-nav-lbl, .rt-nav-tab, .rt-leave-fab, .rt-fab-txt, .rt-nav-dot { transition: all .32s cubic-bezier(.2,.8,.2,1); }
@@ -263,7 +267,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "01/01/70-ซ";
+const APP_BUILD = "01/01/70-ฌ";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -1891,6 +1895,17 @@ const jaDev = () => {
   return `${os} · ${br}${pwa ? " · เปิดจากไอคอนแอป" : ""}`;
 };
 const jaRich = (t) => String(t || "").split("\n").map((ln, i) => ln.trim() ? /* @__PURE__ */ React.createElement("p", { key: i }, ln.split(/(\*\*[^*]+\*\*)/).map((x, j) => /^\*\*[^*]+\*\*$/.test(x) ? /* @__PURE__ */ React.createElement("b", { key: j }, x.slice(2, -2)) : x)) : /* @__PURE__ */ React.createElement("div", { key: i, className: "h-1.5" }));
+const NAV_SVG = (() => {
+  const S = { fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round" }, W = { fill: "none", stroke: "#fff", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" };
+  return {
+    home: [/* @__PURE__ */ React.createElement("g", { className: "o", ...S }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "9" }), /* @__PURE__ */ React.createElement("path", { d: "M12 7v5l3.5 2" })), /* @__PURE__ */ React.createElement("g", { className: "f" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "10", fill: "currentColor" }), /* @__PURE__ */ React.createElement("path", { d: "M12 7v5l3.5 2", ...W }))],
+    calendar: [/* @__PURE__ */ React.createElement("g", { className: "o", ...S }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "5", width: "17", height: "15.5", rx: "3" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M8 3v4M16 3v4" })), /* @__PURE__ */ React.createElement("g", { className: "f" }, /* @__PURE__ */ React.createElement("rect", { x: "3", y: "4.5", width: "18", height: "16.5", rx: "3.2", fill: "currentColor" }), /* @__PURE__ */ React.createElement("path", { d: "M8 2.8v3.6M16 2.8v3.6", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round" }), /* @__PURE__ */ React.createElement("g", { fill: "#fff" }, /* @__PURE__ */ React.createElement("circle", { cx: "8", cy: "12.5", r: "1.3" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12.5", r: "1.3" }), /* @__PURE__ */ React.createElement("circle", { cx: "16", cy: "12.5", r: "1.3" }), /* @__PURE__ */ React.createElement("circle", { cx: "8", cy: "16.5", r: "1.3" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "16.5", r: "1.3" })))],
+    swap: [/* @__PURE__ */ React.createElement("g", { className: "o", ...S }, /* @__PURE__ */ React.createElement("path", { d: "M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5" })), /* @__PURE__ */ React.createElement("g", { className: "f" }, /* @__PURE__ */ React.createElement("path", { d: "M4 8h11", stroke: "currentColor", strokeWidth: "2.6", strokeLinecap: "round" }), /* @__PURE__ */ React.createElement("path", { d: "M14 3.5 20 8l-6 4.5z", fill: "currentColor" }), /* @__PURE__ */ React.createElement("path", { d: "M20 16H9", stroke: "currentColor", strokeWidth: "2.6", strokeLinecap: "round" }), /* @__PURE__ */ React.createElement("path", { d: "M10 11.5 4 16l6 4.5z", fill: "currentColor" }))],
+    leave: [/* @__PURE__ */ React.createElement("g", { className: "o", ...S }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "3", width: "14", height: "18", rx: "3" }), /* @__PURE__ */ React.createElement("path", { d: "M12 9v6M9 12h6" })), /* @__PURE__ */ React.createElement("g", { className: "f" }, /* @__PURE__ */ React.createElement("rect", { x: "4.5", y: "2.5", width: "15", height: "19", rx: "3.2", fill: "currentColor" }), /* @__PURE__ */ React.createElement("path", { d: "M12 8.5v7M8.5 12h7", ...W, strokeWidth: "2.3" }))],
+    manager: [/* @__PURE__ */ React.createElement("g", { className: "o", ...S }, /* @__PURE__ */ React.createElement("path", { d: "M12 3.5 21 8l-9 4.5L3 8z" }), /* @__PURE__ */ React.createElement("path", { d: "m3 12 9 4.5 9-4.5M3 16l9 4.5 9-4.5" })), /* @__PURE__ */ React.createElement("g", { className: "f" }, /* @__PURE__ */ React.createElement("path", { d: "M12 3 21.5 8 12 13 2.5 8z", fill: "currentColor" }), /* @__PURE__ */ React.createElement("path", { d: "m3 12.2 9 4.6 9-4.6M3 16.3l9 4.6 9-4.6", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round", strokeLinejoin: "round" }))]
+  };
+})();
+const NavIcon = ({ k, fb }) => NAV_SVG[k] ? /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "24", height: "24", className: "rt-nic block", "aria-hidden": "true", onAnimationEnd: (e) => e.currentTarget.classList.remove("rt-pop") }, NAV_SVG[k][0], NAV_SVG[k][1]) : /* @__PURE__ */ React.createElement("i", { className: `${fb} text-xl`, "aria-hidden": "true", onAnimationEnd: (e) => e.currentTarget.classList.remove("rt-pop") });
 function JaFab({ mini, onOpen }) {
   const W = 60, [vw, setVw] = useState(() => window.innerWidth), [vh, setVh] = useState(() => window.innerHeight);
   useEffect(() => {
@@ -2481,14 +2496,20 @@ function App() {
         className: "rt-nav absolute left-0 bottom-0 overflow-hidden bg-white/85 backdrop-blur-xl [transform:translateZ(0)] border border-slate-200/80 shadow-[0_12px_32px_rgba(15,23,42,0.16)] pointer-events-auto",
         style: { width: navMini ? 56 : "100%", height: navMini ? 56 : 60, bottom: navMini ? 2 : 0, borderRadius: navMini ? 28 : 30 }
       },
-      /* @__PURE__ */ React.createElement("div", { className: "rt-nav-row absolute inset-y-0 flex items-center", style: { width: full - 8, left: navMini ? 27 - (tw * ai + tw / 2) : 4 } }, tabs.map(([k, ico, label]) => {
+      /* @__PURE__ */ React.createElement("div", { className: "rt-nav-row absolute inset-y-0 flex items-center", style: { width: full - 8, left: navMini ? 27 - (tw * ai + tw / 2) : 4 } }, /* @__PURE__ */ React.createElement("span", { className: "rt-nav-hl absolute top-[10px] left-0 w-[54px] h-10 rounded-full bg-primary/10 pointer-events-none", "aria-hidden": "true", style: { transform: `translateX(${tw * ai + (tw - 54) / 2}px)`, opacity: navMini ? 0 : 1 } }), tabs.map(([k, ico, label]) => {
         const on = tab === k, go = (el) => {
           if (navMiniRef.current) return setMini(false);
-          const ic = el && el.querySelector("i");
+          const ic = el && el.querySelector("svg, i");
           if (ic) {
             ic.classList.remove("rt-pop");
             void ic.offsetWidth;
             ic.classList.add("rt-pop");
+          }
+          if (!on && navigator.vibrate) {
+            try {
+              navigator.vibrate(8);
+            } catch (er) {
+            }
           }
           setTab(k);
         };
@@ -2515,7 +2536,7 @@ function App() {
             className: `rt-nav-tab relative flex flex-col items-center justify-center h-full select-none shrink-0 ${on ? "text-primary" : "text-slate-500"}`,
             style: { width: tw, opacity: navMini && !on ? 0 : 1, WebkitTapHighlightColor: "transparent", touchAction: "manipulation" }
           },
-          /* @__PURE__ */ React.createElement("span", { className: `rt-nav-pill relative flex items-center justify-center rounded-full pointer-events-none ${on ? "bg-primary/10" : ""}`, style: { width: navMini && on ? 40 : 54, height: 40 } }, /* @__PURE__ */ React.createElement("i", { className: `${ico} text-xl`, "aria-hidden": "true", onAnimationEnd: (e) => e.currentTarget.classList.remove("rt-pop") }), k === "manager" && swapBadge > 0 && !navMini && /* @__PURE__ */ React.createElement("span", { className: "absolute top-0 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold flex items-center justify-center", "aria-label": `มีรายการรอดำเนินการ ${swapBadge} รายการ` }, swapBadge))
+          /* @__PURE__ */ React.createElement("span", { className: `rt-nav-pill relative flex items-center justify-center rounded-full pointer-events-none ${on && navMini ? "bg-primary/10 rt-pill-on" : ""}`, style: { width: navMini && on ? 40 : 54, height: 40 } }, /* @__PURE__ */ React.createElement(NavIcon, { k, fb: ico }), k === "manager" && swapBadge > 0 && !navMini && /* @__PURE__ */ React.createElement("span", { className: "absolute top-0 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold flex items-center justify-center", "aria-label": `มีรายการรอดำเนินการ ${swapBadge} รายการ` }, swapBadge))
         );
       })),
       /* @__PURE__ */ React.createElement("span", { className: "rt-nav-dot absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-secondary border-2 border-white pointer-events-none", style: { opacity: dot ? 1 : 0 }, "aria-hidden": "true" })
@@ -5469,7 +5490,32 @@ function ReportView({ ensureRange = async () => {
     ...role === "admin" ? [["emp", "พนักงาน", "fa-users-gear", [["emps", "พนักงาน"]]]] : []
   ];
   const curG = V2G.find((g) => g[3].some(([k]) => k === adminTab)) || V2G[0];
-  const tabBar = v2 ? /* @__PURE__ */ React.createElement("div", { className: "print-hide space-y-2 mb-3" }, /* @__PURE__ */ React.createElement("div", { className: `grid gap-1 rounded-[18px] bg-white border border-slate-200 p-1 ${V2G.length > 3 ? "grid-cols-4" : "grid-cols-3"}`, role: "tablist", "aria-label": "กลุ่มเมนูจัดการ" }, V2G.map(([g, l, ic, subs]) => {
+  const subRef = useRef(null), [subHl, setSubHl] = useState(null);
+  useEffect(() => {
+    const f = () => {
+      const c = subRef.current, b = c && c.querySelector('[aria-selected="true"]');
+      setSubHl(b ? { x: b.offsetLeft, w: b.offsetWidth } : null);
+    };
+    f();
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, [adminTab, pendingSw, v2]);
+  const gi = Math.max(0, V2G.findIndex((g) => g[0] === curG[0])), gn = V2G.length;
+  const tapFx = (el, on) => {
+    const ic = el && el.querySelector("i");
+    if (ic) {
+      ic.classList.remove("rt-pop");
+      void ic.offsetWidth;
+      ic.classList.add("rt-pop");
+    }
+    if (!on && navigator.vibrate) {
+      try {
+        navigator.vibrate(8);
+      } catch (er) {
+      }
+    }
+  };
+  const tabBar = v2 ? /* @__PURE__ */ React.createElement("div", { className: "print-hide space-y-2 mb-3" }, /* @__PURE__ */ React.createElement("div", { className: `relative grid gap-1 rounded-[18px] bg-white border border-slate-200 p-1 ${gn > 3 ? "grid-cols-4" : "grid-cols-3"}`, role: "tablist", "aria-label": "กลุ่มเมนูจัดการ" }, /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "rt-seg-hl absolute top-1 bottom-1 left-1 rounded-[14px] bg-primary shadow-sm pointer-events-none", style: { width: `calc((100% - ${8 + (gn - 1) * 4}px) / ${gn})`, transform: `translateX(calc(${gi} * (100% + 4px)))` } }), V2G.map(([g, l, ic, subs]) => {
     const on = curG[0] === g, n = g === "today" ? pendingSw : 0;
     return /* @__PURE__ */ React.createElement(
       "button",
@@ -5477,22 +5523,30 @@ function ReportView({ ensureRange = async () => {
         key: g,
         role: "tab",
         "aria-selected": on,
-        onClick: () => !on && setAdminTab(subs[0][0]),
-        className: `relative h-12 rounded-[14px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 text-[13px] sm:text-sm leading-tight transition-colors ${on ? "bg-primary text-white font-semibold shadow-sm" : "text-slate-600 hover:bg-slate-50"}`
+        onClick: (e) => {
+          tapFx(e.currentTarget, on);
+          if (!on) setAdminTab(subs[0][0]);
+        },
+        className: `relative z-[1] h-12 rounded-[14px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 text-[13px] sm:text-sm leading-tight transition-colors duration-300 ${on ? "text-white font-semibold" : "text-slate-600 hover:bg-slate-50"}`,
+        style: { WebkitTapHighlightColor: "transparent" }
       },
-      /* @__PURE__ */ React.createElement("i", { className: `fa-solid ${ic}`, "aria-hidden": "true" }),
+      /* @__PURE__ */ React.createElement("i", { className: `fa-solid ${ic}`, "aria-hidden": "true", onAnimationEnd: (e) => e.currentTarget.classList.remove("rt-pop") }),
       l,
       n > 0 && /* @__PURE__ */ React.createElement("span", { className: "absolute top-1 right-1.5 sm:static min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold inline-flex items-center justify-center" }, n)
     );
-  })), curG[3].length > 1 && /* @__PURE__ */ React.createElement("div", { className: "flex gap-1.5 overflow-x-auto no-sb px-0.5", role: "tablist", "aria-label": `แท็บย่อยของ ${curG[1]}` }, curG[3].map(([k, l]) => /* @__PURE__ */ React.createElement(
+  })), curG[3].length > 1 && /* @__PURE__ */ React.createElement("div", { ref: subRef, className: "relative flex gap-1.5 overflow-x-auto no-sb px-0.5", role: "tablist", "aria-label": `แท็บย่อยของ ${curG[1]}` }, subHl && /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "rt-seg-hl absolute top-0 left-0 h-9 rounded-full bg-white shadow-sm pointer-events-none", style: { width: subHl.w, transform: `translateX(${subHl.x}px)` } }), curG[3].map(([k, l]) => /* @__PURE__ */ React.createElement(
     "button",
     {
       key: k,
       "data-tab": k,
       role: "tab",
       "aria-selected": adminTab === k,
-      onClick: () => setAdminTab(k),
-      className: `shrink-0 h-9 px-3.5 rounded-full text-sm whitespace-nowrap transition-colors ${adminTab === k ? "bg-white text-primary font-semibold shadow-sm" : "text-slate-600 hover:bg-white/70"}`
+      onClick: (e) => {
+        tapFx(e.currentTarget, adminTab === k);
+        setAdminTab(k);
+      },
+      className: `relative z-[1] shrink-0 h-9 px-3.5 rounded-full text-sm whitespace-nowrap transition-colors duration-300 ${adminTab === k ? "text-primary font-semibold" : "text-slate-600 hover:bg-white/70"} ${adminTab === k && !subHl ? "bg-white shadow-sm" : ""}`,
+      style: { WebkitTapHighlightColor: "transparent" }
     },
     l,
     k === "swaps" && pendingSw > 0 ? ` (${pendingSw})` : ""
