@@ -400,14 +400,14 @@ async function esSave() {
   }
   const keep = esub, r = await api('prEmpSave', { empId: cur, data, ym, info: needInfo(keep), stale: !!(D && D.stale) });
   if (r.status !== 'success') { say(r.message, false); return render(); }
-  empById(cur).m = r.m; edraft = null; if (r.get && r.get.status === 'success') D = r.get; EIN = r.info && r.info.status === 'success' ? Object.assign(r.info, { k: cur + '|' + ym }) : null; view = 'emps'; esub = keep; if (needInfo(keep) && !EIN) await esInfo();
+  empById(cur).m = r.m; edraft = null; if (r.get && r.get.status === 'success') D = r.get; else await load(); EIN = r.info && r.info.status === 'success' ? Object.assign(r.info, { k: cur + '|' + ym }) : null; view = 'emps'; esub = keep; if (needInfo(keep) && !EIN) await esInfo();
   say(`บันทึก “${EI[keep - 1]}” แล้ว${status() === 'open' ? ' · รายการของงวดนี้อัปเดตแล้ว' : ' · มีผลเมื่อคำนวณงวดที่ยังไม่ปิด'}`); render();
 }
 async function saveEmp() {
   const data = {}; EF.forEach(([k, , t]) => { const x = $('ef-' + k); if (x) data[k] = t === 'num' ? (x.value.trim() === '' ? '' : Number(x.value.replace(/,/g, ''))) : x.value; });
   if (data.salary !== '' && !(data.salary >= 0)) { say('เงินเดือนต้องเป็นตัวเลข', false); return render(); }
   const r = await api('prEmpSave', { empId: cur, data, ym, stale: !!(D && D.stale) });
-  if (r.status === 'success') { empById(cur).m = r.m; if (r.get && r.get.status === 'success') D = r.get; EIN = null; say('บันทึกข้อมูลพนักงานแล้ว'); view = 'emps'; render(); } else { say(r.message, false); render(); }
+  if (r.status === 'success') { empById(cur).m = r.m; if (r.get && r.get.status === 'success') D = r.get; else await load(); EIN = null; say('บันทึกข้อมูลพนักงานแล้ว'); view = 'emps'; render(); } else { say(r.message, false); render(); }
 }
 
 /* ---------- เงื่อนไขระบบ / ตารางภาษี ---------- */
@@ -671,7 +671,7 @@ $('view').addEventListener('change', async e => {
 async function saveEntry(cd, amount, qty) {
   const r = await api('prEntrySave', { ym, empId: cur, cd, amount, qty: qty === undefined ? (rowOf(cur)?.L.find(x => x.cd === cd && x.src === 'man') || {}).qty ?? '' : qty, withGet: true, stale: !!(D && D.stale) });
   if (r.status !== 'success') { say(r.message, false); return render(); }
-  if (r.rows) D = r; say(amount ? 'บันทึกรายการแล้ว' : 'ลบรายการแล้ว'); render();
+  if (r.rows) D = r; else { const g = await api('prGet', { ym }); if (g.status === 'success') D = g; } say(amount ? 'บันทึกรายการแล้ว' : 'ลบรายการแล้ว'); render();
 }
 
 if (token) boot(); else logout('');
