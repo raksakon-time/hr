@@ -249,7 +249,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2981,6 +2981,7 @@ function SlideClock({ out, label, onDone }) {
 
 function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt, v2, swaps, isManager, onQuick }) {
   const [type, setType] = useState(null), [picEdit, setPicEdit] = useState(false);
+  const hmm = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
   useEffect(() => { onForm(type || false); return () => onForm(false); }, [type]);   // 'in' | 'out' — หน้าออกงานใช้แถบสีแดง
   const fest = festivalFor(now);
   // ป้ายสถานะของวันนี้
@@ -3013,7 +3014,6 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
     const cur = open ? { c: open.shiftId, d: open.date } : tp ? { c: tp.c, d: today } : todayShifts[0] ? { c: todayShifts[0], d: today } : null;
     const w = cur && shWin(cur.d, cur.c), sh = cur && SHIFT_TYPES[cur.c];
     const hrs = w ? Math.round((w.e - w.s) / 36e5 * 10) / 10 : 0, pct = open && w ? Math.max(0, Math.min(1, (now - w.s) / (w.e - w.s))) : 0;
-    const hmm = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
     const admin = user.dept === 'ADMIN';
     const QA = [['ยื่นลา', 'fa-file-circle-plus', 'bg-indigo-50 text-indigo-700', () => onQuick('leave', { form: 1 })],
       ['ตารางเวร', 'fa-calendar-days', 'bg-emerald-50 text-emerald-700', () => onQuick('calendar')],
@@ -3087,16 +3087,34 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
         {fest && <span className={`absolute ${canPic ? 'top-0 right-0' : 'bottom-1 right-1'} text-4xl drop-shadow select-none`}>{fest.emoji}</span>}
       </div>
       {picEdit && <AvatarEditor user={user} hasPic={hasPic} onClose={() => setPicEdit(false)} onSaved={v => { setPicEdit(false); onPic && onPic(v); }} />}
-      <h2 className="text-xl font-bold text-slate-800">{user.fname} {user.lname}</h2>
-      <p className="text-sm text-slate-500 mb-4 font-medium">แผนก {user.dept}</p>
-      <div className="rt-clock text-[64px] leading-none font-bold text-primary tracking-tight tabular-nums mb-2">{formatTime24(now)}</div>
-      <p className="text-sm font-semibold text-slate-500 mb-3">{formatFullThaiDate(now)}</p>
-      <div className={`text-sm font-bold px-4 py-1.5 rounded-full text-center ${hint ? 'mb-2' : 'mb-6'} ${CHIP_CLS[chip[0]]}`}>{chip[1]}</div>
-      {hint && <p className={`text-sm font-semibold mb-4 text-center ${hint[0]}`}>{hint[1]}</p>}
+      <h2 className="text-xl font-semibold text-slate-800 leading-tight">{user.fname} {user.lname}</h2>
+      <span className="mt-1 mb-3 text-[12.5px] text-slate-600 bg-slate-100 rounded-full px-2.5 py-0.5">{user.dept}</span>
+      <div className="rt-clock text-[58px] leading-none font-bold text-primary tracking-tight tabular-nums">{formatTime24(now)}</div>
+      <p className="mt-1.5 mb-4 text-[13.5px] text-slate-400">{['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][now.getDay()]} {now.getDate()} {TH_MON_S[now.getMonth()]} {now.getFullYear() + 543}</p>
+      {(() => {   // 01/01/70-ข: การ์ดสถานะ 3 ช่อง (แทนป้ายยาว + ข้อความเตือน)
+        const C = (l, v, cls = 'text-slate-800') => <div className="min-w-0 text-center border-l border-slate-100 first:border-l-0 px-1"><p className="text-xs text-slate-400">{l}</p><p className={`text-base font-semibold tabular-nums truncate ${cls}`}>{v}</p></div>;
+        const shT = c => SHIFT_TYPES[c] ? `${hm(SHIFT_TYPES[c].start)}–${hm(SHIFT_TYPES[c].end)}` : '-';
+        let cells = null, bar = null;
+        if (open) {
+          const w = shWin(open.date, open.shiftId), tin = new Date(`${open.date}T${String(open.timeIn || '').slice(0, 5) || '00:00'}:00`);
+          const worked = Math.max(0, now - (isNaN(tin) ? (w ? w.s : now) : tin));
+          cells = [C('เข้างาน', displaySafeTime(open.timeIn).replace(' น.', ''), 'text-emerald-700'), C(`กะ ${open.shiftId}`, shT(open.shiftId)), C('ทำงานแล้ว', `${hmm(worked)} ชม.`)];
+          if (w) bar = Math.max(0, Math.min(1, (now - w.s) / (w.e - w.s)));
+        } else if (tp) cells = [C('กะวันนี้', tp.c), C('เวลา', shT(tp.c)), tp.s > now ? C('เริ่มในอีก', durTxt(tp.s - now)) : C('เลยเวลามา', durTxt(now - tp.s), 'text-rose-700')];
+        else if (last) cells = [C('ออกงานแล้ว', displaySafeTime(last.timeOut).replace(' น.', '')), C(`กะ ${last.shiftId}`, shT(last.shiftId)), C('วันนี้', 'ครบแล้ว', 'text-emerald-700')];
+        return <div className="w-full mb-4 rounded-[18px] border border-slate-200 px-1 pt-2.5 pb-2.5">
+          {cells ? <div className="grid grid-cols-3">{cells}</div> : <p className="text-center text-[15px] text-slate-600 py-1">{todayShifts.length ? `วันนี้เวร ${todayShifts.join(', ')} · ลงเวลาครบแล้ว` : 'วันนี้ไม่มีเวร'}</p>}
+          {bar != null && <div className="mx-3 mt-2.5 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${bar * 100}%` }}></div></div>}
+        </div>;
+      })()}
       <SlideClock key={main} out={main === 'out'} label={main === 'out' ? 'เลื่อนปุ่มเพื่อลงเวลาออก' : 'เลื่อนปุ่มเพื่อลงเวลาเข้า'} onDone={() => setType(main)} />
-      <button onClick={() => setType(main === 'out' ? 'in' : 'out')} className="font-head mt-2 w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors">{main === 'out' ? 'ลงเวลาเข้ากะอื่น' : 'ลงเวลาออก'}</button>
-      {nextBtn()}
-      <p className="mt-4 text-xs text-slate-500">ข้อมูลอัปเดตล่าสุด {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · เวอร์ชัน {APP_BUILD}</p>
+      <button onClick={() => setType(main === 'out' ? 'in' : 'out')} className="mt-2 h-10 px-4 rounded-xl text-slate-600 text-sm hover:bg-slate-50 transition-colors inline-flex items-center gap-2"><i className={`fa-solid ${main === 'out' ? 'fa-repeat' : 'fa-right-from-bracket'} text-slate-400`} aria-hidden="true"></i>{main === 'out' ? 'ลงเวลาเข้ากะอื่น' : 'ลงเวลาออก'}</button>
+      <button onClick={() => setTab('calendar')} className="mt-3 w-full flex items-center gap-2 border-t border-slate-100 pt-3 pb-1 text-left text-[14px] whitespace-nowrap">
+        <span className="text-xs text-slate-400 shrink-0">เวรถัดไป</span>
+        <span className="flex-1 min-w-0 truncate font-semibold text-slate-800">{nx ? `${SW_WD[nx.s.getDay()]}. ${nx.s.getDate()} ${TH_MON_S[nx.s.getMonth()]} · ${nx.c} ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)}` : 'ยังไม่มีเวรที่ประกาศล่วงหน้า'}</span>
+        <i className="fa-solid fa-chevron-right text-xs text-primary" aria-hidden="true"></i><span className="sr-only">ไปที่ตารางเวร</span>
+      </button>
+      <p className="mt-3 text-[11px] text-slate-400">อัปเดต {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · {APP_BUILD}</p>
     </div>
   );
   const props = { user, now, records, setRecords, avatar: scanPic || avatar, onBack: () => setType(null), onDone: () => setType(null) };   // หน้าลงเวลาเข้า/ออก: รูปสแกนล่าสุด
