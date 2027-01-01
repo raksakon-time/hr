@@ -253,7 +253,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ฑ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ฒ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3926,6 +3926,9 @@ const SignPad = ({ user, onClose, onSaved }) => {
 // แถบลงนามเอกสาร (หน้าจัดการ / ประวัติงวด OT) · auto = เปิดขั้นลงนามผู้จัดทำทันที (หลังส่งตารางเวร)
 const SignBar = ({ user, docKey, data, reload, auto, onAutoDone, compact }) => {
   const [pad, setPad] = useState(null), [busy, setBusy] = useState(false), [loc, setLoc] = useState({});
+  // 01/01/70-ฒ: แถบลงนามยุบ/ขยายได้ (จำสถานะไว้ในเครื่อง) · ยุบอยู่ก็เห็นสรุป x/3 และกดลงนามช่องของฉันได้ทันที
+  const [open, setOpen0] = useState(() => { try { return localStorage.getItem('rt_sg_open') === '1'; } catch (e) { return false; } });
+  const setOpen = v => { setOpen0(v); try { localStorage.setItem('rt_sg_open', v ? '1' : '0'); } catch (e) {} };
   const sgn = signOf(data, docKey), can = data?.can?.[docKey] || [], admin = user.dept === 'ADMIN';
   const list = [...(sgn?.list || []), ...Object.values(loc).filter(x => !(sgn?.list || []).some(y => y.r === x.r))];
   const mine = data?.mine || loc.mine;
@@ -3947,9 +3950,22 @@ const SignBar = ({ user, docKey, data, reload, auto, onAutoDone, compact }) => {
   };
   if (!data) return compact ? null : <p className="text-xs text-slate-400 px-1">กำลังโหลดการลงนาม…</p>;
   if (data.err) return <p className="text-xs text-red-600 px-1">{data.err}</p>;
-  return <div className={compact ? 'space-y-1' : 'bg-white border border-slate-200 rounded-2xl p-3 print-hide'}>
-    {!compact && <div className="flex items-center justify-between gap-2 mb-1.5"><p className="text-sm font-semibold text-slate-800"><i className="fa-solid fa-signature mr-1.5 text-primary" aria-hidden="true"></i>ลงนามเอกสาร</p>{mine && <button type="button" onClick={() => setPad({ r: null })} className="text-xs text-slate-500 underline underline-offset-2">เปลี่ยนลายเซ็น</button>}</div>}
-    {sgn?.edited && <p className="text-xs text-amber-700 mb-1">มีการแก้ไขตารางเวรหลังลงนาม (แก้ล่าสุด {signAtTh(sgn.edited)})</p>}
+  const done = SIGN_ROLES.map((_, r) => list.some(x => x.r === r)), nDone = done.filter(Boolean).length;
+  const myR = SIGN_ROLES.findIndex((_, r) => can.includes(r) && !done[r] && (r === 0 || done[r - 1]));
+  const bodyId = 'sg-' + String(docKey).replace(/[^A-Za-z0-9_-]/g, '_');
+  return <div className={`print-hide ${compact ? 'rounded-xl border border-slate-200 bg-white' : 'bg-white border border-slate-200 rounded-2xl'}`}>
+    <div className={`flex items-center gap-2 ${compact ? 'pl-1 pr-1.5 py-1' : 'pl-1.5 pr-2 py-1.5'}`}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={bodyId} className="flex-1 min-w-0 flex items-center gap-2 min-h-[40px] rounded-xl px-1.5 text-left hover:bg-slate-50">
+        <i className="fa-solid fa-signature text-primary" aria-hidden="true"></i>
+        <span className={`font-semibold text-slate-800 ${compact ? 'text-[13px]' : 'text-sm'}`}>ลงนาม</span>
+        <span className="flex items-center gap-1" aria-hidden="true">{done.map((d, r) => <span key={r} className={`w-2 h-2 rounded-full ${d ? 'bg-emerald-500' : 'bg-slate-200'}`}></span>)}</span>
+        <span className={`text-xs truncate ${nDone === 3 ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>{nDone === 3 ? 'ครบแล้ว' : `${nDone}/3`}{sgn?.edited ? ' · แก้หลังลงนาม' : ''}</span>
+        <i className={`fa-solid fa-chevron-down ml-auto text-[11px] text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+      </button>
+      {!open && myR > -1 && <button type="button" disabled={busy} onClick={() => doSign(myR)} aria-label={`ลงนาม${SIGN_ROLES[myR][0]}`} className="shrink-0 h-9 px-3.5 rounded-full bg-primary text-white text-xs font-semibold disabled:opacity-50"><i className="fa-solid fa-signature mr-1" aria-hidden="true"></i>ลงนาม</button>}
+    </div>
+    {open && <div id={bodyId} className={compact ? 'px-2 pb-2' : 'px-3 pb-3'}>
+    {(sgn?.edited || mine) && <div className="flex items-center justify-between gap-2 mb-1.5">{sgn?.edited ? <p className="text-xs text-amber-700">มีการแก้ไขตารางเวรหลังลงนาม (แก้ล่าสุด {signAtTh(sgn.edited)})</p> : <span></span>}{mine && <button type="button" onClick={() => setPad({ r: null })} className="shrink-0 text-xs text-slate-500 underline underline-offset-2">เปลี่ยนลายเซ็น</button>}</div>}
     <div className={`grid gap-1.5 ${compact ? 'grid-cols-1' : 'sm:grid-cols-3'}`}>
       {SIGN_ROLES.map(([t, sub], r) => {
         const s = list.find(x => x.r === r), ready = r === 0 || list.some(x => x.r === r - 1), me = can.includes(r) && !s && ready;
@@ -3962,6 +3978,7 @@ const SignBar = ({ user, docKey, data, reload, auto, onAutoDone, compact }) => {
         </div>;
       })}
     </div>
+    </div>}
     {pad && <SignPad user={user} onClose={() => setPad(null)} onSaved={() => { setLoc(l => ({ ...l, mine: true })); const r = pad.r; setPad(null); if (r != null) setTimeout(() => doSignAfter(r), 50); else reload(); }} />}
   </div>;
   function doSignAfter(r) { (async () => { setBusy(true); const x = await postToSheet_('signDoc', { token: user.st, key: docKey, r }); setBusy(false); if (x?.status === 'success') { setLoc(l => ({ ...l, [r]: x.sign })); reload(); } else Swal.fire({ icon: 'error', text: x?.message || 'ลงนามไม่สำเร็จ' }); })(); }

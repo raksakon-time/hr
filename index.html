@@ -267,7 +267,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "01/01/70-ฑ";
+const APP_BUILD = "01/01/70-ฒ";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -3937,6 +3937,20 @@ const SignPad = ({ user, onClose, onSaved }) => {
 };
 const SignBar = ({ user, docKey, data, reload, auto, onAutoDone, compact }) => {
   const [pad, setPad] = useState(null), [busy, setBusy] = useState(false), [loc, setLoc] = useState({});
+  const [open, setOpen0] = useState(() => {
+    try {
+      return localStorage.getItem("rt_sg_open") === "1";
+    } catch (e) {
+      return false;
+    }
+  });
+  const setOpen = (v) => {
+    setOpen0(v);
+    try {
+      localStorage.setItem("rt_sg_open", v ? "1" : "0");
+    } catch (e) {
+    }
+  };
   const sgn = signOf(data, docKey), can = data?.can?.[docKey] || [], admin = user.dept === "ADMIN";
   const list = [...sgn?.list || [], ...Object.values(loc).filter((x) => !(sgn?.list || []).some((y) => y.r === x.r))];
   const mine = data?.mine || loc.mine;
@@ -3971,10 +3985,13 @@ const SignBar = ({ user, docKey, data, reload, auto, onAutoDone, compact }) => {
   };
   if (!data) return compact ? null : /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 px-1" }, "กำลังโหลดการลงนาม…");
   if (data.err) return /* @__PURE__ */ React.createElement("p", { className: "text-xs text-red-600 px-1" }, data.err);
-  return /* @__PURE__ */ React.createElement("div", { className: compact ? "space-y-1" : "bg-white border border-slate-200 rounded-2xl p-3 print-hide" }, !compact && /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 mb-1.5" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm font-semibold text-slate-800" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-signature mr-1.5 text-primary", "aria-hidden": "true" }), "ลงนามเอกสาร"), mine && /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setPad({ r: null }), className: "text-xs text-slate-500 underline underline-offset-2" }, "เปลี่ยนลายเซ็น")), sgn?.edited && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-amber-700 mb-1" }, "มีการแก้ไขตารางเวรหลังลงนาม (แก้ล่าสุด ", signAtTh(sgn.edited), ")"), /* @__PURE__ */ React.createElement("div", { className: `grid gap-1.5 ${compact ? "grid-cols-1" : "sm:grid-cols-3"}` }, SIGN_ROLES.map(([t, sub], r) => {
+  const done = SIGN_ROLES.map((_, r) => list.some((x) => x.r === r)), nDone = done.filter(Boolean).length;
+  const myR = SIGN_ROLES.findIndex((_, r) => can.includes(r) && !done[r] && (r === 0 || done[r - 1]));
+  const bodyId = "sg-" + String(docKey).replace(/[^A-Za-z0-9_-]/g, "_");
+  return /* @__PURE__ */ React.createElement("div", { className: `print-hide ${compact ? "rounded-xl border border-slate-200 bg-white" : "bg-white border border-slate-200 rounded-2xl"}` }, /* @__PURE__ */ React.createElement("div", { className: `flex items-center gap-2 ${compact ? "pl-1 pr-1.5 py-1" : "pl-1.5 pr-2 py-1.5"}` }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setOpen(!open), "aria-expanded": open, "aria-controls": bodyId, className: "flex-1 min-w-0 flex items-center gap-2 min-h-[40px] rounded-xl px-1.5 text-left hover:bg-slate-50" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-signature text-primary", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("span", { className: `font-semibold text-slate-800 ${compact ? "text-[13px]" : "text-sm"}` }, "ลงนาม"), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1", "aria-hidden": "true" }, done.map((d, r) => /* @__PURE__ */ React.createElement("span", { key: r, className: `w-2 h-2 rounded-full ${d ? "bg-emerald-500" : "bg-slate-200"}` }))), /* @__PURE__ */ React.createElement("span", { className: `text-xs truncate ${nDone === 3 ? "text-emerald-700 font-semibold" : "text-slate-500"}` }, nDone === 3 ? "ครบแล้ว" : `${nDone}/3`, sgn?.edited ? " · แก้หลังลงนาม" : ""), /* @__PURE__ */ React.createElement("i", { className: `fa-solid fa-chevron-down ml-auto text-[11px] text-slate-400 transition-transform ${open ? "rotate-180" : ""}`, "aria-hidden": "true" })), !open && myR > -1 && /* @__PURE__ */ React.createElement("button", { type: "button", disabled: busy, onClick: () => doSign(myR), "aria-label": `ลงนาม${SIGN_ROLES[myR][0]}`, className: "shrink-0 h-9 px-3.5 rounded-full bg-primary text-white text-xs font-semibold disabled:opacity-50" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-signature mr-1", "aria-hidden": "true" }), "ลงนาม")), open && /* @__PURE__ */ React.createElement("div", { id: bodyId, className: compact ? "px-2 pb-2" : "px-3 pb-3" }, (sgn?.edited || mine) && /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 mb-1.5" }, sgn?.edited ? /* @__PURE__ */ React.createElement("p", { className: "text-xs text-amber-700" }, "มีการแก้ไขตารางเวรหลังลงนาม (แก้ล่าสุด ", signAtTh(sgn.edited), ")") : /* @__PURE__ */ React.createElement("span", null), mine && /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setPad({ r: null }), className: "shrink-0 text-xs text-slate-500 underline underline-offset-2" }, "เปลี่ยนลายเซ็น")), /* @__PURE__ */ React.createElement("div", { className: `grid gap-1.5 ${compact ? "grid-cols-1" : "sm:grid-cols-3"}` }, SIGN_ROLES.map(([t, sub], r) => {
     const s = list.find((x) => x.r === r), ready = r === 0 || list.some((x) => x.r === r - 1), me = can.includes(r) && !s && ready;
     return /* @__PURE__ */ React.createElement("div", { key: r, className: `flex items-center gap-2 rounded-xl px-2.5 py-2 ${s ? "bg-emerald-50" : "bg-slate-50"}` }, /* @__PURE__ */ React.createElement("span", { className: `w-6 h-6 shrink-0 rounded-full text-xs flex items-center justify-center ${s ? "bg-emerald-500 text-white" : "bg-white text-slate-400 border border-slate-200"}` }, s ? /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-check", "aria-hidden": "true" }) : r + 1), /* @__PURE__ */ React.createElement("span", { className: "flex-1 min-w-0 leading-tight" }, /* @__PURE__ */ React.createElement("span", { className: "block text-[13px] font-medium text-slate-800 truncate" }, t, " · ", sub), /* @__PURE__ */ React.createElement("span", { className: `block text-[11.5px] truncate ${s ? "text-emerald-700" : "text-slate-400"}` }, s ? `${s.name} · ${signAtTh(s.at)}` : ready ? "รอลงนาม" : r === 1 ? "รอหัวหน้าแผนกลงนาม" : "รอฝ่าย HR ลงนาม")), me && /* @__PURE__ */ React.createElement("button", { type: "button", disabled: busy, onClick: () => doSign(r), className: "shrink-0 h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold disabled:opacity-50" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-signature mr-1", "aria-hidden": "true" }), "ลงนาม"), s && admin && /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => revoke(r), "aria-label": `ยกเลิกการลงนาม${t}`, className: "shrink-0 w-8 h-8 rounded-full text-slate-400 hover:bg-white" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-rotate-left text-xs", "aria-hidden": "true" })));
-  })), pad && /* @__PURE__ */ React.createElement(SignPad, { user, onClose: () => setPad(null), onSaved: () => {
+  }))), pad && /* @__PURE__ */ React.createElement(SignPad, { user, onClose: () => setPad(null), onSaved: () => {
     setLoc((l) => ({ ...l, mine: true }));
     const r = pad.r;
     setPad(null);
