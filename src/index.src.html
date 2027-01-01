@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="RStime">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="application-name" content="RStime">
-<script>try { var __t = localStorage.getItem('rt_theme'); if (__t) { document.documentElement.setAttribute('data-theme', __t); if (__t === 'navy') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#2A3C76'); } } catch (e) {}</script>
+<script>try { var __t = localStorage.getItem('rt_theme'); if (__t) { document.documentElement.setAttribute('data-theme', __t); var __m = { navy: '#2A3C76', bank: '#1E36A8' }[__t]; if (__m) document.querySelector('meta[name="theme-color"]').setAttribute('content', __m); } } catch (e) {}</script>
 <!-- เริ่มดึงข้อมูลเปิดแอปทันที ระหว่างที่หน้าเว็บยังโหลด/แปลงโค้ดอยู่ (เดิมรอจนโค้ดพร้อมก่อนจึงเริ่มดึง) · ลิงก์ต้องตรงกับ GAS_URL ด้านล่าง -->
 <script>window.__init0 = (function () { try { return fetch('https://script.google.com/macros/s/AKfycbwN_t3I53y5PoZY0lGVENHiTvR7Ne_K_OxvTjxfCaAUqyLt3lPPLLBY4gQ8XC2V8ddK/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getInitialData', payload: { c: 1 } }) }).then(function (r) { return r.json(); }).catch(function () { return null; }); } catch (e) { return null; } })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,6 +42,15 @@ tailwind.config = { theme: { extend: {
 html[data-theme="navy"]{--primary:42 60 118;--secondary:214 57 63;--hex-p:#2A3C76;--hex-s:#D6393F;
 --p50:243 245 251;--p100:232 236 247;--p200:211 218 238;--p300:182 195 230;--p400:137 160 207;--p500:91 115 179;--p600:42 60 118;--p700:36 52 104;--p800:31 44 88;--p900:24 35 74;
 --r50:255 241 241;--r100:255 227 228;--r200:255 201 203;--r300:255 163 166;--r400:254 105 110;--r500:240 73 79;--r600:214 57 63;--r700:184 45 51;--r800:165 38 43;--r900:143 29 33}
+/* 01/01/70-ต: ธีมที่ 3 · ธนาคาร (น้ำเงินกรมท่า-รอยัล + ส้มปะการัง) · p = น้ำเงิน, r/secondary = ส้มปะการัง */
+html[data-theme="bank"]{--primary:30 54 168;--secondary:217 69 45;--hex-p:#1E36A8;--hex-s:#D9452D;
+--p50:242 245 253;--p100:228 234 251;--p200:201 212 246;--p300:161 179 239;--p400:110 137 230;--p500:66 99 222;--p600:30 54 168;--p700:25 45 142;--p800:22 37 122;--p900:20 32 107;
+--r50:255 244 241;--r100:255 230 224;--r200:255 204 193;--r300:255 167 150;--r400:255 122 98;--r500:240 88 63;--r600:217 69 45;--r700:196 66 45;--r800:160 54 38;--r900:128 44 32}
+/* ธีมธนาคาร: หน้าเข้าสู่ระบบใช้ส้มปะการังเป็นจุดเน้น (ปุ่มสแกนหน้า ช่องที่กำลังกรอก จุดรหัสผ่าน) */
+html[data-theme="bank"] .rt-lg-deco{background:linear-gradient(160deg,rgba(30,54,168,.14),rgba(255,107,82,.16))}
+html[data-theme="bank"] .rt-lg-face{background:#FF6B52;box-shadow:0 10px 24px rgba(255,107,82,.35)}
+html[data-theme="bank"] .rt-pin-on{border-color:#FF6B52;background:#FFF4F1;--tw-ring-color:rgba(255,107,82,.18)}
+html[data-theme="bank"] .rt-dot-on{background:#FF6B52;border-color:#FF6B52}
 /* 31/12/69-ก: Kanit ทั้งแอปแบบเบา (แบบ B) · ข้อความทั่วไป 300 · font-medium 400 · semibold / bold / หัวข้อ / ตัวหนา 500 · extrabold 600 · ตัวเล็ก ≤12px ไม่ต่ำกว่า 400 · นาฬิกา Prompt */
 body, [style*="Anuphan"], .swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea, .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', sans-serif !important; }
 body { font-weight: 300; }
@@ -253,11 +262,12 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ด';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ต';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
-  { key: 'navy', name: 'น้ำเงินกรมท่า + แดงปะการัง', desc: 'โทนทางการ สไตล์องค์กรการแพทย์', sw: ['#2A3C76', '#D6393F', '#E8ECF7'] }
+  { key: 'navy', name: 'น้ำเงินกรมท่า + แดงปะการัง', desc: 'โทนทางการ สไตล์องค์กรการแพทย์', sw: ['#2A3C76', '#D6393F', '#E8ECF7'] },
+  { key: 'bank', name: 'น้ำเงินธนาคาร + ส้มปะการัง', desc: 'โทนทันสมัย สไตล์แอปธนาคาร', sw: ['#1E36A8', '#FF6B52', '#E4EAFB'] }
 ];
 const themeHex = k => getComputedStyle(document.documentElement).getPropertyValue('--hex-' + k).trim() || '#db2777';
 
@@ -798,6 +808,7 @@ const festivalFor = d => {
 // ================= ภาพหัวแอปนอกเทศกาล (กราฟิกในโค้ด สีตามธีม) =================
 const HEAD_PAL = {
   navy: { top: '#25356C', bot: '#3A4F9A', far: '#3B509C', body: '#4B61AA', wing: '#4558A0', win: '#8EA2D6', acc: '#FE696E', p1: '#89A0CF', p2: '#B6C3E6', coat: '#89A0CF', legs: '#1F2A55', photo: '#B6C3E6' },
+  bank: { top: '#14206B', bot: '#2A4BDB', far: '#2440C0', body: '#3A5BE0', wing: '#3453D4', win: '#A9BBF2', acc: '#FF6B52', p1: '#8FA6EE', p2: '#C9D4F6', coat: '#8FA6EE', legs: '#101A58', photo: '#C9D4F6' },
   pink: { top: '#BE185D', bot: '#E0488B', far: '#D63A86', body: '#F9A8D4', wing: '#F48FC1', win: '#FDF2F8', acc: '#FDE047', p1: '#FBCFE8', p2: '#FCE7F3', coat: '#FBCFE8', legs: '#831843', photo: '#F9A8D4' }
 };
 const HEADS = [
@@ -2396,7 +2407,7 @@ function App() {
   // รูปโปรไฟล์ (26/12/69-ญ): รูปที่เลือกเอง > รูปสแกนล่าสุด > ตัวอักษรย่อ · หน้าลงเวลาเข้า/ออกแสดงรูปสแกน
   const scanPic = lastPhoto && !imgErr ? driveImg(lastPhoto.photoInUrl, 'w400-h400') : null;
   const myPic = picNow !== undefined ? picNow : (employees[user.id]?.pic ? driveImg(employees[user.id].pic, 'w400-h400') : null);
-  const initials = `https://ui-avatars.com/api/?name=${user.fname}+${user.lname}&background=${theme === 'navy' ? 'e8ecf7' : 'fbcfe8'}&color=1e293b&size=150`;
+  const initials = `https://ui-avatars.com/api/?name=${user.fname}+${user.lname}&background=${{ navy: 'e8ecf7', bank: 'e4eafb' }[theme] || 'fbcfe8'}&color=1e293b&size=150`;
   const avatar = myPic || scanPic || initials, mirror = !myPic && !!scanPic;
   const compact = tab === 'home' && formOpen;
   const plain = !compact && tab !== 'home';   // ตารางเวร / ประวัติ / จัดการ: หัวขาวเรียบ ไม่มีภาพหัว (ภาพหัวมีเฉพาะหน้าแรกและหน้า Login)
@@ -2854,17 +2865,17 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
   const ini = emp ? `${(emp.fname || '').slice(0, 1)}${(emp.lname || '').slice(0, 1)}` : '';
   return (
     <div className="rt-kan min-h-[100dvh] bg-white relative flex justify-center" style={{ paddingTop: 'var(--sat)', overflow: 'clip' }}>
-      <div className="absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-primary/10" aria-hidden="true"></div>
+      <div className="rt-lg-deco absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-primary/10" aria-hidden="true"></div>
       <div className="relative w-full max-w-md min-h-[100dvh]" style={{ overflow: 'clip' }}>
         <section aria-label="กรอกรหัสพนักงาน" aria-hidden={step !== 'id'} className={`absolute inset-0 px-6 flex flex-col transition-all duration-300 ${step === 'id' ? '' : '-translate-x-full opacity-0 pointer-events-none'}`}>
-          <div className="absolute top-9 right-7 w-14 h-14 rounded-[20px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30" aria-hidden="true">
+          <div className="rt-lg-face absolute top-9 right-7 w-14 h-14 rounded-[20px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30" aria-hidden="true">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" /><circle cx="9" cy="10" r="1" /><circle cx="15" cy="10" r="1" /><path d="M9 15c1.5 1.3 4.5 1.3 6 0" /></svg>
           </div>
           <h1 className="mt-[min(110px,14dvh)] text-[28px] leading-tight font-semibold text-slate-800">รักษ์สกล Time</h1>
           <p className="text-[15px] text-slate-500 mt-1">เข้าสู่ระบบเพื่อปฏิบัติงาน</p>
           <p className="mt-[min(36px,4dvh)] mb-3 text-sm font-medium text-slate-700 text-center">กดรหัสพนักงาน</p>
           <div key={shake} role="status" aria-live="polite" aria-label={`รหัสพนักงาน ${code.split('').join(' ') || 'ว่าง'}`} className={`flex gap-3 justify-center ${shake ? 'rt-shake' : ''}`}>
-            {Array.from({ length: n }, (_, i) => <div key={i} className={`${n > 5 ? 'w-11' : 'w-14'} h-16 rounded-[18px] border-[1.5px] flex items-center justify-center text-[28px] font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
+            {Array.from({ length: n }, (_, i) => <div key={i} className={`${n > 5 ? 'w-11' : 'w-14'} h-16 rounded-[18px] border-[1.5px] flex items-center justify-center text-[28px] font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'rt-pin-on border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
           </div>
           <p className={`h-5 mt-3 text-center text-[13px] ${st.startsWith('bad') ? 'text-red-700' : 'text-emerald-700'}`}>{!ready && code.length >= 4 ? 'กำลังโหลดข้อมูล...' : msg}</p>
           {st === 'pick' && employees[code] && <div className="mt-1 flex flex-col items-center gap-1.5 text-center">
@@ -2891,7 +2902,7 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
             <p className="mt-[min(16px,2dvh)] text-sm font-medium text-slate-700 text-center">{pwKb ? 'พิมพ์รหัสผ่าน' : 'กดรหัสผ่าน'} {emp && !hasPw && <span className="font-normal text-slate-400">(บัญชีนี้ไม่ต้องใช้รหัสผ่าน)</span>}</p>
             {!pwKb && <div key={pwShake} role="status" aria-live="polite" aria-label={`กรอกรหัสผ่านแล้ว ${password.length} ตัว`} className={`h-10 mt-2 flex items-center justify-center gap-3.5 ${pwShake ? 'rt-shake' : ''}`}>
               {showPw && password ? <span className="text-[26px] font-semibold tracking-[6px] text-slate-800">{password}</span>
-                : Array.from({ length: emp?.pl || Math.max(4, password.length) }, (_, i) => <span key={i} className={`w-4 h-4 rounded-full border-2 ${i < password.length ? 'bg-primary border-primary' : 'border-slate-300'}`}></span>)}
+                : Array.from({ length: emp?.pl || Math.max(4, password.length) }, (_, i) => <span key={i} className={`w-4 h-4 rounded-full border-2 ${i < password.length ? 'rt-dot-on bg-primary border-primary' : 'border-slate-300'}`}></span>)}
             </div>}
             {pwKb && <div className="relative mt-3">
               <input ref={pwRef} id="login-pw" type={showPw ? 'text' : 'password'} placeholder="พิมพ์รหัสผ่าน" autoComplete="current-password" value={password} onChange={e => { setPassword(e.target.value); setErr(''); }} className="w-full h-[52px] border-[1.5px] border-slate-200 rounded-2xl pl-4 pr-14 text-base text-slate-800 bg-white outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" />
