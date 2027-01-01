@@ -253,7 +253,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ฎ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ฏ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3819,17 +3819,30 @@ const SigRow = ({ sg, titles }) => (
 // หน้าต่างเซ็นชื่อ (ครั้งแรก / เปลี่ยนลายเซ็น)
 const SignPad = ({ user, onClose, onSaved }) => {
   const cv = useRef(null), st = useRef({ on: false, box: null }), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  useEffect(() => {
-    const c = cv.current, r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    c.width = r.width * dpr; c.height = r.height * dpr;
-    const x = c.getContext('2d'); x.scale(dpr, dpr); x.lineWidth = 2.6; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#1E3A8A';
-  }, []);
-  const pt = e => { const r = cv.current.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  // 01/01/70-ฏ: ผูกเหตุการณ์กับ canvas โดยตรง (ไม่ผ่าน React) + กันหน้าเลื่อน/ซูมบน iPhone · รองรับเครื่องที่ไม่มี Pointer Events (ใช้ touch / mouse)
+  const dirtyRef = useRef(false);
+  const fit = () => {   // ขนาดพิกเซลของ canvas ให้ตรงกับขนาดบนจอ (เรียกซ้ำได้ถ้าขนาดเปลี่ยน ลายเส้นเดิมจะหาย)
+    const c = cv.current, r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (!w || !h || (c.width === w && c.height === h)) return;
+    c.width = w; c.height = h; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.lineWidth = 2.6; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#1E3A8A';
+  };
+  const pt = e => { const r = cv.current.getBoundingClientRect(), t = e.touches ? e.touches[0] || e.changedTouches[0] : e; return [t.clientX - r.left, t.clientY - r.top]; };
   const grow = (x, y) => { const b = st.current.box; st.current.box = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y]; };
-  const down = e => { e.preventDefault(); cv.current.setPointerCapture(e.pointerId); st.current.on = true; const [x, y] = pt(e), c = cv.current.getContext('2d'); c.beginPath(); c.moveTo(x, y); c.lineTo(x + .1, y + .1); c.stroke(); grow(x, y); };
-  const move = e => { if (!st.current.on) return; const [x, y] = pt(e), c = cv.current.getContext('2d'); c.lineTo(x, y); c.stroke(); grow(x, y); if (!dirty) setDirty(true); };
-  const up = () => { st.current.on = false; };
-  const clear = () => { const c = cv.current; c.getContext('2d').clearRect(0, 0, c.width, c.height); st.current.box = null; setDirty(false); setErr(''); };
+  useEffect(() => {
+    const c = cv.current; fit(); const t0 = setTimeout(fit, 350);   // หน้าต่างเลื่อนขึ้นเสร็จแล้ววัดอีกครั้ง
+    const down = e => { e.preventDefault(); if (!dirtyRef.current) fit(); if (e.pointerId != null && c.setPointerCapture) { try { c.setPointerCapture(e.pointerId); } catch (er) {} }
+      st.current.on = true; const [x, y] = pt(e), g = c.getContext('2d'); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.1, y + 0.1); g.stroke(); grow(x, y); };
+    const move = e => { if (!st.current.on) return; e.preventDefault(); const [x, y] = pt(e), g = c.getContext('2d'); g.lineTo(x, y); g.stroke(); g.beginPath(); g.moveTo(x, y); grow(x, y);
+      if (!dirtyRef.current) { dirtyRef.current = true; setDirty(true); } };
+    const up = () => { st.current.on = false; };
+    const block = e => e.preventDefault(), opt = { passive: false };
+    const ev = window.PointerEvent ? [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['touchstart', block], ['touchmove', block]]
+      : [['touchstart', down], ['touchmove', move], ['touchend', up], ['touchcancel', up], ['mousedown', down], ['mousemove', move], ['mouseup', up]];
+    ev.forEach(([k, f]) => c.addEventListener(k, f, opt));
+    const ob = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { clearTimeout(t0); ev.forEach(([k, f]) => c.removeEventListener(k, f, opt)); document.body.style.overflow = ob; };
+  }, []);
+  const clear = () => { const c = cv.current, g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.restore(); st.current.box = null; dirtyRef.current = false; setDirty(false); setErr(''); };
   const save = async () => {
     const b = st.current.box; if (!b) return;
     const dpr = window.devicePixelRatio || 1, pad = 6, sx = Math.max(0, b[0] - pad) * dpr, sy = Math.max(0, b[1] - pad) * dpr;
@@ -3849,7 +3862,7 @@ const SignPad = ({ user, onClose, onSaved }) => {
       <div className="flex items-center justify-between"><h3 id="sgp-t" className="text-lg font-semibold text-slate-800">เซ็นชื่อ</h3><button type="button" onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
       <p className="text-sm text-slate-500">{user.fname} {user.lname} เซ็นครั้งเดียว ระบบเก็บไว้ใช้ลงนามเอกสาร ครั้งต่อไปกด "ลงนาม" ได้เลย</p>
       <div className="relative mt-3 h-48 rounded-2xl border-[1.5px] border-slate-300" style={{ touchAction: 'none' }}>
-        <canvas ref={cv} aria-label="ช่องเซ็นชื่อ ใช้นิ้วหรือเมาส์เซ็น" className="absolute inset-0 w-full h-full cursor-crosshair" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}></canvas>
+        <canvas ref={cv} aria-label="ช่องเซ็นชื่อ ใช้นิ้วหรือเมาส์เซ็น" className="absolute inset-0 w-full h-full cursor-crosshair select-none" style={{ touchAction: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}></canvas>
         <button type="button" onClick={clear} className="absolute top-1.5 right-2 h-9 px-3 rounded-lg text-sm font-semibold text-primary">ล้าง</button>
         <span aria-hidden="true" className="pointer-events-none absolute left-5 bottom-9 text-slate-400 text-lg">×</span>
         <span aria-hidden="true" className="pointer-events-none absolute left-11 right-5 bottom-11 border-t-[1.5px] border-dashed border-slate-300"></span>

@@ -267,7 +267,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "01/01/70-ฎ";
+const APP_BUILD = "01/01/70-ฏ";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -3754,51 +3754,84 @@ const SigRow = ({ sg, titles }) => /* @__PURE__ */ React.createElement("div", { 
 })));
 const SignPad = ({ user, onClose, onSaved }) => {
   const cv = useRef(null), st = useRef({ on: false, box: null }), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState("");
-  useEffect(() => {
-    const c = cv.current, r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    c.width = r.width * dpr;
-    c.height = r.height * dpr;
+  const dirtyRef = useRef(false);
+  const fit = () => {
+    const c = cv.current, r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (!w || !h || c.width === w && c.height === h) return;
+    c.width = w;
+    c.height = h;
     const x = c.getContext("2d");
-    x.scale(dpr, dpr);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.lineWidth = 2.6;
     x.lineCap = "round";
     x.lineJoin = "round";
     x.strokeStyle = "#1E3A8A";
-  }, []);
+  };
   const pt = (e) => {
-    const r = cv.current.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
+    const r = cv.current.getBoundingClientRect(), t = e.touches ? e.touches[0] || e.changedTouches[0] : e;
+    return [t.clientX - r.left, t.clientY - r.top];
   };
   const grow = (x, y) => {
     const b = st.current.box;
     st.current.box = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y];
   };
-  const down = (e) => {
-    e.preventDefault();
-    cv.current.setPointerCapture(e.pointerId);
-    st.current.on = true;
-    const [x, y] = pt(e), c = cv.current.getContext("2d");
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x + 0.1, y + 0.1);
-    c.stroke();
-    grow(x, y);
-  };
-  const move = (e) => {
-    if (!st.current.on) return;
-    const [x, y] = pt(e), c = cv.current.getContext("2d");
-    c.lineTo(x, y);
-    c.stroke();
-    grow(x, y);
-    if (!dirty) setDirty(true);
-  };
-  const up = () => {
-    st.current.on = false;
-  };
-  const clear = () => {
+  useEffect(() => {
     const c = cv.current;
-    c.getContext("2d").clearRect(0, 0, c.width, c.height);
+    fit();
+    const t0 = setTimeout(fit, 350);
+    const down = (e) => {
+      e.preventDefault();
+      if (!dirtyRef.current) fit();
+      if (e.pointerId != null && c.setPointerCapture) {
+        try {
+          c.setPointerCapture(e.pointerId);
+        } catch (er) {
+        }
+      }
+      st.current.on = true;
+      const [x, y] = pt(e), g = c.getContext("2d");
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + 0.1, y + 0.1);
+      g.stroke();
+      grow(x, y);
+    };
+    const move = (e) => {
+      if (!st.current.on) return;
+      e.preventDefault();
+      const [x, y] = pt(e), g = c.getContext("2d");
+      g.lineTo(x, y);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(x, y);
+      grow(x, y);
+      if (!dirtyRef.current) {
+        dirtyRef.current = true;
+        setDirty(true);
+      }
+    };
+    const up = () => {
+      st.current.on = false;
+    };
+    const block = (e) => e.preventDefault(), opt = { passive: false };
+    const ev = window.PointerEvent ? [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["touchstart", block], ["touchmove", block]] : [["touchstart", down], ["touchmove", move], ["touchend", up], ["touchcancel", up], ["mousedown", down], ["mousemove", move], ["mouseup", up]];
+    ev.forEach(([k, f]) => c.addEventListener(k, f, opt));
+    const ob = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      clearTimeout(t0);
+      ev.forEach(([k, f]) => c.removeEventListener(k, f, opt));
+      document.body.style.overflow = ob;
+    };
+  }, []);
+  const clear = () => {
+    const c = cv.current, g = c.getContext("2d");
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, c.width, c.height);
+    g.restore();
     st.current.box = null;
+    dirtyRef.current = false;
     setDirty(false);
     setErr("");
   };
@@ -3823,7 +3856,7 @@ const SignPad = ({ user, onClose, onSaved }) => {
     if (r?.status === "success") onSaved(img);
     else setErr(r?.message || "บันทึกลายเซ็นไม่สำเร็จ ลองใหม่อีกครั้ง");
   };
-  return /* @__PURE__ */ React.createElement(ToBody, null, /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-[320] bg-slate-900/50 flex items-end sm:items-center justify-center", onClick: onClose }, /* @__PURE__ */ React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "sgp-t", className: "bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-[max(20px,env(safe-area-inset-bottom))]", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ React.createElement("h3", { id: "sgp-t", className: "text-lg font-semibold text-slate-800" }, "เซ็นชื่อ"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onClose, "aria-label": "ปิด", className: "w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-xmark", "aria-hidden": "true" }))), /* @__PURE__ */ React.createElement("p", { className: "text-sm text-slate-500" }, user.fname, " ", user.lname, ' เซ็นครั้งเดียว ระบบเก็บไว้ใช้ลงนามเอกสาร ครั้งต่อไปกด "ลงนาม" ได้เลย'), /* @__PURE__ */ React.createElement("div", { className: "relative mt-3 h-48 rounded-2xl border-[1.5px] border-slate-300", style: { touchAction: "none" } }, /* @__PURE__ */ React.createElement("canvas", { ref: cv, "aria-label": "ช่องเซ็นชื่อ ใช้นิ้วหรือเมาส์เซ็น", className: "absolute inset-0 w-full h-full cursor-crosshair", onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up }), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: clear, className: "absolute top-1.5 right-2 h-9 px-3 rounded-lg text-sm font-semibold text-primary" }, "ล้าง"), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "pointer-events-none absolute left-5 bottom-9 text-slate-400 text-lg" }, "×"), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "pointer-events-none absolute left-11 right-5 bottom-11 border-t-[1.5px] border-dashed border-slate-300" })), err && /* @__PURE__ */ React.createElement("p", { role: "alert", className: "mt-2 text-sm text-red-700" }, err), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-2 mt-4" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onClose, className: "h-12 rounded-xl border border-slate-200 font-semibold text-slate-700" }, "ยกเลิก"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: save, disabled: !dirty || busy, className: "h-12 rounded-xl bg-primary text-white font-semibold disabled:opacity-40" }, busy ? "กำลังบันทึก..." : "บันทึกลายเซ็น")))));
+  return /* @__PURE__ */ React.createElement(ToBody, null, /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-[320] bg-slate-900/50 flex items-end sm:items-center justify-center", onClick: onClose }, /* @__PURE__ */ React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "sgp-t", className: "bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-[max(20px,env(safe-area-inset-bottom))]", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ React.createElement("h3", { id: "sgp-t", className: "text-lg font-semibold text-slate-800" }, "เซ็นชื่อ"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onClose, "aria-label": "ปิด", className: "w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-xmark", "aria-hidden": "true" }))), /* @__PURE__ */ React.createElement("p", { className: "text-sm text-slate-500" }, user.fname, " ", user.lname, ' เซ็นครั้งเดียว ระบบเก็บไว้ใช้ลงนามเอกสาร ครั้งต่อไปกด "ลงนาม" ได้เลย'), /* @__PURE__ */ React.createElement("div", { className: "relative mt-3 h-48 rounded-2xl border-[1.5px] border-slate-300", style: { touchAction: "none" } }, /* @__PURE__ */ React.createElement("canvas", { ref: cv, "aria-label": "ช่องเซ็นชื่อ ใช้นิ้วหรือเมาส์เซ็น", className: "absolute inset-0 w-full h-full cursor-crosshair select-none", style: { touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } }), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: clear, className: "absolute top-1.5 right-2 h-9 px-3 rounded-lg text-sm font-semibold text-primary" }, "ล้าง"), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "pointer-events-none absolute left-5 bottom-9 text-slate-400 text-lg" }, "×"), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "pointer-events-none absolute left-11 right-5 bottom-11 border-t-[1.5px] border-dashed border-slate-300" })), err && /* @__PURE__ */ React.createElement("p", { role: "alert", className: "mt-2 text-sm text-red-700" }, err), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-2 mt-4" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onClose, className: "h-12 rounded-xl border border-slate-200 font-semibold text-slate-700" }, "ยกเลิก"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: save, disabled: !dirty || busy, className: "h-12 rounded-xl bg-primary text-white font-semibold disabled:opacity-40" }, busy ? "กำลังบันทึก..." : "บันทึกลายเซ็น")))));
 };
 const SignBar = ({ user, docKey, data, reload, auto, onAutoDone, compact }) => {
   const [pad, setPad] = useState(null), [busy, setBusy] = useState(false), [loc, setLoc] = useState({});
