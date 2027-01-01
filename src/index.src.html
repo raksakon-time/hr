@@ -253,7 +253,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ณ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ด';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -5847,6 +5847,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const sgPre = adminTab === 'summary' ? 'sum' : 'sch', sgKey = isMatrix && filterDept ? `${sgPre}|${filterDept}|${matrixMonth}` : '';
   const [sgd, sgReload] = useSignData(user, isMatrix ? (filterDept ? [sgKey] : printAll ? allDeptSheets.map(x => `${sgPre}|${x.d}|${matrixMonth}`) : []) : []);
   const [autoSg, setAutoSg] = useState(''), [sgOpen, setSgOpen] = useState(false);
+  // 01/01/70-ด: สรุป OT บนมือถือ สลับ การ์ด / ตาราง (จำค่าไว้ในเครื่อง)
+  const [sumView, setSumView] = useState(() => { try { return localStorage.getItem('rt_sum_view') === 'table' ? 'table' : 'card'; } catch (e) { return 'card'; } });
+  const pickSumView = v => { setSumView(v); try { localStorage.setItem('rt_sum_view', v); } catch (e) {} };
     // แท็บตาราง (สรุป OT / ตารางเวร ที่ไม่มีปุ่มหลัก): ปุ่ม ⋯ อยู่ข้างแถบเดือน · แท็บอื่นลอยมุมขวาล่าง (ไม่ชนน้องจา)
   const fab = (adminTab === 'logs' && role === 'admin') || (adminTab === 'schedules' && !!filterDept && !locked);
   const chipCls = { worked: 'text-blue-900 bg-blue-100 border-blue-300', pending: 'text-emerald-900 bg-emerald-50 border-emerald-200', absent: 'text-red-900 bg-red-100 border-red-300', leave: 'text-amber-900 bg-amber-50 border-amber-300' };
@@ -6250,9 +6253,15 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         </div>
       )}
       {isMatrix && filterDept && (adminTab === 'summary' || locked) && <SignBar user={user} docKey={sgKey} data={sgd} reload={sgReload} auto={autoSg === sgKey} onAutoDone={() => setAutoSg('')} />}
-      {v2 && adminTab === 'summary' && filterDept && <MatrixCards rows={summaryMatrix} daysArray={daysArray} my={my} mm={mm} showLate={showLate} />}
+      {v2 && adminTab === 'summary' && filterDept && <div className="sm:hidden flex items-center justify-between gap-2 print-hide">
+        <span className="text-sm text-slate-500">{sumView === 'card' ? 'แตะชื่อดูกะรายวัน' : 'เลื่อนซ้าย-ขวาดูทุกวัน'}</span>
+        <div role="group" aria-label="รูปแบบการแสดงสรุป OT" className="inline-flex p-1 rounded-full bg-slate-100">
+          {[['card', 'การ์ด', 'fa-list'], ['table', 'ตาราง', 'fa-table-cells']].map(([k, t, ic]) => <button key={k} type="button" onClick={() => pickSumView(k)} aria-pressed={sumView === k} className={`h-9 px-4 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-colors ${sumView === k ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}><i className={`fa-solid ${ic} text-xs`} aria-hidden="true"></i>{t}</button>)}
+        </div>
+      </div>}
+      {v2 && adminTab === 'summary' && filterDept && sumView === 'card' && <MatrixCards rows={summaryMatrix} daysArray={daysArray} my={my} mm={mm} showLate={showLate} />}
       {isMatrix && filterDept && (
-        <div className={`bg-white border border-slate-200 rounded-2xl ${isMatrix ? 'print-hide' : 'print-table-wrapper'} ${v2 && adminTab === 'summary' ? 'max-sm:hidden' : ''}`}>
+        <div className={`bg-white border border-slate-200 rounded-2xl ${isMatrix ? 'print-hide' : 'print-table-wrapper'} ${v2 && adminTab === 'summary' && sumView === 'card' ? 'max-sm:hidden' : ''}`}>
           {adminTab === 'schedules' && <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 border-b border-slate-100 text-xs font-semibold text-slate-500">
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-sky-500"></span>มีคำขอรออนุมัติ</span>
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>เปลี่ยนจากคำขอแล้ว</span>
