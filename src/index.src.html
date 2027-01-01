@@ -253,7 +253,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ฐ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ฑ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -650,11 +650,11 @@ const ClockHero = ({ title, onBack, avatar, now, status, tone, detail }) => {
   );
 };
 const SheetHandle = () => null;
-const ShiftPills = ({ code, note }) => {
+const ShiftPills = ({ code, note, dept }) => {
   const t = SHIFT_TYPES[code];
   return (
     <div className="space-y-2.5">
-      <h3 className="text-lg font-bold text-slate-800">กะ {code}{t ? ` · ${note || `เครดิต ${t.credit} วัน`}` : ''}</h3>
+      <h3 className="text-lg font-bold text-slate-800">กะ {code}{t ? ` · ${note || `เครดิต ${t.credit} วัน`}` : ''}{dept && <span className="ml-2 align-middle text-xs font-semibold text-teal-800 bg-teal-50 rounded-full px-2 py-0.5">แผนกเสริม · {dept}</span>}</h3>
       {t && <div className="flex items-center justify-between gap-2">
         <span className="h-10 px-4 rounded-full bg-pink-100 text-pink-800 font-bold flex items-center">{t.start} น.</span>
         <span className="text-sm font-bold text-slate-500">ถึง</span>
@@ -1192,6 +1192,13 @@ const durTxt = ms => { const m = Math.max(1, Math.round(Math.abs(ms) / 6e4)), h 
 const relDay = (d, today) => { const n = Math.round((new Date(d + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5); return n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : n === 2 ? 'มะรืนนี้' : `อีก ${n} วัน`; };
 const hm = t => t.replace(':', '.');
 // เวรที่ยังไม่ได้ลงเวลา ถัดจากเวลา after (ค้นล่วงหน้า 35 วัน)
+// 01/01/70-ฑ: บัญชีแผนกเสริม · พนักงานขึ้นเวรได้หลายแผนกด้วยรหัสหลักรหัสเดียว (บัญชีแผนกเสริมผูกกับรหัสหลักที่ employees[id].link) · มีผลตั้งแต่ LINK_FROM
+const LINK_FROM = '2027-02-01';
+const linkOn = () => fmtInput(new Date()) >= LINK_FROM;
+const subsOf = (employees, id) => !id || !linkOn() ? [] : Object.keys(employees || {}).filter(k => employees[k].link === id && !employees[k].off).sort().map(k => ({ id: k, dept: employees[k].dept, level: employees[k].level }));
+const linkGroup = (employees, id) => { if (!linkOn() || !employees?.[id]) return []; const m = employees[id].link || id;
+  return Object.keys(employees).filter(k => k !== id && !employees[k].off && (k === m || employees[k].link === m)); };
+const shOverlap = (d, a, b) => { const x = shWin(d, a), y = shWin(d, b); return !!(x && y && x.s < y.e && y.s < x.e); };
 const nextShiftOf = (sch, id, after, recs) => {
   for (let i = 0; i < 35; i++) {
     const d = fmtInput(new Date(after.getFullYear(), after.getMonth(), after.getDate() + i));
@@ -2231,6 +2238,7 @@ function App() {
   const leave = useLeave(user);   // การลา: เชื่อมระบบลา (สิทธิ์คงเหลือ / ยื่น / ยกเลิกใบลา)
   const [mgrStart, setMgrStart] = useState(null);   // เปิดหน้าจัดการที่แท็บตารางเวร (จากแถบแจ้งเตือน)
   const pubSched = useMemo(() => visibleSchedules(schedules, employees, settings, user?.id), [schedules, employees, settings, user?.id]);
+  const mySubs = useMemo(() => subsOf(employees, user?.id), [employees, user?.id]);   // บัญชีแผนกเสริมของฉัน
   // หัวหน้า / แอดมิน: เดือนที่ปิดรอบจ่าย OT ไว้ (ใช้เทียบส่วนต่าง) ต้องมีข้อมูลครบ
   useEffect(() => { if (user && (user.mg.length || user.dept === 'ADMIN')) Object.keys(settings.payroll || {}).forEach(ym => ensureRange(`${ym}-01`, `${ym}-28`)); }, [settings.payroll, user]);   // ตารางที่พนักงานเห็น (ไม่รวมฉบับร่าง)
 
@@ -2453,8 +2461,8 @@ function App() {
             {(tab === 'home' && !compact || tab === 'manager') && <PubAlert key={tab === 'manager' ? 'm' : 'h'} user={user} role={role} settings={settings} employees={employees} keep={tab === 'manager'} onGo={isManager ? x => { setMgrStart({ tab: 'schedules', month: x.ym, dept: x.dept, k: Date.now() }); setTab('manager'); } : null} />}
             {isManager && (tab === 'home' && !compact || tab === 'manager') && <PayAlert user={user} role={role} settings={settings} employees={employees} records={records} schedules={schedules} onGo={x => { setMgrStart({ tab: 'summary', month: x.ym, dept: role === 'admin' ? '' : user.mg[0], diff: true, k: Date.now() }); setTab('manager'); }} />}
           </div>
-          {tab === 'home' && <ActionPanelView leave={leave} user={user} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} mirror={mirror} scanPic={scanPic || initials} hasPic={!!myPic} canPic={!!settings.avatar} onPic={v => { setPicNow(v); reload(); }} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} v2={homeV === 'v2'} swaps={swaps} isManager={isManager} onQuick={(t, x) => { setQuick(x ? { ...x, tab: t, k: Date.now() } : null); setTab(t); }} />}
-          {tab === 'calendar' && <MyCalendarView user={user} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} ensureRange={ensureRange} />}
+          {tab === 'home' && <ActionPanelView leave={leave} user={user} subs={mySubs} employees={employees} now={now} records={records} setRecords={setRecords} schedules={pubSched} avatar={avatar} mirror={mirror} scanPic={scanPic || initials} hasPic={!!myPic} canPic={!!settings.avatar} onPic={v => { setPicNow(v); reload(); }} setTab={setTab} onForm={setFormOpen} syncedAt={syncedAt} v2={homeV === 'v2'} swaps={swaps} isManager={isManager} onQuick={(t, x) => { setQuick(x ? { ...x, tab: t, k: Date.now() } : null); setTab(t); }} />}
+          {tab === 'calendar' && <MyCalendarView user={user} subs={mySubs} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} ensureRange={ensureRange} />}
           {tab === 'swap' && <MySwapView key={quick?.k || 0} initReq={quick?.req} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
           {tab === 'leave' && <MyLeaveView key={quick?.k || 0} initForm={!!quick?.form} user={user} leave={leave} openFull={openLeave} />}
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
@@ -2780,29 +2788,34 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
   const [badPic, setBadPic] = useState('');   // รูปโหลดไม่ได้: ใช้ตัวอักษรย่อแทน
   const pwRef = useRef(null), abcRef = useRef(null), empsRef = useRef(employees); empsRef.current = employees;
   // ช่องเพิ่มเองถ้ามีรหัสตัวเลขที่ยาวกว่าและขึ้นต้นเหมือนกัน
-  const longer = c => Object.keys(empsRef.current).some(k => k.length > c.length && k.startsWith(c) && /^\d+$/.test(k));
+  // 01/01/70-ฑ: บัญชีแผนกเสริมที่ผูกกับรหัสหลักแล้ว (ตั้งแต่ LINK_FROM) ไม่นับเป็นรหัสที่ยาวกว่า · เข้าระบบด้วยรหัสหลักแทน
+  const linkedTo = k => { const e = empsRef.current[k]; return linkOn() && e?.link && empsRef.current[e.link] ? e.link : ''; };
+  const longerOf = c => Object.keys(empsRef.current).some(k => k.length > c.length && k.startsWith(c) && !linkedTo(k));
+  const longer = c => Object.keys(empsRef.current).some(k => k.length > c.length && k.startsWith(c) && /^\d+$/.test(k) && !linkedTo(k));
   const n = Math.max(4, code.length + (code.length >= 4 && st !== 'ok' && st !== 'bad' && longer(code) ? 1 : 0));
   const emp = employees[id] || null, hasPw = !emp || !!emp.hasPw;
   const getEmps = async () => { if (ready || !waitData) return empsRef.current; setBusy(true); const e = await waitData(); setBusy(false); return e; };
   // 01/01/70-ช: ไม่มีรหัสผ่าน = เข้าระบบเลย ไม่แสดงหน้ารหัสผ่าน · รหัสผ่านมีตัวอักษร = เปิดแป้นพิมพ์ให้เลย
-  const go = (cid, em) => { setId(cid); setPassword(''); setErr(''); setAbc(false);
+  const go = (cid0, em0) => { const lk = linkedTo(cid0), cid = lk || cid0, em = lk ? empsRef.current[lk] : em0; setId(cid); setPassword(''); setErr(''); setAbc(false);
     if (em && !em.hasPw) { setStep('id'); setSt('ok'); setMsg('กำลังเข้าสู่ระบบ...'); submit(null, cid, em); return; }
     setPwKb(!!(em && em.pl && em.pn === false)); setShowPw(false); setStep('pw'); if (em && em.pn === false) setTimeout(() => pwRef.current?.focus({ preventScroll: true }), 380); };
   const check = c => {
     if (!ready) return;   // ข้อมูลยังโหลดไม่เสร็จ: ตรวจอีกครั้งเมื่อพร้อม (useEffect ด้านล่าง)
     const emps = empsRef.current, em = emps[c];
     // มีรหัสยาวกว่าที่ขึ้นต้นเหมือนกัน (เช่น 1101 กับ 11011 แผนกเสริม): ไม่ไปต่อเอง ให้กดเลขต่อ หรือกดยืนยันรหัสนี้
-    if (em && !em.off && Object.keys(emps).some(k => k.length > c.length && k.startsWith(c))) { setSt('pick'); setMsg(''); return; }
+    if (em && !em.off && linkedTo(c)) { setSt('link'); setMsg(''); return; }
+    if (em && !em.off && longerOf(c)) { setSt('pick'); setMsg(''); return; }
     if (em && !em.off) { setSt('ok'); setMsg(`พบรหัสพนักงาน · ${em.fname} ${em.lname}`); setTimeout(() => { go(c, em); setCode(''); setSt(''); setMsg(''); }, 550); return; }
-    if (!em && Object.keys(emps).some(k => k.length > c.length && k.startsWith(c))) return;   // ยังกดไม่ครบ
+    if (!em && longerOf(c)) return;   // ยังกดไม่ครบ
     setSt('bad'); setMsg(em ? 'บัญชีนี้ปิดแล้ว ติดต่อแอดมิน' : 'ไม่พบรหัสพนักงานนี้ในระบบ'); setShake(k => k + 1);
     setTimeout(() => { setCode(''); setSt('bad0'); }, 900);
   };
   const press = k => {
     if (st === 'ok') return;
     if (k === 'abc') { setAbc(true); setTimeout(() => abcRef.current?.focus({ preventScroll: true }), 320); return; }
-    if (k === 'del') { if (st === 'bad') return; if (st === 'pick') setSt(''); setCode(c => c.slice(0, -1)); setSt(''); setMsg(''); return; }
+    if (k === 'del') { if (st === 'bad') return; if (st === 'pick' || st === 'link') setSt(''); setCode(c => c.slice(0, -1)); setSt(''); setMsg(''); return; }
     if (st === 'bad' || code.length >= 10) return;
+    if (st === 'link') return;
     if (st === 'bad0' || st === 'pick') { setSt(''); setMsg(''); }
     const c = code + k; setCode(c); if (c.length >= 4) check(c);
   };
@@ -2819,7 +2832,7 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
     setBusy(true); let r = null;
     try { r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'login', payload: { empId: cid, password: em0 ? '' : password } }) }).then(x => x.json()); } catch (er) {}
     setBusy(false);
-    if (!r || r.status !== 'success') { const m = r?.message || 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง';
+    if (!r || r.status !== 'success') { const m1 = r?.message || 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง', m = /^LINKED:/.test(m1) ? `บัญชีนี้เป็นแผนกเสริม ใช้รหัสหลัก ${m1.slice(7)}` : m1;
       if (em0) { setSt('bad0'); setMsg(m); setCode(''); return; }
       setErr(m); if (r) { setPwShake(k => k + 1); setPassword(''); } return; }
     try { remember ? localStorage.setItem('rt_emp', cid) : localStorage.removeItem('rt_emp'); } catch (er) {}
@@ -2832,7 +2845,7 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
   // กดครบตามจำนวนหลักรหัสผ่านของคนนั้น = เข้าสู่ระบบเอง (แบบแอปธนาคาร)
   useEffect(() => { if (step === 'pw' && !pwKb && emp?.pl && password.length === emp.pl && !busy) submit(); }, [password]);
   // เปิดแอปแล้วข้ามมาหน้ารหัสผ่าน (จดจำรหัสไว้): พอข้อมูลโหลดเสร็จ ตั้งค่าตามบัญชีนั้น
-  useEffect(() => { if (!ready || step !== 'pw' || !emp) return; if (!emp.hasPw) go(id, emp); else if (emp.pn === false) setPwKb(true); }, [ready]);
+  useEffect(() => { if (!ready || step !== 'pw' || !emp) return; if (linkedTo(id) || !emp.hasPw) go(id, emp); else if (emp.pn === false) setPwKb(true); }, [ready]);
   const padKeys = (on, abcL, h) => ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'abc', '0', 'del'].map(k => k === 'abc'
     ? <button key={k} type="button" onClick={() => on(k)} aria-label={abcL} className={`${h} rounded-[20px] text-sm text-slate-500 active:bg-slate-100`}>ABC</button>
     : k === 'del' ? <button key={k} type="button" onClick={() => on(k)} aria-label="ลบ" className={`${h} rounded-[20px] text-slate-600 active:bg-slate-100 flex items-center justify-center`}><svg width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M9 2h16a1 1 0 011 1v16a1 1 0 01-1 1H9l-7-9z" /><path d="M13 7l7 8M20 7l-7 8" /></svg></button>
@@ -2857,6 +2870,10 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
           {st === 'pick' && employees[code] && <div className="mt-1 flex flex-col items-center gap-1.5 text-center">
             <p className="text-[13px] text-slate-500">กดเลขต่อหากใช้รหัสแผนกเสริม หรือ</p>
             <button type="button" onClick={() => { const em = employees[code]; setSt('ok'); setTimeout(() => { go(code, em); setCode(''); setSt(''); }, 250); }} className="h-10 px-4 rounded-full bg-primary/10 text-primary text-sm font-semibold">เข้าด้วยรหัส {code} · {employees[code].fname} {employees[code].lname}</button>
+          </div>}
+          {st === 'link' && employees[code] && employees[employees[code].link] && <div className="mt-1 flex flex-col items-center gap-1.5 text-center">
+            <p className="text-[13px] text-slate-500">รหัส {code} เป็นบัญชีแผนกเสริม ใช้รหัสหลัก {employees[code].link}</p>
+            <button type="button" onClick={() => { const mid = employees[code].link, em = employees[mid]; setSt('ok'); setTimeout(() => { go(mid, em); setCode(''); setSt(''); }, 250); }} className="h-10 px-4 rounded-full bg-primary/10 text-primary text-sm font-semibold">เข้าด้วยรหัส {employees[code].link} · {employees[employees[code].link].fname} {employees[employees[code].link].lname}</button>
           </div>}
           <label className="mt-2 flex items-center justify-center gap-2 text-[13px] text-slate-500 min-h-[40px] cursor-pointer"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="w-[18px] h-[18px]" style={{ accentColor: 'rgb(var(--primary))' }} />จดจำรหัสพนักงานในเครื่องนี้</label>
           <div className="mt-auto md:mt-8 mb-[max(20px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2.5">{padKeys(press, 'พิมพ์รหัสที่มีตัวอักษร', 'h-[62px]')}          </div>
@@ -3005,25 +3022,37 @@ function SlideClock({ out, label, onDone }) {
   </>);
 }
 
-function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt, v2, swaps, isManager, onQuick }) {
-  const [type, setType] = useState(null), [picEdit, setPicEdit] = useState(false);
+function ActionPanelView({ leave, user, now, records, setRecords, schedules, avatar, mirror, scanPic, hasPic, canPic, onPic, setTab, onForm, syncedAt, v2, swaps, isManager, onQuick, subs = [], employees = {} }) {
+  const [type, setType0] = useState(null), [picEdit, setPicEdit] = useState(false), [actAs, setActAs] = useState(null), [pickAcct, setPickAcct] = useState(null);
+  const ids = [user.id, ...subs.map(x => x.id)], deptOf = id => id === user.id ? user.dept : (employees[id]?.dept || '');
+  // ลงเวลาเวรแผนกเสริม: เลือกบัญชีที่มีกะค้างอยู่ (หลายบัญชี = ให้เลือก) แล้วเปิดหน้าสแกนในนามบัญชีนั้น
+  const pendOf = id => { const { date, shifts } = resolveTarget(now, schedules, id), done = records.filter(r => r.empId === id && r.date === date).map(r => r.shiftId); return shifts.filter(x => x && !NON_WORK.includes(x) && !done.includes(x)); };
+  const setType = t => {
+    if (!t || !subs.length) { setActAs(null); setType0(t); return; }
+    if (t === 'out') { const o = records.find(r => ids.includes(r.empId) && !r.timeOut && (r.date === fmtInput(now) || (now.getHours() <= 8 && r.date === fmtInput(new Date(now.getTime() - 864e5))))); setActAs(o ? o.empId : null); setType0('out'); return; }
+    const c = ids.filter(id => pendOf(id).length);
+    if (c.length > 1) { setPickAcct(c); return; }
+    setActAs(c[0] && c[0] !== user.id ? c[0] : null); setType0('in');
+  };
   const hmm = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
   useEffect(() => { onForm(type || false); return () => onForm(false); }, [type]);   // 'in' | 'out' — หน้าออกงานใช้แถบสีแดง
   const fest = festivalFor(now);
   // ป้ายสถานะของวันนี้
   const today = fmtInput(now), yest = fmtInput(new Date(now.getTime() - 864e5));
-  const open = records.find(r => r.empId === user.id && !r.timeOut && (r.date === today || (now.getHours() <= 8 && r.date === yest)));
-  const last = !open && records.filter(r => r.empId === user.id && r.date === today && r.timeOut).sort((a, b) => b.id.localeCompare(a.id))[0];
-  const todayShifts = shiftsOf(schedules, today, user.id).filter(s => SHIFT_TYPES[s]);
+  const open = records.find(r => ids.includes(r.empId) && !r.timeOut && (r.date === today || (now.getHours() <= 8 && r.date === yest)));
+  const last = !open && records.filter(r => ids.includes(r.empId) && r.date === today && r.timeOut).sort((a, b) => b.id.localeCompare(a.id))[0];
+  const todayL = ids.flatMap(id => shiftsOf(schedules, today, id).filter(s => SHIFT_TYPES[s]).map(c => ({ c, id })));
+  const todayShifts = todayL.map(x => x.c + (x.id !== user.id ? ` (${deptOf(x.id)})` : ''));
   const chip = open ? ['green', `เข้างานแล้ว ${displaySafeTime(open.timeIn)} · กะ ${SHIFT_TYPES[open.shiftId]?.label || open.shiftId}`]
     : last ? ['slate', `ออกงานแล้ว ${displaySafeTime(last.timeOut)}`]
     : todayShifts.length ? ['amber', `วันนี้เวร ${todayShifts.join(', ')} · ยังไม่ได้ลงเวลา`] : ['slate', 'วันนี้ไม่มีเวร'];
   const CHIP_CLS = { green: 'bg-emerald-100 text-emerald-800', amber: 'bg-amber-100 text-amber-800', slate: 'bg-slate-100 text-slate-700' };
   // ปุ่มหลัก: ยังไม่เข้างาน = ลงเวลาเข้า · เข้างานอยู่ = ลงเวลาออก (อีกปุ่มเล็กลง ยังกดได้)
   const main = open ? 'out' : 'in';
-  const tp = !open && todayShifts.map(c => ({ c, ...shWin(today, c) })).sort((a, b) => a.s - b.s).find(o => o.e > now && !records.some(r => r.empId === user.id && r.date === today && r.shiftId === o.c));
+  const tp = !open && todayL.map(x => ({ ...x, ...shWin(today, x.c) })).sort((a, b) => a.s - b.s).find(o => o.e > now && !records.some(r => r.empId === o.id && r.date === today && r.shiftId === o.c));
   const hint = tp ? (tp.s > now ? ['text-slate-600', `เริ่มกะ ${tp.c} เวลา ${hm(SHIFT_TYPES[tp.c].start)} น. · อีก ${durTxt(tp.s - now)}`] : ['text-rose-700', `เลยเวลาเริ่มกะ ${tp.c} มา ${durTxt(now - tp.s)}`]) : null;
-  const nx = nextShiftOf(schedules, user.id, tp ? tp.s : now, records);
+  const nx = ids.map(id => { const n = nextShiftOf(schedules, id, tp ? tp.s : now, records); return n && { ...n, id }; }).filter(Boolean).sort((a, b) => a.s - b.s)[0] || null;
+  const subTag = id => id && id !== user.id ? ` · ${deptOf(id)}` : '';
   const nextBtn = (cls = 'mt-3') => (
       <button onClick={() => setTab('calendar')} className={`${cls} w-full flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-slate-100 transition-colors`}>
         {nx ? <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center leading-none">
@@ -3031,13 +3060,24 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
         </div> : <div className="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400"><i className="fa-regular fa-calendar" aria-hidden="true"></i></div>}
         <div className="flex-1 min-w-0">
           <p className="text-xs font-semibold text-slate-500">เวรถัดไป{nx ? ` · ${relDay(nx.d, today)}` : ''}</p>
-          <p className="text-[15px] font-bold text-slate-800 truncate">{nx ? `กะ ${nx.c} · ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)} น.` : 'ยังไม่มีเวรที่ประกาศล่วงหน้า'}</p>
+          <p className="text-[15px] font-bold text-slate-800 truncate">{nx ? `กะ ${nx.c} · ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)} น.${subTag(nx.id)}` : 'ยังไม่มีเวรที่ประกาศล่วงหน้า'}</p>
         </div>
         <span className="text-xs font-bold text-primary whitespace-nowrap">ตารางเวร <i className="fa-solid fa-chevron-right ml-0.5" aria-hidden="true"></i></span>
       </button>);
   // หน้าลงเวลาแบบใหม่ (ทดลอง 29/12/69-ช): การ์ดลงเวลา + เมนูลัด + เวรถัดไป + คำขอของฉัน · ขั้นตอนลงเวลาเข้า/ออกเหมือนเดิม
+  const acctPicker = pickAcct && <ToBody><div className="fixed inset-0 z-[300] bg-slate-900/50 flex items-end sm:items-center justify-center" onClick={() => setPickAcct(null)}>
+    <div role="dialog" aria-modal="true" aria-labelledby="acp-t" className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-[max(20px,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
+      <h3 id="acp-t" className="text-lg font-semibold text-slate-800">เลือกกะที่จะลงเวลา</h3>
+      <p className="text-sm text-slate-500">วันนี้มีเวรมากกว่า 1 แผนก</p>
+      <div className="mt-3 space-y-2">{pickAcct.map(id => { const sh = pendOf(id); return <button key={id} type="button" onClick={() => { setPickAcct(null); setActAs(id === user.id ? null : id); setType0('in'); }} className="w-full flex items-center gap-3 rounded-2xl border-[1.5px] border-slate-200 hover:border-primary p-3 text-left">
+        <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-lg font-semibold ${id === user.id ? 'bg-primary/10 text-primary' : 'bg-teal-50 text-teal-700'}`}>{sh[0]}</span>
+        <span className="flex-1 min-w-0"><span className="block font-semibold text-slate-800">{sh.map(c => SHIFT_TYPES[c] ? `${c} ${hm(SHIFT_TYPES[c].start)}–${hm(SHIFT_TYPES[c].end)}` : c).join(', ')}</span>
+          <span className="block text-xs text-slate-500">{deptOf(id)} · {id === user.id ? 'แผนกหลัก' : 'แผนกเสริม'}</span></span>
+        <i className="fa-solid fa-chevron-right text-slate-400" aria-hidden="true"></i></button>; })}</div>
+      <button type="button" onClick={() => setPickAcct(null)} className="mt-3 w-full h-11 rounded-xl border border-slate-200 font-semibold text-slate-700">ยกเลิก</button>
+    </div></div></ToBody>;
   if (!type && v2) {
-    const cur = open ? { c: open.shiftId, d: open.date } : tp ? { c: tp.c, d: today } : todayShifts[0] ? { c: todayShifts[0], d: today } : null;
+    const cur = open ? { c: open.shiftId, d: open.date } : tp ? { c: tp.c, d: today } : todayL[0] ? { c: todayL[0].c, d: today } : null;
     const w = cur && shWin(cur.d, cur.c), sh = cur && SHIFT_TYPES[cur.c];
     const hrs = w ? Math.round((w.e - w.s) / 36e5 * 10) / 10 : 0, pct = open && w ? Math.max(0, Math.min(1, (now - w.s) / (w.e - w.s))) : 0;
     const admin = user.dept === 'ADMIN';
@@ -3055,6 +3095,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
     const reqs = [...lvIt, ...swIt].sort((a, b) => b.p - a.p).slice(0, 3);
     return (
       <div className="rt-kan max-w-md mx-auto pb-4 space-y-3">
+        {acctPicker}
         {picEdit && <AvatarEditor user={user} hasPic={hasPic} onClose={() => setPicEdit(false)} onSaved={v => { setPicEdit(false); onPic && onPic(v); }} />}
         <section aria-label="ลงเวลา" className="rounded-[26px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)] p-[18px] overflow-hidden" style={{ backgroundImage: 'linear-gradient(145deg, #ffffff 35%, rgb(var(--primary) / 0.07))' }}>
           <div className="flex gap-2">
@@ -3103,7 +3144,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
       </div>
     );
   }
-  if (!type) return (
+  if (!type) return (<>{acctPicker}
     <div className="rt-kan -mx-4 sm:mx-auto sm:max-w-md mt-[60px] bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] px-6 pb-16 sm:pb-8 min-h-[calc(100dvh-14rem)] sm:min-h-0 sm:mb-8 flex flex-col items-center">
       <div className="relative -mt-[72px] mb-3 shrink-0">
         <button type="button" disabled={!canPic} onClick={() => setPicEdit(true)} aria-label="เปลี่ยนรูปโปรไฟล์" className="block w-[144px] h-[144px] rounded-full border-[5px] border-white overflow-hidden bg-slate-100 shadow-lg disabled:cursor-default">
@@ -3124,9 +3165,9 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
         if (open) {
           const w = shWin(open.date, open.shiftId), tin = new Date(`${open.date}T${String(open.timeIn || '').slice(0, 5) || '00:00'}:00`);
           const worked = Math.max(0, now - (isNaN(tin) ? (w ? w.s : now) : tin));
-          cells = [C('เข้างาน', displaySafeTime(open.timeIn).replace(' น.', ''), 'text-emerald-700'), C(`กะ ${open.shiftId}`, shT(open.shiftId)), C('ทำงานแล้ว', `${hmm(worked)} ชม.`)];
+          cells = [C('เข้างาน', displaySafeTime(open.timeIn).replace(' น.', ''), 'text-emerald-700'), C(`กะ ${open.shiftId}${subTag(open.empId)}`, shT(open.shiftId)), C('ทำงานแล้ว', `${hmm(worked)} ชม.`)];
           if (w) bar = Math.max(0, Math.min(1, (now - w.s) / (w.e - w.s)));
-        } else if (tp) cells = [C('กะวันนี้', tp.c), C('เวลา', shT(tp.c)), tp.s > now ? C('เริ่มในอีก', durTxt(tp.s - now)) : C('เลยเวลามา', durTxt(now - tp.s), 'text-rose-700')];
+        } else if (tp) cells = [C(`กะวันนี้${subTag(tp.id)}`, tp.c), C('เวลา', shT(tp.c)), tp.s > now ? C('เริ่มในอีก', durTxt(tp.s - now)) : C('เลยเวลามา', durTxt(now - tp.s), 'text-rose-700')];
         else if (last) cells = [C('ออกงานแล้ว', displaySafeTime(last.timeOut).replace(' น.', '')), C(`กะ ${last.shiftId}`, shT(last.shiftId)), C('วันนี้', 'ครบแล้ว', 'text-emerald-700')];
         return <div className="w-full mb-4 rounded-[18px] border border-slate-200 px-1 pt-2.5 pb-2.5">
           {cells ? <div className="grid grid-cols-3">{cells}</div> : <p className="text-center text-[15px] text-slate-600 py-1">{todayShifts.length ? `วันนี้เวร ${todayShifts.join(', ')} · ลงเวลาครบแล้ว` : 'วันนี้ไม่มีเวร'}</p>}
@@ -3137,13 +3178,14 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
       <button onClick={() => setType(main === 'out' ? 'in' : 'out')} className="mt-2 h-10 px-4 rounded-xl text-slate-600 text-sm hover:bg-slate-50 transition-colors inline-flex items-center gap-2"><i className={`fa-solid ${main === 'out' ? 'fa-repeat' : 'fa-right-from-bracket'} text-slate-400`} aria-hidden="true"></i>{main === 'out' ? 'ลงเวลาเข้ากะอื่น' : 'ลงเวลาออก'}</button>
       <button onClick={() => setTab('calendar')} className="mt-3 w-full flex items-center gap-2 border-t border-slate-100 pt-3 pb-1 text-left text-[14px] whitespace-nowrap">
         <span className="text-xs text-slate-400 shrink-0">เวรถัดไป</span>
-        <span className="flex-1 min-w-0 truncate font-semibold text-slate-800">{nx ? `${SW_WD[nx.s.getDay()]}. ${nx.s.getDate()} ${TH_MON_S[nx.s.getMonth()]} · ${nx.c} ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)}` : 'ยังไม่มีเวรที่ประกาศล่วงหน้า'}</span>
+        <span className="flex-1 min-w-0 truncate font-semibold text-slate-800">{nx ? `${SW_WD[nx.s.getDay()]}. ${nx.s.getDate()} ${TH_MON_S[nx.s.getMonth()]} · ${nx.c} ${hm(SHIFT_TYPES[nx.c].start)}–${hm(SHIFT_TYPES[nx.c].end)}${subTag(nx.id)}` : 'ยังไม่มีเวรที่ประกาศล่วงหน้า'}</span>
         <i className="fa-solid fa-chevron-right text-xs text-primary" aria-hidden="true"></i><span className="sr-only">ไปที่ตารางเวร</span>
       </button>
       <p className="mt-3 text-[11px] text-slate-400">อัปเดต {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · {APP_BUILD}</p>
-    </div>
+    </div></>
   );
-  const props = { user, now, records, setRecords, avatar: scanPic || avatar, onBack: () => setType(null), onDone: () => setType(null) };   // หน้าลงเวลาเข้า/ออก: รูปสแกนล่าสุด
+  const actUser = actAs && actAs !== user.id ? { ...user, id: actAs, dept: deptOf(actAs), level: employees[actAs]?.level || user.level } : user;
+  const props = { allIds: ids, subDept: actUser !== user ? actUser.dept : '', user: actUser, now, records, setRecords, avatar: scanPic || avatar, onBack: () => setType(null), onDone: () => setType(null) };   // หน้าลงเวลาเข้า/ออก: รูปสแกนล่าสุด
   return (
     <div className="max-w-md mx-auto">
       {type === 'in' ? <ClockInModule {...props} schedules={schedules} /> : <ClockOutModule {...props} />}
@@ -3151,7 +3193,7 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
   );
 }
 
-function ClockInModule({ user, now, records, setRecords, schedules, onDone, onBack, avatar }) {
+function ClockInModule({ user, now, records, setRecords, schedules, onDone, onBack, avatar, subDept = '', allIds }) {
   const [shift, setShift] = useState(''), [valid, setValid] = useState([]), [loc, setLoc] = useState('checking'), [pos, setPos] = useState(null), [gps, setGps] = useState(null);
   const [cam, setCam] = useState(false), [scanning, setScanning] = useState(false), [result, setResult] = useState(null), [err, setErr] = useState('');
   const vref = useCamera(cam && !result && loc === 'ok', () => { setErr('ไม่สามารถเปิดกล้องได้ โปรดตรวจสอบการอนุญาต'); setCam(false); });
@@ -3163,7 +3205,7 @@ function ClockInModule({ user, now, records, setRecords, schedules, onDone, onBa
 
   useEffect(() => {
     const today = fmtInput(now);
-    const active = records.find(r => r.empId === user.id && !r.timeOut && (r.date === today || (now.getHours() <= 8 && r.date === fmtInput(new Date(now.getTime() - 864e5)))));
+    const active = records.find(r => (allIds || [user.id]).includes(r.empId) && !r.timeOut && (r.date === today || (now.getHours() <= 8 && r.date === fmtInput(new Date(now.getTime() - 864e5)))));
     if (active) { setErr(`ค้างลงเวลาออกกะ "${SHIFT_TYPES[active.shiftId]?.label || active.shiftId}"`); setLoc('error'); return; }
     const { date, shifts } = resolveTarget(now, schedules, user.id);
     const done = records.filter(r => r.empId === user.id && r.date === date).map(r => r.shiftId);
@@ -3228,7 +3270,7 @@ function ClockInModule({ user, now, records, setRecords, schedules, onDone, onBa
           <label className={LABEL}>เลือกกะที่จะลงเวลา</label>
           <select value={shift} onChange={e => setShift(e.target.value)} className={`${FIELD} focus:border-primary`}>{valid.map(k => <option key={k} value={k}>{SHIFT_TYPES[k]?.label || k}</option>)}</select>
         </div>}
-        {shift ? <ShiftPills code={shift} /> : <div className="w-full p-3.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-500 text-sm font-medium text-center">ไม่พบตารางเวรที่ลงได้</div>}
+        {shift ? <ShiftPills code={shift} dept={subDept} /> : <div className="w-full p-3.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-500 text-sm font-medium text-center">ไม่พบตารางเวรที่ลงได้</div>}
         <CameraBox active={cam} vref={vref} onOpen={() => setCam(true)} disabled={loc !== 'ok' || !valid.length || already} label="เปิดกล้องสแกนใบหน้า" found={faceOk} ready={ready} dbg={dbg} prog={prog} saving={scanning} />
         {cam && <ScanHint scanning={scanning} />}
         {loc === 'error' && gps && <button onClick={checkLocation} className="mx-auto flex items-center gap-2 h-11 px-5 rounded-full border border-slate-300 text-slate-600 text-sm font-bold"><i className="fa-solid fa-location-crosshairs"></i>ตรวจพิกัดอีกครั้ง</button>}
@@ -3239,7 +3281,7 @@ function ClockInModule({ user, now, records, setRecords, schedules, onDone, onBa
   );
 }
 
-function ClockOutModule({ user, now, records, setRecords, onDone, onBack, avatar }) {
+function ClockOutModule({ user, now, records, setRecords, onDone, onBack, avatar, subDept = "" }) {
   const [outDate, setOutDate] = useState(fmtInput(now)), [found, setFound] = useState(null), [err, setErr] = useState('');
   const [cam, setCam] = useState(false), [scanning, setScanning] = useState(false), [warn, setWarn] = useState(false), [ok, setOk] = useState(null);
   const vref = useCamera(cam && !ok, () => { setErr('ไม่สามารถเข้าถึงกล้องได้'); setCam(false); });
@@ -3291,7 +3333,7 @@ function ClockOutModule({ user, now, records, setRecords, onDone, onBack, avatar
           <input id="out-date" type="date" value={outDate} onChange={e => { setOutDate(e.target.value); search(e.target.value); }} className={`${FIELD} min-w-0 max-w-full block appearance-none focus:border-secondary`} />
         </div>
         {!found ? <div className="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 text-slate-500 text-sm font-medium">ไม่พบประวัติเข้างานของวันที่เลือก</div> : (<>
-          <ShiftPills code={found.shiftId} note={`เข้า ${displaySafeTime(found.timeIn)}`} />
+          <ShiftPills code={found.shiftId} dept={subDept} note={`เข้า ${displaySafeTime(found.timeIn)}`} />
           <CameraBox active={cam} vref={vref} onOpen={() => setCam(true)} label="เปิดกล้องสแกนหน้า" found={faceOk} ready={ready} dbg={dbg} prog={prog} saving={scanning} />
           {cam && <ScanHint scanning={scanning} />}
           {warn ? (
@@ -3345,14 +3387,19 @@ const StatCard = ({ icon, tone = 'text-primary', title, value, sub }) => (
   </div>
 );
 
-function MyCalendarView({ user, schedules, employees = {}, records = [], settings, swaps = [], reload = async () => {}, ensureRange }) {
+function MyCalendarView({ user, schedules, employees = {}, records = [], settings, swaps = [], reload = async () => {}, ensureRange, subs = [] }) {
+  // บัญชีแผนกเสริม: แสดงเวรทุกแผนกรวมกัน (เวรแผนกเสริมมีป้ายชื่อแผนก) · สรุปเครดิต/OT คิดแยกบัญชีเหมือนเดิม
+  const subSh = ds => subs.flatMap(x => swWork(shiftsOf(schedules, ds, x.id)).map(c => ({ c, id: x.id, dept: x.dept })));
+  const allSh = ds => [...shiftsOf(schedules, ds, user.id), ...subSh(ds).map(o => o.c)];
+  const recIds = [user.id, ...subs.map(x => x.id)];
   const [cur, setCur] = useState(new Date()), [sel, setSel] = useState(fmtInput(new Date())), [mode, setMode] = useState('week');
   const y = cur.getFullYear(), m = cur.getMonth(), todayStr = fmtInput(new Date()), ym = `${y}-${pad(m + 1)}`;
   useEffect(() => { ensureRange && ensureRange(`${ym}-01`, `${ym}-28`); }, [ym]);   // เดือนเก่า: ดึงประวัติลงเวลาเพิ่ม
   // ประวัติลงเวลา (รวมจากหน้า "ประวัติ" เดิม): จุดสีใต้เวร + รายละเอียดเมื่อแตะวัน + สรุปเดือนแบบแถบเดียว
   const byDate = {};
-  records.forEach(r => { if (r.empId === user.id) (byDate[r.date] = byDate[r.date] || []).push(r); });
-  const dayStat = ds => { const rs = byDate[ds]; if (!rs?.length) return null;
+  const byAll = {};
+  records.forEach(r => { if (r.empId === user.id) (byDate[r.date] = byDate[r.date] || []).push(r); if (recIds.includes(r.empId)) (byAll[r.date] = byAll[r.date] || []).push(r); });
+  const dayStat = ds => { const rs = byAll[ds]; if (!rs?.length) return null;
     return rs.some(r => !r.timeOut && ds < todayStr) ? 'miss' : rs.some(r => r.isLate) ? 'late' : rs.some(r => !r.timeOut) ? 'open' : 'ok'; };
   const DOT = { ok: 'bg-emerald-500', late: 'bg-amber-500', miss: 'bg-rose-600', open: 'bg-slate-400' };
   const mine = Object.keys(byDate).filter(d => d.startsWith(ym)).flatMap(d => byDate[d]);
@@ -3367,7 +3414,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
   const f3s = n => +(+n).toFixed(3), otM = otOf(user.id, credit, sumWork);
   const nOn = new Set(mine.filter(r => !r.isLate).map(r => r.date)).size, nLate = mine.filter(r => r.isLate).length;
   const nMiss = new Set(mine.filter(r => !r.timeOut && r.date < todayStr).map(r => r.date)).size;
-  const selRecs = (byDate[sel] || []).slice().sort((a, b) => String(a.timeIn).localeCompare(String(b.timeIn)));
+  const selRecs = (byAll[sel] || []).slice().sort((a, b) => String(a.timeIn).localeCompare(String(b.timeIn)));
   // แถบสัปดาห์ (จันทร์-อาทิตย์): สัปดาห์นี้ / สัปดาห์หน้า
   const t0 = new Date(), mon = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - ((t0.getDay() + 6) % 7) + (mode === 'next' ? 7 : 0));
   const week = Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
@@ -3381,11 +3428,11 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
   const linePts = cum.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' '), f3 = n => +(+n).toFixed(3);
   const blanks = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
   const isLeave = s => NON_WORK.includes(s);
-  const selShifts = shiftsOf(schedules, sel, user.id), selLeaveTime = schedules[sel]?.[user.id]?.leaveTime || '';
+  const selSub = subSh(sel), selShifts = [...shiftsOf(schedules, sel, user.id), ...selSub.map(o => o.c)], selLeaveTime = schedules[sel]?.[user.id]?.leaveTime || '';
   const arrow = 'w-11 h-11 rounded-full bg-pink-50 text-pink-900 hover:bg-pink-100 flex items-center justify-center transition-colors';
   return (
     <div className="max-w-md mx-auto space-y-3">
-      <PageTitle sub={`แผนก ${user.dept}`} title="ตารางเวรของฉัน" />
+      <PageTitle sub={`แผนก ${user.dept}${subs.length ? ` · เสริม ${subs.map(x => x.dept).join(", ")}` : ""}`} title="ตารางเวรของฉัน" />
       <Sheet>
       <div className="flex gap-2 overflow-x-auto" role="group" aria-label="มุมมอง">
         {[['week', 'สัปดาห์นี้'], ['next', 'สัปดาห์หน้า'], ['month', 'ทั้งเดือน']].map(([k, l]) => (
@@ -3403,7 +3450,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
       </div>
       {mode !== 'month' && <div className="rt-anu grid grid-cols-7 gap-1.5">
         {week.map(dt => {
-          const ds = fmtInput(dt), sh = shiftsOf(schedules, ds, user.id), isT = ds === todayStr, isSel = ds === sel, wk = [0, 6].includes(dt.getDay());
+          const ds = fmtInput(dt), sh = allSh(ds), isT = ds === todayStr, isSel = ds === sel, wk = [0, 6].includes(dt.getDay());
           const main = sh.find(s => SHIFT_TYPES[s]) || sh[0] || '-';
           return (
             <button key={ds} onClick={() => setSel(ds)} aria-label={`${formatFullThaiDate(dt)} ${sh.join(', ') || 'ไม่มีเวร'}`} className={`rounded-2xl py-2 flex flex-col items-center gap-1 transition-all ${isT ? 'bg-primary text-white shadow-md' : isSel ? 'bg-pink-100 ring-2 ring-pink-300' : wk ? 'bg-slate-50' : 'bg-pink-50'}`}>
@@ -3428,7 +3475,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
         <div className="rt-anu grid grid-cols-7 gap-1">
           {Array.from({ length: blanks }, (_, i) => <div key={`b${i}`}></div>)}
           {Array.from({ length: days }, (_, i) => i + 1).map(day => {
-            const dateStr = ymd(y, m + 1, day), dayShifts = schedules[dateStr]?.[user.id]?.shifts || [];
+            const dateStr = ymd(y, m + 1, day), dayShifts = [...(schedules[dateStr]?.[user.id]?.shifts || []), ...subSh(dateStr).map(o => o.c)];
             const today = dateStr === todayStr, wk = [0, 6].includes(new Date(y, m, day).getDay());
             return (
               <button key={day} onClick={() => setSel(dateStr)} className={`min-h-[48px] rounded-lg text-xs text-slate-600 flex flex-col items-center gap-0.5 py-1 px-0.5 ${today ? 'bg-pink-50 outline outline-2 outline-pink-600' : dateStr === sel ? 'bg-white ring-2 ring-pink-300' : 'bg-slate-50'}`}>
@@ -3451,6 +3498,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
               <p className="text-[17px] font-bold text-slate-800 leading-tight">{SHIFT_TYPES[s] ? `${SHIFT_TYPES[s].start.replace(':', '.')} - ${SHIFT_TYPES[s].end.replace(':', '.')} น.` : s === 'Off' ? <>Off <span className="text-sm font-semibold text-slate-500">· วันหยุด</span></> : s}</p>
               {s === 'ลาชั่วโมง' && selLeaveTime && <p className="text-xs text-slate-500">ช่วงเวลาที่ลา {selLeaveTime.split(';').map(x => x.replace(/-/g, ' - ')).join(', ')} น.</p>}
             </div>
+            {i >= selShifts.length - selSub.length && <span className="text-xs font-bold text-teal-800 bg-teal-50 rounded-full px-2.5 py-1 whitespace-nowrap">{selSub[i - (selShifts.length - selSub.length)].dept}</span>}
             {SHIFT_TYPES[s] && <span className="text-xs font-bold text-emerald-800 bg-emerald-100 rounded-full px-2.5 py-1">เครดิต {SHIFT_TYPES[s].credit}</span>}
           </div>
         )) : <p className="text-sm font-semibold text-slate-500 py-2">ไม่มีเวรในวันนี้</p>}
@@ -3458,12 +3506,12 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
           const chip = r.isLate ? ['bg-amber-100 text-amber-800', `สาย ${r.lateMinutes} นาที`]
             : !r.timeOut ? (r.date < todayStr ? ['bg-rose-100 text-rose-800', 'ลืมลงเวลาออก'] : ['bg-slate-100 text-slate-700', 'ยังไม่ออก'])
             : ['bg-emerald-100 text-emerald-800', 'ตรงเวลา'];
-          const curSh = shiftsOf(schedules, r.date, user.id);
+          const curSh = shiftsOf(schedules, r.date, r.empId);
           const warn = !curSh.includes(r.shiftId) && (curSh.length ? `ตารางเวรเปลี่ยนเป็น ${curSh.join(', ')} แต่ลงเวลาไว้เป็น ${r.shiftId}` : `ไม่พบเวรของวันนี้ในตารางเวร (ลงเวลาไว้เป็น ${r.shiftId})`);
           return (
             <div key={r.id} className="rounded-xl bg-slate-50 px-3 py-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[14px] text-slate-800 min-w-0"><b>เข้า {displaySafeTime(r.timeIn)}</b> · <b>ออก {displaySafeTime(r.timeOut)}</b><span className="text-xs text-slate-500"> · {r.shiftId} · เครดิต {r.credit}</span></p>
+                <p className="text-[14px] text-slate-800 min-w-0"><b>เข้า {displaySafeTime(r.timeIn)}</b> · <b>ออก {displaySafeTime(r.timeOut)}</b><span className="text-xs text-slate-500"> · {r.shiftId}{r.empId !== user.id ? ` · ${employees[r.empId]?.dept || ''}` : ''} · เครดิต {r.credit}</span></p>
                 <span className={`text-xs font-bold rounded-full px-2.5 py-1 whitespace-nowrap ${chip[0]}`}>{chip[1]}</span>
               </div>
               {!r.timeOut && r.date < todayStr && <p className="mt-1 text-xs font-semibold text-rose-800">ลงย้อนหลังเองไม่ได้ · แจ้งหัวหน้าแผนกหรือ HR เพื่อแก้เวลาออก</p>}
@@ -4925,6 +4973,7 @@ const EmpAdmin = ({ user, reload, superUser = false }) => {
     if (e.orphan) return 'orphan';
     if (e.off) return lvOf(e) && !/inactive/i.test(lvOf(e).status) ? 'offlv' : 'off';
     if (!e.dept) return 'nodept';
+    if (e.link) return 'sub';   // บัญชีแผนกเสริม: ไม่ต้องมีบัญชีระบบลา (ใช้ของรหัสหลัก)
     if (e.dept === 'ADMIN') return 'admin';
     const l = lvOf(e); if (!l) return 'none';
     if (/inactive/i.test(l.status)) return 'lvoff';
@@ -4951,7 +5000,8 @@ const EmpAdmin = ({ user, reload, superUser = false }) => {
     offlv: ['fa-triangle-exclamation', 'bg-red-50 text-red-800 border-red-200', () => 'ลาออก แต่บัญชีระบบลายังเปิด'],
     lvoff: ['fa-ban', 'bg-slate-100 text-slate-600 border-slate-200', () => 'บัญชีระบบลาถูกปิด'],
     off: ['fa-ban', 'bg-slate-100 text-slate-600 border-slate-200', () => 'ลาออก'],
-    admin: ['fa-shield-halved', 'bg-slate-100 text-slate-600 border-slate-200', () => 'แอดมิน (ไม่มีบัญชีระบบลา)']
+    admin: ['fa-shield-halved', 'bg-slate-100 text-slate-600 border-slate-200', () => 'แอดมิน (ไม่มีบัญชีระบบลา)'],
+    sub: ['fa-link', 'bg-teal-50 text-teal-800 border-teal-200', e => 'แผนกเสริมของ ' + e.link]
   };
   const chip = e => { const [ic, cl, t] = ST[e.st]; return <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold ${cl}`}><i className={`fa-solid ${ic}`} aria-hidden="true"></i>{t(e)}</span>; };
   const openNew = () => setForm({ isNew: true, empId: '', fname: '', lname: '', dept: dept && dept !== 'ADMIN' ? dept : '', level: 'เจ้าหน้าที่', start: '', manage: '', password: '', createLeave: true });
@@ -4993,6 +5043,30 @@ const EmpAdmin = ({ user, reload, superUser = false }) => {
     const ok = await Swal.fire({ icon: active ? 'question' : 'warning', title: active ? 'เปิดบัญชีอีกครั้ง?' : 'ปิดบัญชี (ลาออก)?', text: active ? `${form.empId} จะเข้าระบบได้อีกครั้งทั้ง 2 ระบบ` : `${form.empId} จะเข้าระบบลงเวลาและระบบลาไม่ได้ · ประวัติลงเวลาและใบลายังอยู่ครบ`, showCancelButton: true, confirmButtonText: active ? 'เปิดบัญชี' : 'ปิดบัญชี', cancelButtonText: 'ยกเลิก', confirmButtonColor: active ? themeHex('p') : '#b91c1c' });
     if (!ok.isConfirmed) return;
     if (await after(await sendToGoogleSheet('empClose', { token: user.st, empId: form.empId, active }))) setForm(null);
+  };
+  // 01/01/70-ฑ: แผนกเสริม (รหัสเดียวขึ้นเวรได้หลายแผนก) · สร้างบัญชีแผนกเสริม = รหัสหลัก + เลขท้ายซ้ำ ไม่มีรหัสผ่าน (เข้าระบบด้วยรหัสหลัก)
+  const addSub = async () => {
+    const main = form.empId, esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const cands = d.emps.filter(e => e.id !== main && !e.off && !e.link && e.id.startsWith(main) && !d.emps.some(x => x.link === e.id));
+    const sel = 'width:100%;height:44px;border:1.5px solid #e2e8f0;border-radius:12px;padding:0 10px;font-size:15px;margin-top:4px';
+    const r = await Swal.fire({ title: 'เพิ่มแผนกเสริม', confirmButtonText: 'บันทึก', showCancelButton: true, cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p'), focusConfirm: false,
+      html: `<div style="text-align:left;font-size:14px">
+        <p style="color:#64748b;margin-bottom:10px">${esc(main)} · ${esc(form.fname)} ${esc(form.lname)} · แผนกหลัก ${esc(form.dept)}</p>
+        ${cands.length ? `<label style="font-weight:600">ผูกบัญชีที่มีอยู่<select id="sw-ex" style="${sel}"><option value="">— สร้างรหัสใหม่ —</option>${cands.map(e => `<option value="${esc(e.id)}">${esc(e.id)} · ${esc(e.dept)} · ${esc(e.level)}</option>`).join('')}</select></label><div style="height:10px"></div>` : ''}
+        <label style="font-weight:600">แผนกเสริม<select id="sw-dept" style="${sel}"><option value="">เลือกแผนก</option>${depts.filter(x => x !== 'ADMIN' && x !== form.dept).map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+        <div style="height:10px"></div>
+        <label style="font-weight:600">ระดับในแผนกเสริม<select id="sw-lv" style="${sel}">${EMP_LV.filter(x => x !== 'หัวหน้า').map(x => `<option ${x === 'Parttime' ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+        <p style="color:#64748b;font-size:12px;margin-top:10px">ระบบสร้างรหัสแผนกเสริมให้เอง (เช่น ${esc(main + main.slice(-1))}) ไม่ต้องตั้งรหัสผ่าน · พนักงานเข้าระบบด้วยรหัสหลัก ${esc(main)} · ค่าเวรคิดแยกตามแผนก</p></div>`,
+      preConfirm: () => { const ex = document.getElementById('sw-ex')?.value || '', dp = document.getElementById('sw-dept').value, lv = document.getElementById('sw-lv').value;
+        if (!ex && !dp) { Swal.showValidationMessage('กรุณาเลือกแผนกเสริม'); return false; } return { ex, dp, lv }; } });
+    if (!r.isConfirmed) return;
+    const res = await sendToGoogleSheet('empAddSub', { token: user.st, main, dept: r.value.dp, level: r.value.lv, existing: r.value.ex });
+    if (res?.status === 'success') { Swal.fire({ icon: 'success', title: 'เรียบร้อย', text: res.message || 'เพิ่มแผนกเสริมแล้ว', confirmButtonColor: themeHex('p') }); refresh(); }
+  };
+  const unlinkSub = async id => {
+    const ok = await Swal.fire({ icon: 'question', title: `ยกเลิกการผูก ${id}?`, text: 'บัญชีนี้จะกลับเป็นบัญชีปกติ (ตารางเวรและประวัติลงเวลายังอยู่)', showCancelButton: true, confirmButtonText: 'ยกเลิกการผูก', cancelButtonText: 'ปิด', confirmButtonColor: themeHex('p') });
+    if (!ok.isConfirmed) return;
+    if (await after(await sendToGoogleSheet('empUnlink', { token: user.st, empId: id }))) setForm(null);
   };
   const createSel = async () => {
     const ok = await Swal.fire({ icon: 'question', title: `สร้างบัญชีระบบลา ${pick.length} คน?`, html: 'ชื่อผู้ใช้ = รหัสพนักงาน · รหัสผ่านเดียวกับระบบลงเวลา<br>หัวหน้า = HOD · ป่วย 30 กิจ 3 · พักร้อนตามอายุงาน', showCancelButton: true, confirmButtonText: 'สร้างบัญชี', cancelButtonText: 'ยกเลิก', confirmButtonColor: themeHex('p') });
@@ -5092,6 +5166,13 @@ const EmpAdmin = ({ user, reload, superUser = false }) => {
               {lvNow ? <p className="leading-relaxed">บันทึกแล้ว แผนก{form.level === 'หัวหน้า' && !['HR', 'Admin'].includes(lvNow.role) ? ' และสิทธิ์ HOD' : ''} ในระบบลาจะปรับตามนี้{lvNow.department !== form.dept && lvNow.department ? ` (ตอนนี้ระบบลาเป็น "${lvNow.department}")` : ''}</p>
                 : <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" checked={!!form.createLeave} onChange={e => F('createLeave', e.target.checked)} className="w-4 h-4 mt-0.5 accent-pink-600" /><span><b>สร้างบัญชีระบบลาด้วย</b><br />ชื่อผู้ใช้ = รหัสพนักงาน · รหัสผ่านเดียวกัน · {form.level === 'หัวหน้า' ? 'สิทธิ์ HOD' : 'สิทธิ์ User'} · ป่วย 30 กิจ 3 · พักร้อนตามอายุงาน</span></label>}
             </div>}
+            {!form.isNew && !form.off && (() => { const me = byId[form.empId], subs = d.emps.filter(e => e.link === form.empId && !e.off);
+              if (me?.link) return <div className="pt-1"><p className={lab}>แผนกเสริม</p><div className="rounded-xl bg-teal-50 text-teal-900 px-3 py-2.5 text-sm flex items-center gap-2 flex-wrap"><i className="fa-solid fa-link" aria-hidden="true"></i><span className="flex-1 min-w-0">ผูกกับรหัสหลัก <b>{me.link}</b>{byId[me.link] ? ` · ${byId[me.link].dept}` : ''}</span><button onClick={() => unlinkSub(form.empId)} className="h-9 px-3 rounded-full bg-white border border-teal-200 text-xs font-bold">ยกเลิกการผูก</button></div>
+                <p className="text-xs text-slate-500 mt-2">ตั้งแต่ 1 ก.พ. 2570 เข้าระบบด้วยรหัสหลัก เวรของบัญชีนี้แสดงรวมในหน้าของรหัสหลัก</p></div>;
+              return <div className="pt-1"><p className={lab}>แผนกเสริม</p>
+                {subs.map(x => <div key={x.id} className="mb-2 rounded-xl border border-slate-200 px-3 py-2 text-sm flex items-center gap-2"><span className="text-xs font-bold text-teal-800 bg-teal-50 rounded-full px-2 py-0.5">{x.id}</span><span className="flex-1 min-w-0 truncate">{x.dept} · {x.level}</span><button onClick={() => unlinkSub(x.id)} className="h-9 px-3 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-600">ยกเลิกการผูก</button></div>)}
+                <button onClick={addSub} className={BTN}><i className="fa-solid fa-plus mr-1.5"></i>เพิ่มแผนกเสริม</button>
+                <p className="text-xs text-slate-500 mt-2">คนเดียวขึ้นเวรได้หลายแผนก ใช้รหัสหลักเข้าระบบ · ค่าเวรคิดแยกตามแผนก</p></div>; })()}
             {!form.isNew && <div className="pt-1"><p className={lab}>บัญชีและรหัสผ่าน</p><div className="flex gap-2 flex-wrap">
               <button onClick={reset} className={BTN}><i className="fa-solid fa-key mr-1.5"></i>รีเซ็ตรหัสผ่าน</button>
               {form.off ? <button onClick={() => close(true)} className={BTN}><i className="fa-solid fa-rotate-left mr-1.5"></i>เปิดบัญชีอีกครั้ง</button>
@@ -5920,6 +6001,12 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
         </div>
         <button onClick={() => setCellData({ ...cellData, shifts: [...cellData.shifts, ''] })} className="w-full p-2.5 border-2 border-dashed border-slate-300 text-slate-500 font-bold rounded-xl text-sm mb-4 hover:bg-slate-50 transition-colors">+ เพิ่มกะ</button>
         <p className="text-xs font-semibold text-slate-500 mb-3"><i className="fa-solid fa-circle-info mr-1"></i>กดตกลงแล้วแก้ช่องอื่นต่อได้เลย เสร็จแล้วกด "บันทึกฉบับร่าง" ครั้งเดียว</p>
+        {(() => { const oth = linkGroup(employees, cellData.empId).flatMap(g => swWork(shiftsOf(schedules, cellData.dateStr, g)).map(c => ({ c, dept: employees[g]?.dept || '' })));
+          if (!oth.length) return null; const clash = oth.filter(o => cellData.shifts.some(s => shOverlap(cellData.dateStr, s, o.c)));
+          return <div className={`rounded-xl px-3 py-2 mb-3 text-xs font-semibold ${clash.length ? 'bg-amber-50 text-amber-900' : 'bg-slate-50 text-slate-600'}`}>
+            <p>วันนี้มีเวรแผนกอื่น: {oth.map(o => `${o.c} (${o.dept})`).join(', ')}</p>
+            {clash.length > 0 && <p className="mt-0.5"><i className="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>เวลาทับกับ {clash.map(o => `${o.c} ${o.dept}`).join(', ')} · ตรวจสอบก่อนบันทึก</p>}
+          </div>; })()}
         <Actions onCancel={() => setCellData(null)} onOk={saveCell} okText="ตกลง" />
       </div></Modal>}
 
@@ -6156,7 +6243,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
             <tbody className="divide-y divide-slate-100 text-sm">
               {summaryMatrix.map(row => (
                 <tr key={row.empId} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="px-3 py-2 sticky left-0 bg-white z-10 border-r border-slate-100"><p className="font-semibold text-[14px] text-slate-800 leading-tight truncate">{row.fname}</p><p className="text-xs text-slate-400 truncate mt-0.5">{row.empId} • {row.level}</p></td>
+                  <td className="px-3 py-2 sticky left-0 bg-white z-10 border-r border-slate-100"><p className="font-semibold text-[14px] text-slate-800 leading-tight truncate">{row.fname}</p><p className="text-xs text-slate-400 truncate mt-0.5">{row.empId} • {row.level}</p>{linkOn() && employees[row.empId]?.link && <p className="mt-0.5"><span className="inline-block text-[11px] font-semibold text-teal-700 bg-teal-50 rounded-full px-1.5 py-px truncate max-w-full" title={`บัญชีแผนกเสริมของรหัส ${employees[row.empId].link} (${employees[employees[row.empId].link]?.dept || ''})`}>แผนกเสริม · {employees[row.empId].link}</span></p>}</td>
                   {daysArray.map(d => {
                     const wk = [0, 6].includes(new Date(my, mm - 1, d).getDay());
                     if (adminTab === 'schedules') {
@@ -6165,7 +6252,8 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
                         {swapDone.has(ds + '_' + row.empId) ? <div className="absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full print-hide" title="เปลี่ยนเวรจากคำขอที่อนุมัติแล้ว"></div>
                           : o?.isEdited && <div className="absolute top-1 right-1 w-1.5 h-1.5 bg-orange-400 rounded-full print-hide" title="แก้ไขจากค่าเดิม"></div>}
                         {swapCells.has(ds + '_' + row.empId) && <div className="absolute top-1 left-1 w-2 h-2 bg-sky-500 rounded-full print-hide" title="มีคำขอสลับเวรรออยู่"></div>}
-                        <div className="flex flex-col gap-0.5 items-center">{(o?.shifts || []).map((s, i) => <span key={i} className={`shift-chip px-1.5 py-0.5 rounded-lg text-xs font-medium ${/^off$/i.test(s) ? 'bg-red-50 text-red-600' : 'bg-primary/10 text-primary'}`}>{s}</span>)}</div></td>;
+                        <div className="flex flex-col gap-0.5 items-center">{(o?.shifts || []).map((s, i) => <span key={i} className={`shift-chip px-1.5 py-0.5 rounded-lg text-xs font-medium ${/^off$/i.test(s) ? 'bg-red-50 text-red-600' : 'bg-primary/10 text-primary'}`}>{s}</span>)}
+                          {linkGroup(employees, row.empId).flatMap(g => swWork(shiftsOf(schedules, ds, g)).map(s => <span key={g + s} title={`เวรแผนก ${employees[g]?.dept || ''} (ดูอย่างเดียว)`} className="print-hide px-1 py-px rounded-md text-[10px] font-medium text-slate-400 border border-dashed border-slate-300">{s}</span>))}</div></td>;
                     }
                     const { ui, absent } = row.shiftsByDay[d];
                     return <td key={d} className={`day-col px-0.5 py-1.5 text-center text-xs font-medium align-middle ${absent ? 'bg-red-50 ring-1 ring-inset ring-red-200' : ''} ${wk && !absent ? 'bg-pink-50/60' : ''}`}>
