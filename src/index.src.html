@@ -253,7 +253,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ฌ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ญ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -5958,7 +5958,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       )}
       {v2 && adminTab === 'summary' && filterDept && <MatrixCards rows={summaryMatrix} daysArray={daysArray} my={my} mm={mm} showLate={showLate} />}
       {isMatrix && filterDept && (
-        <div className={`bg-white border border-slate-200 rounded-2xl shadow-sm ${isMatrix ? 'print-hide' : 'print-table-wrapper'} ${v2 && adminTab === 'summary' ? 'max-sm:hidden' : ''}`}>
+        <div className={`bg-white border border-slate-200 rounded-2xl ${isMatrix ? 'print-hide' : 'print-table-wrapper'} ${v2 && adminTab === 'summary' ? 'max-sm:hidden' : ''}`}>
           {adminTab === 'schedules' && <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 border-b border-slate-100 text-xs font-semibold text-slate-500">
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-sky-500"></span>มีคำขอรออนุมัติ</span>
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>เปลี่ยนจากคำขอแล้ว</span>
@@ -5966,54 +5966,54 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
           </div>}
           <div className={`overflow-auto max-h-[70dvh] scroll-frame ${adminTab === 'schedules' ? 'rounded-b-2xl' : 'rounded-2xl'}`}>
           <table className="rt-anu min-w-full text-left" style={{ tableLayout: 'fixed' }}>
-            <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-30">
+            <thead className="bg-white border-b border-slate-200 sticky top-0 z-30">
               <tr>
-                <th rowSpan="2" className="px-2 py-3 font-extrabold text-slate-800 text-sm sticky left-0 bg-slate-50 z-20 border-r border-slate-200" style={{ width: '13%' }}>พนักงาน</th>
-                {daysArray.map(d => { const di = new Date(my, mm - 1, d).getDay(), wk = di === 0 || di === 6, hol = TH_HOLIDAYS[dayStr(d)]; return <th key={d} rowSpan="2" title={hol || undefined} className={`day-col px-1 py-1.5 text-center text-xs font-extrabold ${hol ? 'text-white bg-primary' : wk ? 'text-rose-600 bg-rose-50/50' : 'text-slate-500'}`}><span className="block text-xs font-semibold opacity-75">{dayName[di]}</span>{d}{hol && <span className="sr-only"> {hol}</span>}</th>; })}
-                <th colSpan={types.length} className="px-1 py-1.5 font-extrabold text-primary text-center bg-pink-50/50 border-l border-b border-pink-100 border-r border-slate-200 text-xs uppercase tracking-widest" style={{ width: `${types.length * 2.5}%` }}>สรุปกะเวร</th>
-                <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-slate-700 bg-slate-100/50 border-l border-slate-200" style={{ width: '4%' }}>รวม</th>
-                <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-slate-800 bg-slate-100/50 border-l border-slate-200" style={{ width: '4%' }}>ทำงาน</th>
-                <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-white bg-primary border-l border-pink-600" style={{ width: '4%' }}>OT</th>
-                {hasExtra && <th rowSpan="2" title="ขึ้นเวรวันที่ 31 ธ.ค. / 1 ม.ค. / 1 พ.ค. ได้เวรเพิ่มเท่าเครดิตกะ (แยกจากรวม / OT)" className="px-1 py-3 text-center text-xs font-extrabold text-amber-800 bg-amber-100 border-l border-amber-200" style={{ width: '4%' }}>เวร<br />Extra</th>}
-                {showLate && <th rowSpan="2" className="px-1 py-3 text-center text-xs font-extrabold text-red-700 bg-red-50 border-l border-red-200" style={{ width: '4%' }}>สาย<br />(นาที)</th>}
+                <th rowSpan="2" className="px-3 py-2.5 font-medium text-slate-500 text-[13px] sticky left-0 bg-white z-20 border-r border-slate-100" style={{ width: '13%' }}>พนักงาน</th>
+                {daysArray.map(d => { const di = new Date(my, mm - 1, d).getDay(), wk = di === 0 || di === 6, hol = TH_HOLIDAYS[dayStr(d)]; return <th key={d} rowSpan="2" title={hol || undefined} className={`day-col px-1 py-1.5 text-center text-[13px] font-medium ${hol ? 'text-primary bg-primary/10' : wk ? 'text-rose-500 bg-pink-50' : 'text-slate-600'}`}><span className="block text-[11px] font-normal text-slate-400">{dayName[di]}</span>{d}{hol && <span className="sr-only"> {hol}</span>}</th>; })}
+                <th colSpan={types.length} className="px-1 py-1.5 font-medium text-slate-500 text-center border-l border-b border-slate-100 text-xs" style={{ width: `${types.length * 2.5}%` }}>สรุปกะเวร</th>
+                <th rowSpan="2" className="px-1 py-3 text-center text-xs font-medium text-slate-500 border-l border-slate-100" style={{ width: '4%' }}>รวม</th>
+                <th rowSpan="2" className="px-1 py-3 text-center text-xs font-medium text-slate-500" style={{ width: '4%' }}>ทำงาน</th>
+                <th rowSpan="2" className="px-1 py-3 text-center text-xs font-medium text-slate-500" style={{ width: '4%' }}>OT</th>
+                {hasExtra && <th rowSpan="2" title="ขึ้นเวรวันที่ 31 ธ.ค. / 1 ม.ค. / 1 พ.ค. ได้เวรเพิ่มเท่าเครดิตกะ (แยกจากรวม / OT)" className="px-1 py-3 text-center text-xs font-medium text-slate-500" style={{ width: '4%' }}>เวร<br />Extra</th>}
+                {showLate && <th rowSpan="2" className="px-1 py-3 text-center text-xs font-medium text-slate-500" style={{ width: '4%' }}>สาย<br />(นาที)</th>}
               </tr>
-              <tr>{types.map(t => <th key={t} className="px-1 py-1 font-extrabold text-primary text-center bg-pink-50/50 border-x border-white text-xs">{t}</th>)}</tr>
+              <tr>{types.map(t => <th key={t} className="px-1 py-1 font-medium text-slate-500 text-center text-xs">{t}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {summaryMatrix.map(row => (
-                <tr key={row.empId} className="hover:bg-pink-50/30 transition-colors">
-                  <td className="px-2 py-2 sticky left-0 bg-white z-10 border-r border-slate-200"><p className="font-bold text-slate-800 leading-tight truncate">{row.fname}</p><p className="text-xs font-semibold text-slate-400 truncate mt-0.5">{row.empId} • {row.level}</p></td>
+                <tr key={row.empId} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="px-3 py-2 sticky left-0 bg-white z-10 border-r border-slate-100"><p className="font-semibold text-[14px] text-slate-800 leading-tight truncate">{row.fname}</p><p className="text-xs text-slate-400 truncate mt-0.5">{row.empId} • {row.level}</p></td>
                   {daysArray.map(d => {
                     const wk = [0, 6].includes(new Date(my, mm - 1, d).getDay());
                     if (adminTab === 'schedules') {
                       const ds = dayStr(d), o = schedules[ds]?.[row.empId];
-                      return <td key={d} onClick={() => openCell(row.empId, ds, o)} title={o?._pending ? 'แก้แล้ว ยังไม่บันทึก' : undefined} className={`day-col px-0.5 py-2 text-center cursor-pointer border-r border-slate-50 hover:bg-slate-100 transition-colors relative ${o?._pending ? 'bg-amber-50 ring-2 ring-inset ring-amber-400' : wk ? 'bg-rose-50/30' : ''}`}>
+                      return <td key={d} onClick={() => openCell(row.empId, ds, o)} title={o?._pending ? 'แก้แล้ว ยังไม่บันทึก' : undefined} className={`day-col px-0.5 py-2 text-center cursor-pointer hover:bg-slate-100 transition-colors relative ${o?._pending ? 'bg-amber-50 ring-2 ring-inset ring-amber-400' : wk ? 'bg-pink-50/60' : ''}`}>
                         {swapDone.has(ds + '_' + row.empId) ? <div className="absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full print-hide" title="เปลี่ยนเวรจากคำขอที่อนุมัติแล้ว"></div>
                           : o?.isEdited && <div className="absolute top-1 right-1 w-1.5 h-1.5 bg-orange-400 rounded-full print-hide" title="แก้ไขจากค่าเดิม"></div>}
                         {swapCells.has(ds + '_' + row.empId) && <div className="absolute top-1 left-1 w-2 h-2 bg-sky-500 rounded-full print-hide" title="มีคำขอสลับเวรรออยู่"></div>}
-                        <div className="flex flex-col gap-0.5 items-center">{(o?.shifts || []).map((s, i) => <span key={i} className="shift-chip bg-white text-slate-800 border border-slate-300 px-1 py-0.5 rounded shadow-sm text-xs font-bold">{s}</span>)}</div></td>;
+                        <div className="flex flex-col gap-0.5 items-center">{(o?.shifts || []).map((s, i) => <span key={i} className={`shift-chip px-1.5 py-0.5 rounded-lg text-xs font-medium ${/^off$/i.test(s) ? 'bg-red-50 text-red-600' : 'bg-primary/10 text-primary'}`}>{s}</span>)}</div></td>;
                     }
                     const { ui, absent } = row.shiftsByDay[d];
-                    return <td key={d} className={`day-col px-0.5 py-1.5 text-center text-xs font-bold border-r border-slate-50 align-middle ${absent ? 'bg-red-50 ring-1 ring-inset ring-red-200' : (ui.length ? 'bg-slate-50/40' : '')} ${wk && !ui.length ? 'bg-rose-50/30' : ''}`}>
-                      {ui.length ? <div className="flex flex-col gap-0.5 items-center justify-center my-0.5">{ui.map((e, i) => <span key={i} className={`shift-chip text-xs font-bold px-1 py-0.5 rounded border ${chipCls[e.type]}`} title={e.type === 'pending' ? 'กะล่วงหน้า/รอสแกน' : ''}>{e.shift}</span>)}</div> : <span className="text-slate-300">-</span>}</td>;
+                    return <td key={d} className={`day-col px-0.5 py-1.5 text-center text-xs font-medium align-middle ${absent ? 'bg-red-50 ring-1 ring-inset ring-red-200' : ''} ${wk && !absent ? 'bg-pink-50/60' : ''}`}>
+                      {ui.length ? <div className="flex flex-col gap-0.5 items-center justify-center my-0.5">{ui.map((e, i) => <span key={i} className={`shift-chip text-xs font-medium px-1.5 py-0.5 rounded-lg border ${chipCls[e.type]}`} title={e.type === 'pending' ? 'กะล่วงหน้า/รอสแกน' : ''}>{e.shift}</span>)}</div> : <span className="text-slate-300">-</span>}</td>;
                   })}
-                  {types.map(t => <td key={t} className="px-1 py-2 text-center font-bold text-primary bg-pink-50/30 border-x border-slate-50 text-xs">{row.shiftCounts[t] || 0}</td>)}
-                  <td className="px-1 py-2 text-center font-extrabold text-slate-800 bg-slate-50/50 border-l border-slate-200">{row.credit}</td>
-                  <td className="px-1 py-2 text-center font-bold text-slate-500 bg-slate-50/50 border-l border-slate-200 text-xs">{row.temp ? '-' : row.wd}</td>
-                  <td className="px-1 py-2 text-center font-extrabold text-primary bg-pink-50 border-l border-pink-100" title={row.temp ? 'รายวัน / Parttime: ยกยอดรวมมาเป็นเวรที่จ่าย' : undefined}>{row.temp ? row.credit : row.ot > 0 ? `+${row.ot}` : row.ot}</td>
-                  {hasExtra && <td className="px-1 py-2 text-center font-extrabold text-amber-800 bg-amber-50 border-l border-amber-200">{row.extra ? `+${row.extra}` : '-'}</td>}
-                  {showLate && <td className="px-1 py-2 text-center font-extrabold text-red-600 bg-red-50 border-l border-red-200">{row.late > 0 ? row.late : '-'}</td>}
+                  {types.map(t => <td key={t} className={`px-1 py-2 text-center text-xs ${row.shiftCounts[t] ? 'text-slate-700' : 'text-slate-300'} ${t === types[0] ? 'border-l border-slate-100' : ''}`}>{row.shiftCounts[t] || 0}</td>)}
+                  <td className="px-1 py-2 text-center font-semibold text-slate-800 border-l border-slate-100">{row.credit}</td>
+                  <td className="px-1 py-2 text-center text-slate-500 text-xs">{row.temp ? '-' : row.wd}</td>
+                  <td className={`px-1 py-2 text-center font-semibold ${!row.temp && row.ot < 0 ? 'text-red-600' : 'text-primary'}`} title={row.temp ? 'รายวัน / Parttime: ยกยอดรวมมาเป็นเวรที่จ่าย' : undefined}>{row.temp ? row.credit : row.ot > 0 ? `+${row.ot}` : row.ot}</td>
+                  {hasExtra && <td className="px-1 py-2 text-center font-semibold text-amber-700">{row.extra ? `+${row.extra}` : '-'}</td>}
+                  {showLate && <td className="px-1 py-2 text-center font-semibold text-red-600">{row.late > 0 ? row.late : '-'}</td>}
                 </tr>
               ))}
               {summaryMatrix.length > 0 && (
-                <tr className="bg-amber-50/80 border-t-2 border-amber-200">
-                  <td className="px-2 py-3 sticky left-0 bg-amber-50 z-10 border-r border-slate-200 font-extrabold text-slate-800 text-right text-xs">สรุปอัตรากำลัง/วัน</td>
+                <tr className="bg-slate-50 border-t border-slate-200">
+                  <td className="px-3 py-3 sticky left-0 bg-slate-50 z-10 border-r border-slate-100 font-medium text-slate-500 text-right text-xs">สรุปอัตรากำลัง/วัน</td>
                   {daysArray.map(d => {
                     const counts = getDaily(d), wk = [0, 6].includes(new Date(my, mm - 1, d).getDay());
-                    return <td key={d} className={`day-col px-0.5 py-1 text-center border-r border-slate-200 align-top ${wk ? 'bg-rose-50/50' : ''}`}>
-                      {Object.keys(counts).length ? <div className="flex flex-col gap-0.5 mt-1 pb-1">{Object.entries(counts).sort((a, b) => byCat(a[0], b[0])).map(([s, c]) => <div key={s} className="text-xs font-extrabold text-slate-700 leading-tight">{s}: <strong className="text-primary">{c}</strong></div>)}</div> : <span className="text-slate-300">-</span>}</td>;
+                    return <td key={d} className={`day-col px-0.5 py-1 text-center align-top ${wk ? 'bg-pink-50/60' : ''}`}>
+                      {Object.keys(counts).length ? <div className="flex flex-col gap-0.5 mt-1 pb-1">{Object.entries(counts).sort((a, b) => byCat(a[0], b[0])).map(([s, c]) => <div key={s} className="text-[11px] text-slate-500 leading-tight">{s} <strong className="font-semibold text-slate-800">{c}</strong></div>)}</div> : <span className="text-slate-300">-</span>}</td>;
                   })}
-                  <td colSpan={types.length + (showLate ? 4 : 3) + (hasExtra ? 1 : 0)} className="bg-amber-50 border-l border-slate-200"></td>
+                  <td colSpan={types.length + (showLate ? 4 : 3) + (hasExtra ? 1 : 0)} className="border-l border-slate-100"></td>
                 </tr>
               )}
             </tbody>
