@@ -293,7 +293,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '02/01/70-ก';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '02/01/70-ข';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2936,9 +2936,9 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
           <form onSubmit={submit} className="flex-1 flex flex-col min-h-0">
             <input type="text" name="username" autoComplete="username" value={id} readOnly hidden />
             <p className="mt-[min(24px,2.6dvh)] text-[20px] font-medium text-slate-700 text-center">{pwKb ? 'ใส่รหัสผ่าน' : 'ใส่รหัสผ่าน : PIN'} {emp && !hasPw && <span className="font-normal text-slate-400">(บัญชีนี้ไม่ต้องใช้รหัสผ่าน)</span>}</p>
-            {!pwKb && <div key={pwShake} role="status" aria-live="polite" aria-label={`กรอกรหัสผ่านแล้ว ${password.length} ตัว`} className={`h-10 mt-3 flex items-center justify-center gap-[22px] ${pwShake ? 'rt-shake' : ''}`}>
+            {!pwKb && <div key={pwShake} role="status" aria-live="polite" aria-label={`กรอกรหัสผ่านแล้ว ${password.length} ตัว`} className={`h-10 mt-3 flex items-center justify-center gap-[18px] ${pwShake ? 'rt-shake' : ''}`}>
               {showPw && password ? <span className="text-[30px] font-semibold tracking-[8px] text-slate-800">{password}</span>
-                : Array.from({ length: emp?.pl || Math.max(4, password.length) }, (_, i) => <span key={i} className={`w-6 h-6 rounded-full border-[2.5px] ${i < password.length ? 'rt-dot-on bg-primary border-primary' : 'border-slate-300'}`}></span>)}
+                : Array.from({ length: emp?.pl || Math.max(4, password.length) }, (_, i) => <span key={i} className={`w-[18px] h-[18px] rounded-full border-2 ${i < password.length ? 'rt-dot-on bg-primary border-primary' : 'border-slate-300'}`}></span>)}
             </div>}
             {pwKb && <div className="relative mt-3">
               <input ref={pwRef} id="login-pw" type={showPw ? 'text' : 'password'} placeholder="พิมพ์รหัสผ่าน" autoComplete="current-password" value={password} onChange={e => { setPassword(e.target.value); setErr(''); }} className="w-full h-[52px] border-[1.5px] border-slate-200 rounded-2xl pl-4 pr-14 text-base text-slate-800 bg-white outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" />
