@@ -262,7 +262,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ท';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ธ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2873,9 +2873,9 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
           </div>
           <h1 className="mt-[min(110px,14dvh)] text-[32px] leading-tight font-semibold text-slate-800">รักษ์สกล Time</h1>
           <p className="text-[18px] text-slate-500 mt-1">เข้าสู่ระบบเพื่อปฏิบัติงาน</p>
-          <p className="mt-[min(34px,4dvh)] mb-3.5 text-[19px] font-medium text-slate-700 text-center">กดรหัสพนักงาน</p>
+          <p className="mt-[min(34px,4dvh)] mb-3.5 text-[19px] font-medium text-slate-700 text-center">ใส่รหัสพนักงาน</p>
           <div key={shake} role="status" aria-live="polite" aria-label={`รหัสพนักงาน ${code.split('').join(' ') || 'ว่าง'}`} className={`flex gap-3 justify-center ${shake ? 'rt-shake' : ''}`}>
-            {Array.from({ length: n }, (_, i) => <div key={i} className={`${n > 5 ? 'w-11 h-16 text-[28px]' : n === 5 ? 'w-[58px] h-[74px] text-[32px]' : 'w-[70px] h-[82px] text-[38px] [@media(max-height:720px)]:w-[62px] [@media(max-height:720px)]:h-[72px]'} rounded-[22px] border-2 flex items-center justify-center font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'rt-pin-on border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
+            {Array.from({ length: n }, (_, i) => <div key={i} className={`${n > 5 ? 'w-11' : 'w-14'} h-16 text-[28px] rounded-[18px] border-[1.5px] flex items-center justify-center font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'rt-pin-on border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
           </div>
           <p className={`min-h-6 mt-3 text-center text-[15px] ${st.startsWith('bad') ? 'text-red-700' : 'text-emerald-700'}`}>{!ready && code.length >= 4 ? 'กำลังโหลดข้อมูล...' : msg}</p>
           {st === 'pick' && employees[code] && <div className="mt-1 flex flex-col items-center gap-1.5 text-center">
