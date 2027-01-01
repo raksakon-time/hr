@@ -47,27 +47,7 @@ html[data-theme="bank"]{--primary:30 54 168;--secondary:217 69 45;--hex-p:#1E36A
 --p50:242 245 253;--p100:228 234 251;--p200:201 212 246;--p300:161 179 239;--p400:110 137 230;--p500:66 99 222;--p600:30 54 168;--p700:25 45 142;--p800:22 37 122;--p900:20 32 107;
 --r50:255 244 241;--r100:255 230 224;--r200:255 204 193;--r300:255 167 150;--r400:255 122 98;--r500:240 88 63;--r600:217 69 45;--r700:196 66 45;--r800:160 54 38;--r900:128 44 32}
 /* ธีมธนาคาร: หน้าเข้าสู่ระบบใช้ส้มปะการังเป็นจุดเน้น (ปุ่มสแกนหน้า ช่องที่กำลังกรอก จุดรหัสผ่าน) */
-html[data-theme="bank"] .rt-lg-deco{display:none}
-html[data-theme="bank"] .rt-login{background:#14206B}
-html[data-theme="bank"] .rt-login .rt-key{background:#F1F4FA;color:#14206B}
-/* หน้ารหัสผ่าน: พื้นน้ำเงินเต็มจอ แป้นวงกลมโปร่ง (แบบแอปธนาคาร) */
-html[data-theme="bank"] .rt-pwsec{background:linear-gradient(170deg,#14206B 0%,#1B2D8C 55%,#2A4BDB 100%)}
-html[data-theme="bank"] .rt-pwsec .rt-key{background:rgba(255,255,255,.11);color:#fff;width:68px;height:68px;border-radius:50%;justify-self:center}
-html[data-theme="bank"] .rt-pwsec .rt-key:active{background:rgba(255,255,255,.24)}
-html[data-theme="bank"] .rt-pwsec .rt-key2{color:#fff;justify-self:center;width:68px;height:68px;border-radius:50%}
-html[data-theme="bank"] .rt-pwsec :is(.text-slate-800,.text-slate-700,.text-slate-600){color:#fff}
-html[data-theme="bank"] .rt-pwsec :is(.text-slate-500,.text-slate-400){color:#C9D3F5}
-html[data-theme="bank"] .rt-pwsec .text-red-700,html[data-theme="bank"] .rt-pwsec .text-primary{color:#FFB3A6}
-html[data-theme="bank"] .rt-pwsec .border-slate-300{border-color:rgba(255,255,255,.55)}
-html[data-theme="bank"] .rt-pwsec > button:first-child,html[data-theme="bank"] .rt-pwsec .bg-slate-100{background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
-html[data-theme="bank"] .rt-pwsec .bg-primary\/10{background:#fff;color:#14206B;box-shadow:0 0 0 4px #FF6B52}
-html[data-theme="bank"] .rt-pwsec input{color:#14206B}
-html[data-theme="bank"] .rt-pwsec button[type=submit]{background:#E8553D!important;box-shadow:0 10px 22px rgba(232,85,61,.35)}
-/* เมนูลอยด้านล่าง: พื้นกรมท่า แท็บที่เลือกเป็นส้มปะการัง */
-html[data-theme="bank"] .rt-nav{background:rgba(20,32,107,.94)!important;border-color:rgba(255,255,255,.08)!important}
-html[data-theme="bank"] .rt-nav-tab{color:#C9D3F5}
-html[data-theme="bank"] .rt-nav-tab[aria-current="page"]{color:#fff}
-html[data-theme="bank"] .rt-nav-hl,html[data-theme="bank"] .rt-nav-tab[aria-current="page"] .rt-nav-pill.rt-pill-on{background:#FF6B52}
+html[data-theme="bank"] .rt-lg-deco{background:linear-gradient(160deg,rgba(30,54,168,.14),rgba(255,107,82,.16))}
 html[data-theme="bank"] .rt-lg-face{background:#FF6B52;box-shadow:0 10px 24px rgba(255,107,82,.35)}
 html[data-theme="bank"] .rt-pin-on{border-color:#FF6B52;background:#FFF4F1;--tw-ring-color:rgba(255,107,82,.18)}
 html[data-theme="bank"] .rt-dot-on{background:#FF6B52;border-color:#FF6B52}
@@ -282,7 +262,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ถ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ต';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2811,7 +2791,6 @@ function MyLeaveView({ user, leave, openFull, initForm }) {
 // ================= Login =================
 // 01/01/70-ก: หน้าเข้าสู่ระบบแบบแป้นตัวเลข (ธีมใหม่) · กล่องรหัส 4 ช่อง + แป้นบนจอ → ครบแล้วตรวจเอง → หน้ารหัสผ่าน · ABC สำหรับรหัสที่มีตัวอักษร
 function LoginPadView({ employees, onLogin, ready = true, waitData }) {
-  const theme = document.documentElement.getAttribute('data-theme') || 'pink';   // 01/01/70-ถ: ธีมธนาคารใช้หัวจอไล่สี + แผ่นขาว
   const saved = (() => { try { return localStorage.getItem('rt_emp') || ''; } catch (e) { return ''; } })();
   const [code, setCode] = useState(''), [id, setId] = useState(saved), [step, setStep] = useState(saved ? 'pw' : 'id');
   const [remember, setRemember] = useState(true), [password, setPassword] = useState(''), [showPw, setShowPw] = useState(false);
@@ -2879,26 +2858,22 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
   // เปิดแอปแล้วข้ามมาหน้ารหัสผ่าน (จดจำรหัสไว้): พอข้อมูลโหลดเสร็จ ตั้งค่าตามบัญชีนั้น
   useEffect(() => { if (!ready || step !== 'pw' || !emp) return; if (linkedTo(id) || !emp.hasPw) go(id, emp); else if (emp.pn === false) setPwKb(true); }, [ready]);
   const padKeys = (on, abcL, h) => ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'abc', '0', 'del'].map(k => k === 'abc'
-    ? <button key={k} type="button" onClick={() => on(k)} aria-label={abcL} className={`rt-key2 ${h} rounded-[20px] text-sm text-slate-500 active:bg-slate-100`}>ABC</button>
-    : k === 'del' ? <button key={k} type="button" onClick={() => on(k)} aria-label="ลบ" className={`rt-key2 ${h} rounded-[20px] text-slate-600 active:bg-slate-100 flex items-center justify-center`}><svg width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M9 2h16a1 1 0 011 1v16a1 1 0 01-1 1H9l-7-9z" /><path d="M13 7l7 8M20 7l-7 8" /></svg></button>
-    : <button key={k} type="button" onClick={() => on(k)} className={`rt-key ${h} rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[26px] text-slate-800 transition-transform select-none`}>{k}</button>);
+    ? <button key={k} type="button" onClick={() => on(k)} aria-label={abcL} className={`${h} rounded-[20px] text-sm text-slate-500 active:bg-slate-100`}>ABC</button>
+    : k === 'del' ? <button key={k} type="button" onClick={() => on(k)} aria-label="ลบ" className={`${h} rounded-[20px] text-slate-600 active:bg-slate-100 flex items-center justify-center`}><svg width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M9 2h16a1 1 0 011 1v16a1 1 0 01-1 1H9l-7-9z" /><path d="M13 7l7 8M20 7l-7 8" /></svg></button>
+    : <button key={k} type="button" onClick={() => on(k)} className={`${h} rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[26px] text-slate-800 transition-transform select-none`}>{k}</button>);
   const KEY = 'h-[62px] rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[26px] text-slate-800 transition-transform select-none';
   const ini = emp ? `${(emp.fname || '').slice(0, 1)}${(emp.lname || '').slice(0, 1)}` : '';
   return (
-    <div className={`rt-kan rt-login min-h-[100dvh] bg-white relative flex justify-center ${step === 'pw' ? 'rt-at-pw' : ''}`} style={{ paddingTop: 'var(--sat)', overflow: 'clip' }}>
+    <div className="rt-kan min-h-[100dvh] bg-white relative flex justify-center" style={{ paddingTop: 'var(--sat)', overflow: 'clip' }}>
       <div className="rt-lg-deco absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-primary/10" aria-hidden="true"></div>
       <div className="relative w-full max-w-md min-h-[100dvh]" style={{ overflow: 'clip' }}>
         <section aria-label="กรอกรหัสพนักงาน" aria-hidden={step !== 'id'} className={`absolute inset-0 px-6 flex flex-col transition-all duration-300 ${step === 'id' ? '' : '-translate-x-full opacity-0 pointer-events-none'}`}>
-          {theme === 'bank' && <div className="absolute inset-x-0 top-0 h-[min(300px,38dvh)] overflow-hidden" aria-hidden="true" style={{ background: 'linear-gradient(160deg,#14206B 0%,#1E36A8 58%,#2A4BDB 100%)' }}>
-            <span className="absolute -top-24 -right-20 w-64 h-64 rounded-full border-[34px] border-white/[.07]"></span><span className="absolute -bottom-16 -left-10 w-40 h-40 rounded-full bg-white/[.05]"></span>
-          </div>}
           <div className="rt-lg-face absolute top-9 right-7 w-14 h-14 rounded-[20px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30" aria-hidden="true">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" /><circle cx="9" cy="10" r="1" /><circle cx="15" cy="10" r="1" /><path d="M9 15c1.5 1.3 4.5 1.3 6 0" /></svg>
           </div>
-          <h1 className={`relative mt-[min(110px,14dvh)] text-[28px] leading-tight font-semibold ${theme === 'bank' ? 'text-white' : 'text-slate-800'}`}>รักษ์สกล Time</h1>
-          <p className={`relative text-[15px] mt-1 ${theme === 'bank' ? 'text-[#C9D3F5]' : 'text-slate-500'}`}>เข้าสู่ระบบเพื่อปฏิบัติงาน</p>
-          <div className={theme === 'bank' ? 'relative -mx-6 px-6 mt-[min(34px,4dvh)] flex-1 flex flex-col bg-white rounded-t-[32px] shadow-[0_-8px_30px_rgba(20,32,107,.12)]' : 'contents'}>
-          <p className={`${theme === 'bank' ? 'mt-6 font-semibold text-[#14206B]' : 'mt-[min(36px,4dvh)] font-medium text-slate-700'} mb-3 text-sm text-center`}>กดรหัสพนักงาน</p>
+          <h1 className="mt-[min(110px,14dvh)] text-[28px] leading-tight font-semibold text-slate-800">รักษ์สกล Time</h1>
+          <p className="text-[15px] text-slate-500 mt-1">เข้าสู่ระบบเพื่อปฏิบัติงาน</p>
+          <p className="mt-[min(36px,4dvh)] mb-3 text-sm font-medium text-slate-700 text-center">กดรหัสพนักงาน</p>
           <div key={shake} role="status" aria-live="polite" aria-label={`รหัสพนักงาน ${code.split('').join(' ') || 'ว่าง'}`} className={`flex gap-3 justify-center ${shake ? 'rt-shake' : ''}`}>
             {Array.from({ length: n }, (_, i) => <div key={i} className={`${n > 5 ? 'w-11' : 'w-14'} h-16 rounded-[18px] border-[1.5px] flex items-center justify-center text-[28px] font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'rt-pin-on border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
           </div>
@@ -2913,9 +2888,8 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
           </div>}
           <label className="mt-2 flex items-center justify-center gap-2 text-[13px] text-slate-500 min-h-[40px] cursor-pointer"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="w-[18px] h-[18px]" style={{ accentColor: 'rgb(var(--primary))' }} />จดจำรหัสพนักงานในเครื่องนี้</label>
           <div className="mt-auto md:mt-8 mb-[max(20px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2.5">{padKeys(press, 'พิมพ์รหัสที่มีตัวอักษร', 'h-[62px]')}          </div>
-          </div>
         </section>
-        <section aria-label="กรอกรหัสผ่าน" aria-hidden={step !== 'pw'} className={`rt-pwsec absolute inset-0 px-6 flex flex-col transition-all duration-300 ${step === 'pw' ? '' : 'translate-x-full opacity-0 pointer-events-none'}`}>
+        <section aria-label="กรอกรหัสผ่าน" aria-hidden={step !== 'pw'} className={`absolute inset-0 px-6 flex flex-col transition-all duration-300 ${step === 'pw' ? '' : 'translate-x-full opacity-0 pointer-events-none'}`}>
           <button type="button" onClick={back} aria-label="กลับไปแก้รหัสพนักงาน" className="mt-[min(22px,2.5dvh)] w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center shrink-0"><i className="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
           <div className="flex flex-col items-center text-center -mt-2">
             <div className="w-[72px] h-[72px] rounded-full bg-primary/10 text-primary flex items-center justify-center text-[24px] font-semibold overflow-hidden border-[3px] border-white shadow">{emp?.pic && badPic !== id ? <img src={driveImg(emp.pic, 'w200-h200')} alt="" onError={() => setBadPic(id)} className="w-full h-full object-cover" /> : ini || <i className="fa-solid fa-user" aria-hidden="true"></i>}</div>
