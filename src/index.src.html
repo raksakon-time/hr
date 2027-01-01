@@ -253,7 +253,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '01/01/70-ญ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '01/01/70-ฎ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -3779,12 +3779,168 @@ const MatrixCards = ({ rows, daysArray, my, mm, showLate }) => {
     </div>
   );
 };
-const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, daysArray, dayStr, schedules, getDaily, my, mm, dept, matrixMonth, workDays, pub, user }) => {
+// ---------- ลายเซ็นอิเล็กทรอนิกส์ (01/01/70-ฎ) ----------
+// เซ็นครั้งเดียว ระบบเก็บไว้ · ลงนามตามลำดับ: 0 ผู้จัดทำ (หัวหน้าแผนก) → 1 ผู้ตรวจสอบ (ฝ่าย HR) → 2 ผู้อนุมัติ (ผอ.บริหาร) · ลายเซ็นขึ้นในใบพิมพ์
+const SIGN_ROLES = [['ผู้จัดทำ', 'หัวหน้าแผนก'], ['ผู้ตรวจสอบ', 'ฝ่าย HR'], ['ผู้อนุมัติ', 'ผอ.บริหาร']];
+const signAtTh = at => { const m = String(at || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); return m ? `${+m[3]} ${TH_MON_S[+m[2] - 1]} ${+m[1] + 543} ${m[4]}:${m[5]} น.` : ''; };
+// ข้อมูลลงนามของเอกสารหลายฉบับ (key: sch|แผนก|yyyy-mm · sum|แผนก|yyyy-mm · ot|รหัสงวด)
+const useSignData = (user, keys) => {
+  const k = keys.filter(Boolean).join(','), [d, setD] = useState(null), [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!k || !user?.st) { setD(null); return; }
+    let live = true;
+    postToSheet_('getSignData', { token: user.st, keys: k.split(',') }).then(r => { if (live) setD(r?.status === 'success' ? r : { err: r?.message || 'โหลดข้อมูลลงนามไม่ได้' }); });
+    return () => { live = false; };
+  }, [k, tick]);
+  return [d, () => setTick(t => t + 1)];
+};
+// ลายเซ็นของเอกสาร 1 ฉบับ สำหรับใบพิมพ์
+const signOf = (d, key) => {
+  if (!d || d.err || !key) return null;
+  const list = d.signs?.[key] || [], s0 = list.find(x => x.r === 0), ed = d.edits?.[key];
+  return { list, imgs: d.imgs || {}, edited: !!(s0 && ed && ed > s0.at) ? ed : '' };
+};
+// ช่องลงนามในใบพิมพ์: มีลายเซ็น = รูป + ชื่อ + วันเวลา · ยังไม่ลงนาม = เส้นว่างให้เซ็นมือ
+const SigSlot = ({ t, sub, s, img }) => (
+  <div style={{ textAlign: 'center', fontSize: '9pt', color: '#475569', pageBreakInside: 'avoid' }}>
+    <div style={{ height: 46, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', borderBottom: '1px solid #94A3B8' }}>{s && img && <img src={img} alt={`ลายเซ็น ${s.name}`} style={{ maxHeight: 44, maxWidth: '78%' }} />}</div>
+    <div style={{ marginTop: 4, fontWeight: 600, color: '#0F172A' }}>{t}{sub ? ` (${sub})` : ''}</div>
+    <div style={{ color: s ? '#0F172A' : '#475569' }}>({s ? s.name : '..............................................'})</div>
+    <div style={{ color: s ? '#047857' : '#475569' }}>{s ? `ลงนาม ${signAtTh(s.at)}` : 'วันที่ ......../......../........'}</div>
+  </div>);
+const SigRow = ({ sg, titles }) => (
+  <div style={{ pageBreakInside: 'avoid' }}>
+    {sg?.edited && <div style={{ marginTop: 8, fontSize: '8pt', color: '#B45309' }}>หมายเหตุ: มีการแก้ไขตารางเวรหลังลงนาม (แก้ล่าสุด {signAtTh(sg.edited)})</div>}
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 36, marginTop: 20, padding: '0 16px' }}>
+      {titles.map(([t, sub], r) => { const s = sg?.list.find(x => x.r === r); return <SigSlot key={r} t={t} sub={sub} s={s} img={s && sg.imgs[s.id]} />; })}
+    </div>
+  </div>);
+
+// หน้าต่างเซ็นชื่อ (ครั้งแรก / เปลี่ยนลายเซ็น)
+const SignPad = ({ user, onClose, onSaved }) => {
+  const cv = useRef(null), st = useRef({ on: false, box: null }), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  useEffect(() => {
+    const c = cv.current, r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    c.width = r.width * dpr; c.height = r.height * dpr;
+    const x = c.getContext('2d'); x.scale(dpr, dpr); x.lineWidth = 2.6; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#1E3A8A';
+  }, []);
+  const pt = e => { const r = cv.current.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const grow = (x, y) => { const b = st.current.box; st.current.box = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y]; };
+  const down = e => { e.preventDefault(); cv.current.setPointerCapture(e.pointerId); st.current.on = true; const [x, y] = pt(e), c = cv.current.getContext('2d'); c.beginPath(); c.moveTo(x, y); c.lineTo(x + .1, y + .1); c.stroke(); grow(x, y); };
+  const move = e => { if (!st.current.on) return; const [x, y] = pt(e), c = cv.current.getContext('2d'); c.lineTo(x, y); c.stroke(); grow(x, y); if (!dirty) setDirty(true); };
+  const up = () => { st.current.on = false; };
+  const clear = () => { const c = cv.current; c.getContext('2d').clearRect(0, 0, c.width, c.height); st.current.box = null; setDirty(false); setErr(''); };
+  const save = async () => {
+    const b = st.current.box; if (!b) return;
+    const dpr = window.devicePixelRatio || 1, pad = 6, sx = Math.max(0, b[0] - pad) * dpr, sy = Math.max(0, b[1] - pad) * dpr;
+    const sw = Math.min(cv.current.width - sx, (b[2] - b[0] + pad * 2) * dpr), sh = Math.min(cv.current.height - sy, (b[3] - b[1] + pad * 2) * dpr);
+    let img = '';
+    for (const H of [120, 90, 64]) {   // ย่อให้เล็กพอเก็บในชีต
+      const k = Math.min(1, H / sh, 420 / sw), o = document.createElement('canvas'); o.width = Math.max(1, Math.round(sw * k)); o.height = Math.max(1, Math.round(sh * k));
+      o.getContext('2d').drawImage(cv.current, sx, sy, sw, sh, 0, 0, o.width, o.height); img = o.toDataURL('image/png'); if (img.length < 45000) break;
+    }
+    setBusy(true); setErr('');
+    const r = await postToSheet_('saveMySig', { token: user.st, img });
+    setBusy(false);
+    if (r?.status === 'success') onSaved(img); else setErr(r?.message || 'บันทึกลายเซ็นไม่สำเร็จ ลองใหม่อีกครั้ง');
+  };
+  return <ToBody><div className="fixed inset-0 z-[320] bg-slate-900/50 flex items-end sm:items-center justify-center" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-labelledby="sgp-t" className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-[max(20px,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
+      <div className="flex items-center justify-between"><h3 id="sgp-t" className="text-lg font-semibold text-slate-800">เซ็นชื่อ</h3><button type="button" onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <p className="text-sm text-slate-500">{user.fname} {user.lname} เซ็นครั้งเดียว ระบบเก็บไว้ใช้ลงนามเอกสาร ครั้งต่อไปกด "ลงนาม" ได้เลย</p>
+      <div className="relative mt-3 h-48 rounded-2xl border-[1.5px] border-slate-300" style={{ touchAction: 'none' }}>
+        <canvas ref={cv} aria-label="ช่องเซ็นชื่อ ใช้นิ้วหรือเมาส์เซ็น" className="absolute inset-0 w-full h-full cursor-crosshair" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}></canvas>
+        <button type="button" onClick={clear} className="absolute top-1.5 right-2 h-9 px-3 rounded-lg text-sm font-semibold text-primary">ล้าง</button>
+        <span aria-hidden="true" className="pointer-events-none absolute left-5 bottom-9 text-slate-400 text-lg">×</span>
+        <span aria-hidden="true" className="pointer-events-none absolute left-11 right-5 bottom-11 border-t-[1.5px] border-dashed border-slate-300"></span>
+      </div>
+      {err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
+      <div className="grid grid-cols-2 gap-2 mt-4">
+        <button type="button" onClick={onClose} className="h-12 rounded-xl border border-slate-200 font-semibold text-slate-700">ยกเลิก</button>
+        <button type="button" onClick={save} disabled={!dirty || busy} className="h-12 rounded-xl bg-primary text-white font-semibold disabled:opacity-40">{busy ? 'กำลังบันทึก...' : 'บันทึกลายเซ็น'}</button>
+      </div>
+    </div></div></ToBody>;
+};
+
+// แถบลงนามเอกสาร (หน้าจัดการ / ประวัติงวด OT) · auto = เปิดขั้นลงนามผู้จัดทำทันที (หลังส่งตารางเวร)
+const SignBar = ({ user, docKey, data, reload, auto, onAutoDone, compact }) => {
+  const [pad, setPad] = useState(null), [busy, setBusy] = useState(false), [loc, setLoc] = useState({});
+  const sgn = signOf(data, docKey), can = data?.can?.[docKey] || [], admin = user.dept === 'ADMIN';
+  const list = [...(sgn?.list || []), ...Object.values(loc).filter(x => !(sgn?.list || []).some(y => y.r === x.r))];
+  const mine = data?.mine || loc.mine;
+  const doSign = async r => {
+    if (!mine) { setPad({ r }); return; }
+    setBusy(true);
+    const x = await postToSheet_('signDoc', { token: user.st, key: docKey, r });
+    setBusy(false);
+    if (x?.status === 'success') { setLoc(l => ({ ...l, [r]: x.sign })); reload(); }
+    else if (x?.message === 'NO_SIGNATURE') setPad({ r });
+    else Swal.fire({ icon: 'error', text: x?.message || 'ลงนามไม่สำเร็จ' });
+  };
+  useEffect(() => { if (auto && data && !data.err) { onAutoDone && onAutoDone(); if (can.includes(0) && !list.some(x => x.r === 0)) doSign(0); } }, [auto, data]);
+  const revoke = async r => {
+    const c = await Swal.fire({ icon: 'warning', title: `ยกเลิกการลงนาม${SIGN_ROLES[r][0]}?`, text: r < 2 ? 'ช่องถัดไปที่ลงนามแล้วจะถูกยกเลิกด้วย' : '', showCancelButton: true, confirmButtonText: 'ยกเลิกการลงนาม', cancelButtonText: 'ไม่', confirmButtonColor: themeHex('s'), reverseButtons: true });
+    if (!c.isConfirmed) return;
+    const x = await postToSheet_('unsignDoc', { token: user.st, key: docKey, r });
+    if (x?.status === 'success') { setLoc({}); reload(); } else Swal.fire({ icon: 'error', text: x?.message || 'ไม่สำเร็จ' });
+  };
+  if (!data) return compact ? null : <p className="text-xs text-slate-400 px-1">กำลังโหลดการลงนาม…</p>;
+  if (data.err) return <p className="text-xs text-red-600 px-1">{data.err}</p>;
+  return <div className={compact ? 'space-y-1' : 'bg-white border border-slate-200 rounded-2xl p-3 print-hide'}>
+    {!compact && <div className="flex items-center justify-between gap-2 mb-1.5"><p className="text-sm font-semibold text-slate-800"><i className="fa-solid fa-signature mr-1.5 text-primary" aria-hidden="true"></i>ลงนามเอกสาร</p>{mine && <button type="button" onClick={() => setPad({ r: null })} className="text-xs text-slate-500 underline underline-offset-2">เปลี่ยนลายเซ็น</button>}</div>}
+    {sgn?.edited && <p className="text-xs text-amber-700 mb-1">มีการแก้ไขตารางเวรหลังลงนาม (แก้ล่าสุด {signAtTh(sgn.edited)})</p>}
+    <div className={`grid gap-1.5 ${compact ? 'grid-cols-1' : 'sm:grid-cols-3'}`}>
+      {SIGN_ROLES.map(([t, sub], r) => {
+        const s = list.find(x => x.r === r), ready = r === 0 || list.some(x => x.r === r - 1), me = can.includes(r) && !s && ready;
+        return <div key={r} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 ${s ? 'bg-emerald-50' : 'bg-slate-50'}`}>
+          <span className={`w-6 h-6 shrink-0 rounded-full text-xs flex items-center justify-center ${s ? 'bg-emerald-500 text-white' : 'bg-white text-slate-400 border border-slate-200'}`}>{s ? <i className="fa-solid fa-check" aria-hidden="true"></i> : r + 1}</span>
+          <span className="flex-1 min-w-0 leading-tight"><span className="block text-[13px] font-medium text-slate-800 truncate">{t} · {sub}</span>
+            <span className={`block text-[11.5px] truncate ${s ? 'text-emerald-700' : 'text-slate-400'}`}>{s ? `${s.name} · ${signAtTh(s.at)}` : ready ? 'รอลงนาม' : r === 1 ? 'รอหัวหน้าแผนกลงนาม' : 'รอฝ่าย HR ลงนาม'}</span></span>
+          {me && <button type="button" disabled={busy} onClick={() => doSign(r)} className="shrink-0 h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold disabled:opacity-50"><i className="fa-solid fa-signature mr-1" aria-hidden="true"></i>ลงนาม</button>}
+          {s && admin && <button type="button" onClick={() => revoke(r)} aria-label={`ยกเลิกการลงนาม${t}`} className="shrink-0 w-8 h-8 rounded-full text-slate-400 hover:bg-white"><i className="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i></button>}
+        </div>;
+      })}
+    </div>
+    {pad && <SignPad user={user} onClose={() => setPad(null)} onSaved={() => { setLoc(l => ({ ...l, mine: true })); const r = pad.r; setPad(null); if (r != null) setTimeout(() => doSignAfter(r), 50); else reload(); }} />}
+  </div>;
+  function doSignAfter(r) { (async () => { setBusy(true); const x = await postToSheet_('signDoc', { token: user.st, key: docKey, r }); setBusy(false); if (x?.status === 'success') { setLoc(l => ({ ...l, [r]: x.sign })); reload(); } else Swal.fire({ icon: 'error', text: x?.message || 'ลงนามไม่สำเร็จ' }); })(); }
+};
+
+// แอดมิน: กำหนดผู้ลงนาม (ฝ่าย HR หลายคน · ผอ.บริหาร 1 คน)
+const SignersModal = ({ user, employees, onClose }) => {
+  const [sg, setSg] = useState(null), [q, setQ] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { postToSheet_('getSignData', { token: user.st, keys: [] }).then(r => setSg(r?.status === 'success' && r.signers ? r.signers : { hr: [], dir: '' })); }, []);
+  const list = Object.entries(employees).filter(([id, e]) => !e.off && e.fname).sort((a, b) => (a[1].dept || '').localeCompare(b[1].dept || '') || a[0].localeCompare(b[0]));
+  const hit = ([id, e]) => !q || `${id} ${e.fname} ${e.lname} ${e.dept}`.toLowerCase().includes(q.toLowerCase());
+  const save = async () => {
+    setBusy(true); const r = await postToSheet_('setSigners', { token: user.st, hr: sg.hr, dir: sg.dir }); setBusy(false);
+    if (r?.status === 'success') { Swal.fire({ icon: 'success', text: 'บันทึกผู้ลงนามแล้ว', timer: 1400, showConfirmButton: false }); onClose(); } else Swal.fire({ icon: 'error', text: r?.message || 'บันทึกไม่สำเร็จ' });
+  };
+  const nm = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
+  return <ToBody><div className="fixed inset-0 z-[260] bg-slate-900/50 flex items-end sm:items-center justify-center" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-labelledby="sgm-t" className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 overflow-y-auto" style={{ maxHeight: '92dvh' }} onClick={e => e.stopPropagation()}>
+      <div className="flex items-center justify-between"><h3 id="sgm-t" className="text-lg font-semibold text-slate-800">ผู้ลงนามเอกสาร</h3><button type="button" onClick={onClose} aria-label="ปิด" className="w-11 h-11 rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <p className="text-sm text-slate-500">ใช้กับตารางเวร สรุป OT และแบบขออนุมัติ OT · ผู้จัดทำ = หัวหน้าของแผนกนั้น (ตามสิทธิ์เดิม)</p>
+      {!sg ? <p className="text-sm text-slate-500 py-6 text-center">กำลังโหลด…</p> : <>
+        <div><label htmlFor="sgm-dir" className={LABEL}>ผู้อนุมัติ (ผอ.บริหาร)</label>
+          <select id="sgm-dir" value={sg.dir} onChange={e => setSg(s => ({ ...s, dir: e.target.value }))} className={`${FIELD} focus:border-primary`}><option value="">— ยังไม่กำหนด —</option>{list.map(([id, e]) => <option key={id} value={id}>{e.fname} {e.lname} · {e.dept || '-'} ({id})</option>)}</select></div>
+        <div><p className={LABEL}>ผู้ตรวจสอบ (ฝ่าย HR) เลือกได้หลายคน</p>
+          {sg.hr.length > 0 && <div className="flex flex-wrap gap-1.5 mb-2">{sg.hr.map(id => <span key={id} className="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full bg-primary/10 text-primary text-sm">{nm(id)}<button type="button" onClick={() => setSg(s => ({ ...s, hr: s.hr.filter(x => x !== id) }))} aria-label={`เอา ${nm(id)} ออก`} className="w-6 h-6 rounded-full hover:bg-white/70"><i className="fa-solid fa-xmark text-xs" aria-hidden="true"></i></button></span>)}</div>}
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="ค้นหาชื่อ / รหัส / แผนก" aria-label="ค้นหาพนักงาน" className={`${FIELD} focus:border-primary`} />
+          <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+            {list.filter(hit).slice(0, 60).map(([id, e]) => { const on = sg.hr.includes(id); return <label key={id} className="flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50"><input type="checkbox" checked={on} onChange={() => setSg(s => ({ ...s, hr: on ? s.hr.filter(x => x !== id) : [...s.hr, id] }))} className="w-4 h-4" style={{ accentColor: 'rgb(var(--primary))' }} /><span className="flex-1 min-w-0 truncate">{e.fname} {e.lname}</span><span className="text-xs text-slate-400">{e.dept} · {id}</span></label>; })}
+          </div></div>
+        <button type="button" onClick={save} disabled={busy} className="w-full h-12 rounded-xl bg-primary text-white font-semibold disabled:opacity-50">{busy ? 'กำลังบันทึก...' : 'บันทึกผู้ลงนาม'}</button>
+      </>}
+    </div></div></ToBody>;
+};
+
+const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, daysArray, dayStr, schedules, getDaily, my, mm, dept, matrixMonth, workDays, pub, user, sg }) => {
   const hasExtra = extraDaysIn(matrixMonth).length > 0;
   const sum = mode === 'summary';   // หน้าสรุป OT: แสดงกะที่ลงเวลาจริง
   const now = new Date(), wkd = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], isWk = d => [0, 6].includes(new Date(my, mm - 1, d).getDay());
-  const B = '1px solid #CBD5E1', cell = { border: B, textAlign: 'center', padding: '2px 0', fontSize: '8.5pt', lineHeight: 1.12, verticalAlign: 'middle' };
-  const thS = { ...cell, background: '#F8FAFC', color: '#475569', fontWeight: 600 }, pink = '#FDF2F8';
+  const cell = { borderBottom: '1px solid #EEF2F6', borderLeft: '1px solid #F4F6F9', textAlign: 'center', padding: '2px 0', fontSize: '8.5pt', lineHeight: 1.12, verticalAlign: 'middle' };   // 01/01/70-ฎ: แบบคลีน เส้นบาง ไม่ตีกรอบทุกช่อง
+  const thS = { ...cell, borderBottom: '1px solid #CBD5E1', background: '#fff', color: '#64748B', fontWeight: 400 }, pink = '#FBF4F8';
   const cats = [...new Set(daysArray.flatMap(d => Object.keys(getDaily(d))))].sort(byCat);
   const num = n => Math.round(n * 100) / 100;
   const used = [...new Set(rows.flatMap(r => Object.keys(r.shiftCounts)))].filter(s => SHIFT_TYPES[s]).sort(byCat);
@@ -3793,12 +3949,12 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
   const info = [['แผนก', dept], ['เดือน', `${ymTh(matrixMonth)} (${daysArray.length} วัน)`], ['จำนวนพนักงาน', `${rows.length} คน`], ['วันทำการมาตรฐาน', `${workDays} วัน`],
     !sum && pub.st === 'published' ? ['ส่งตารางโดย', `${pub.name || pub.by} · ${dt(pub.at)}`] : ['ผู้พิมพ์', `${user.fname} ${user.lname}`],
     ['วันเวลาที่พิมพ์', `${now.getDate()} ${TH_MON_S[now.getMonth()]} ${now.getFullYear() + 543} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`]];
-  const OFF_BG = '#E9EDF2';   // ช่อง Off = พื้นเทา + ตัว Off สีแดง
+  const OFF_BG = undefined;   // ช่อง Off ไม่มีพื้น · ตัว Off สีแดง
   const offOnly = list => list.length > 0 && list.every(s => s === 'Off');
   const shiftCell = (s, i) => {
-    if (s === 'Off') return <div key={i} style={{ color: '#DC2626', fontSize: '7pt', fontWeight: 700 }}>Off</div>;
+    if (s === 'Off') return <div key={i} style={{ color: '#DC2626', fontSize: '7pt', fontWeight: 400 }}>Off</div>;
     if (!SHIFT_TYPES[s]) return <div key={i} style={{ display: 'inline-block', fontSize: prSize(prTxt(s)), fontWeight: 700, color: '#92400E', background: '#FEF3C7', borderRadius: 3, padding: '0 2px', lineHeight: 1.2 }}>{prTxt(s)}</div>;
-    return <div key={i} style={{ fontWeight: 700, fontSize: prSize(s), letterSpacing: prLen(s) > 2 ? '-0.2px' : 0, color: /ด/.test(s) ? '#3730A3' : /บ/.test(s) ? '#9D174D' : '#0F172A' }}>{s}</div>;
+    return <div key={i} style={{ fontWeight: 600, fontSize: prSize(s), letterSpacing: prLen(s) > 2 ? '-0.2px' : 0, color: /ด/.test(s) ? '#3730A3' : /บ/.test(s) ? '#9D174D' : '#0F172A' }}>{s}</div>;
   };
   const usedLeave = [...new Set(rows.flatMap(r => Object.keys(r.shiftCounts)))].filter(s => PR_ABBR[s]);
   // ช่องของหน้าสรุป: worked = ลงเวลาแล้ว, pending = ล่วงหน้า, leave = ลา/Off, absent = ขาด
@@ -3807,20 +3963,19 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
     : shiftCell(e.shift, i);
   return (
     <div className="sched-sheet" style={{ fontFamily: "'Anuphan', 'Sarabun', sans-serif", color: '#0F172A', background: '#fff' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 6, borderBottom: '2px solid #FBCFE8' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8, borderBottom: '1px solid #E2E8F0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={RSK_LOGO} alt="โลโก้โรงพยาบาลรักษ์สกล" style={{ height: 38, width: 'auto' }} />
-          <div style={{ width: 1.5, height: 32, background: '#FBCFE8' }}></div>
-          <div><div className="font-head" style={{ fontSize: '15pt', fontWeight: 600, lineHeight: 1.2 }}>โรงพยาบาลรักษ์สกล</div><div style={{ fontSize: '8.5pt', color: '#64748B' }}>ระบบลงเวลา · ตารางปฏิบัติงานประจำเดือน</div></div>
+                    <div><div className="font-head" style={{ fontSize: '15pt', fontWeight: 600, lineHeight: 1.2 }}>โรงพยาบาลรักษ์สกล</div><div style={{ fontSize: '8.5pt', color: '#64748B' }}>ระบบลงเวลา · ตารางปฏิบัติงานประจำเดือน</div></div>
         </div>
-        <div style={{ border: '1.5px solid #E2E8F0', borderRadius: 8, padding: '3px 10px', textAlign: 'right', lineHeight: 1.3 }}><div style={{ fontSize: '7.5pt', color: '#64748B' }}>เอกสารใช้ภายใน</div><div style={{ fontSize: '8.5pt', fontWeight: 700 }}>ข้อมูลบุคลากรเป็นความลับ</div></div>
+        <div style={{ textAlign: 'right', lineHeight: 1.35 }}><div style={{ fontSize: '7.5pt', color: '#64748B' }}>เอกสารใช้ภายใน</div><div style={{ fontSize: '8pt', fontWeight: 500, color: '#334155' }}>ข้อมูลบุคลากรเป็นความลับ</div></div>
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 6 }}>
-        <div className="font-head" style={{ fontSize: '15pt', fontWeight: 600 }}>{sum ? 'สรุปการปฏิบัติงานและ OT' : 'ตารางปฏิบัติงาน (ตารางเวร)'} ประจำเดือน{THAI_MONTHS[mm - 1]} {my + 543}</div>
-        {badge && <div style={{ fontSize: '8.5pt', fontWeight: 700, color: badge[1], background: badge[2], borderRadius: 99, padding: '2px 10px' }}>{badge[0]}</div>}
+        <div className="font-head" style={{ fontSize: '15pt', fontWeight: 500 }}>{sum ? 'สรุปการปฏิบัติงานและ OT' : 'ตารางปฏิบัติงาน (ตารางเวร)'} ประจำเดือน{THAI_MONTHS[mm - 1]} {my + 543}</div>
+        {badge && <div style={{ fontSize: '8pt', fontWeight: 500, color: badge[1], border: `1px solid ${badge[1]}55`, borderRadius: 99, padding: '1px 10px' }}>{badge[0]}</div>}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr .8fr .9fr 1.5fr 1.2fr', marginTop: 6, border: '1.5px solid #E2E8F0', borderRadius: 8, background: '#F8FAFC' }}>
-        {info.map(([k, v], i) => <div key={k} style={{ padding: '3px 8px', borderLeft: i ? '1px solid #E2E8F0' : 'none', minWidth: 0 }}><div style={{ fontSize: '7pt', color: '#64748B' }}>{k}</div><div style={{ fontSize: '9.5pt', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</div></div>)}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', width: '46%', marginTop: 6, border: '1px solid #E2E8F0', borderRadius: 8 }}>
+        {info.slice(0, 2).map(([k, v], i) => <div key={k} style={{ padding: '3px 8px', borderLeft: i ? '1px solid #E2E8F0' : 'none', minWidth: 0 }}><div style={{ fontSize: '7pt', color: '#64748B' }}>{k}</div><div style={{ fontSize: '9.5pt', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</div></div>)}
       </div>
       <table className="rt-anu" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 6 }}>
         <colgroup><col style={{ width: '2%' }} /><col style={{ width: '11.5%' }} />{daysArray.map(d => <col key={d} />)}{types.map(t => <col key={t} style={{ width: '2%' }} />)}<col style={{ width: '3%' }} /><col style={{ width: '2.6%' }} /><col style={{ width: '3.4%' }} />{hasExtra && <col style={{ width: '3%' }} />}{showLate && <col style={{ width: '2.8%' }} />}</colgroup>
@@ -3828,40 +3983,38 @@ const SchedPrintSheet = ({ mode = 'schedules', showLate = false, rows, types, da
           <tr>
             <th rowSpan="2" style={thS}>ที่</th>
             <th rowSpan="2" style={{ ...thS, textAlign: 'left', paddingLeft: 4 }}>พนักงาน</th>
-            {daysArray.map(d => { const w = isWk(d), hol = TH_HOLIDAYS[dayStr(d)]; return <th key={d} rowSpan="2" style={{ ...thS, background: hol ? '#DB2777' : w ? '#FCE7F3' : '#F8FAFC', color: hol ? '#FFFFFF' : w ? '#BE185D' : '#475569' }}><div style={{ fontSize: '6.5pt', lineHeight: 1 }}>{wkd[new Date(my, mm - 1, d).getDay()]}</div><div style={{ fontWeight: 700 }}>{d}</div></th>; })}
-            {types.length > 0 && <th colSpan={types.length} style={{ ...thS, color: '#9D174D', background: pink, fontSize: '7.5pt' }}>สรุปกะเวร</th>}
-            <th rowSpan="2" style={{ ...thS, fontSize: '7.5pt' }}>รวม</th><th rowSpan="2" style={{ ...thS, fontSize: '6.5pt' }}>ทำงาน</th><th rowSpan="2" style={{ ...thS, background: '#9D174D', color: '#fff' }}>OT</th>
-            {hasExtra && <th rowSpan="2" style={{ ...thS, color: '#92400E', background: '#FEF3C7', fontSize: '6.5pt' }}>เวร<br />Extra</th>}
-            {showLate && <th rowSpan="2" style={{ ...thS, color: '#B91C1C', background: '#FEF2F2', fontSize: '7pt' }}>สาย<br />(นาที)</th>}
+            {daysArray.map(d => { const w = isWk(d), hol = TH_HOLIDAYS[dayStr(d)]; return <th key={d} rowSpan="2" style={{ ...thS, background: hol ? '#FCE7F3' : w ? pink : '#fff', color: hol ? '#DB2777' : w ? '#BE185D' : '#334155' }}><div style={{ fontSize: '6.5pt', lineHeight: 1, color: hol ? '#DB2777' : '#94A3B8' }}>{wkd[new Date(my, mm - 1, d).getDay()]}</div><div style={{ fontWeight: 500 }}>{d}</div></th>; })}
+            {types.length > 0 && <th colSpan={types.length} style={{ ...thS, borderBottom: '1px solid #EEF2F6', borderLeft: '1px solid #E2E8F0', fontSize: '7.5pt' }}>สรุปกะเวร</th>}
+            <th rowSpan="2" style={{ ...thS, fontSize: '7.5pt', borderLeft: '1px solid #E2E8F0' }}>รวม</th><th rowSpan="2" style={{ ...thS, fontSize: '6.5pt' }}>ทำงาน</th><th rowSpan="2" style={thS}>OT</th>
+            {hasExtra && <th rowSpan="2" style={{ ...thS, fontSize: '6.5pt' }}>เวร<br />Extra</th>}
+            {showLate && <th rowSpan="2" style={{ ...thS, fontSize: '7pt' }}>สาย<br />(นาที)</th>}
           </tr>
-          <tr>{types.map(t => <th key={t} style={{ ...thS, color: '#9D174D', background: pink, fontSize: prLen(prTxt(t)) > 2 ? '6pt' : '7pt', letterSpacing: '-0.2px' }}>{prTxt(t)}</th>)}</tr>
+          <tr>{types.map(t => <th key={t} style={{ ...thS, fontSize: prLen(prTxt(t)) > 2 ? '6pt' : '7pt', letterSpacing: '-0.2px' }}>{prTxt(t)}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.empId} style={{ pageBreakInside: 'avoid', background: i % 2 ? '#FCFCFD' : '#fff' }}>
+            <tr key={r.empId} style={{ pageBreakInside: 'avoid' }}>
               <td style={{ ...cell, color: '#64748B' }}>{i + 1}</td>
-              <td style={{ ...cell, textAlign: 'left', padding: '2px 4px', lineHeight: 1.15 }}><div style={{ fontWeight: 700 }}>{r.fname} {r.lname}</div><div style={{ color: '#64748B', fontSize: '6.5pt', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.empId} · {r.level}</div></td>
-              {daysArray.map(d => { const sd = r.shiftsByDay[d] || { ui: [] }, list = sum ? sd.ui.map(e => e.shift) : (schedules[dayStr(d)]?.[r.empId]?.shifts || []).filter(Boolean), off = offOnly(list); return <td key={d} style={{ ...cell, background: sum && sd.absent ? '#FEF2F2' : off ? OFF_BG : isWk(d) ? pink : undefined }}>{sum ? (sd.ui.length ? sd.ui.map(sumCell) : <span style={{ color: '#CBD5E1' }}>-</span>) : list.map(shiftCell)}</td>; })}
-              {types.map(t => <td key={t} style={{ ...cell, fontSize: '8pt', color: r.shiftCounts[t] ? '#9D174D' : '#CBD5E1', background: '#FFF7FB' }}>{r.shiftCounts[t] || 0}</td>)}
-              <td style={{ ...cell, fontSize: '8pt', fontWeight: 700 }}>{prDec(r.credit)}</td>
+              <td style={{ ...cell, textAlign: 'left', padding: '2px 4px', lineHeight: 1.15 }}><div style={{ fontWeight: 500 }}>{r.fname} {r.lname}</div><div style={{ color: '#94A3B8', fontSize: '6.5pt', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.empId} · {r.level}</div></td>
+              {daysArray.map(d => { const sd = r.shiftsByDay[d] || { ui: [] }, list = sum ? sd.ui.map(e => e.shift) : (schedules[dayStr(d)]?.[r.empId]?.shifts || []).filter(Boolean), off = offOnly(list); return <td key={d} style={{ ...cell, background: sum && sd.absent ? '#FEF2F2' : TH_HOLIDAYS[dayStr(d)] ? '#FCE7F3' : isWk(d) ? pink : undefined }}>{sum ? (sd.ui.length ? sd.ui.map(sumCell) : <span style={{ color: '#CBD5E1' }}>-</span>) : list.map(shiftCell)}</td>; })}
+              {types.map(t => <td key={t} style={{ ...cell, fontSize: '8pt', color: r.shiftCounts[t] ? '#334155' : '#CBD5E1' }}>{r.shiftCounts[t] || 0}</td>)}
+              <td style={{ ...cell, fontSize: '8pt', fontWeight: 600, borderLeft: '1px solid #E2E8F0' }}>{prDec(r.credit)}</td>
               <td style={{ ...cell, color: '#64748B' }}>{r.temp ? '-' : (r.wd ?? workDays)}</td>
-              <td style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: '#9D174D' }}>{r.temp ? prDec(r.credit) : r.ot > 0 ? `+${prDec(r.ot)}` : r.ot < 0 ? `-${prDec(-r.ot)}` : 0}</td>
-              {hasExtra && <td style={{ ...cell, fontSize: '8pt', fontWeight: 700, color: '#92400E', background: '#FFFBEB' }}>{r.extra ? `+${prDec(r.extra)}` : '-'}</td>}
-              {showLate && <td style={{ ...cell, fontWeight: 700, color: '#DC2626' }}>{r.late > 0 ? r.late : '-'}</td>}
+              <td style={{ ...cell, fontSize: '8pt', fontWeight: 600, color: !r.temp && r.ot < 0 ? '#DC2626' : '#9D174D' }}>{r.temp ? prDec(r.credit) : r.ot > 0 ? `+${prDec(r.ot)}` : r.ot < 0 ? `-${prDec(-r.ot)}` : 0}</td>
+              {hasExtra && <td style={{ ...cell, fontSize: '8pt', fontWeight: 600, color: '#B45309' }}>{r.extra ? `+${prDec(r.extra)}` : '-'}</td>}
+              {showLate && <td style={{ ...cell, fontWeight: 600, color: '#DC2626' }}>{r.late > 0 ? r.late : '-'}</td>}
             </tr>))}
           {cats.map((c, i) => (
-            <tr key={c} style={{ pageBreakInside: 'avoid', background: '#FFFBEB' }}>
-              <td colSpan="2" style={{ ...cell, textAlign: 'right', paddingRight: 5, fontWeight: 700 }}>{i === 0 && <span style={{ color: '#92400E', fontWeight: 600, marginRight: 6 }}>อัตรากำลัง/วัน</span>}กะ{c}</td>
-              {daysArray.map(d => { const n = getDaily(d)[c]; return <td key={d} style={{ ...cell, fontSize: Number.isInteger(+n) ? '8pt' : '6.5pt', fontWeight: 700, color: n ? '#0F172A' : '#CBD5E1', letterSpacing: Number.isInteger(+n) ? 0 : '-0.2px' }}>{n ? prDec(n) : '-'}</td>; })}
+            <tr key={c} style={{ pageBreakInside: 'avoid', background: '#F8FAFC' }}>
+              <td colSpan="2" style={{ ...cell, textAlign: 'right', paddingRight: 5, fontWeight: 400, color: '#64748B' }}>{i === 0 && <span style={{ marginRight: 6 }}>อัตรากำลัง/วัน</span>}กะ {c}</td>
+              {daysArray.map(d => { const n = getDaily(d)[c]; return <td key={d} style={{ ...cell, fontSize: Number.isInteger(+n) ? '8pt' : '6.5pt', fontWeight: 500, color: n ? '#334155' : '#CBD5E1', letterSpacing: Number.isInteger(+n) ? 0 : '-0.2px' }}>{n ? prDec(n) : '-'}</td>; })}
               <td colSpan={types.length + (showLate ? 4 : 3) + (hasExtra ? 1 : 0)} style={cell}></td>
             </tr>))}
         </tbody>
       </table>
-      {used.length > 0 && <div style={{ marginTop: 4, fontSize: '7.5pt', color: '#475569' }}><b style={{ color: '#0F172A' }}>สัญลักษณ์:</b> {used.map(s => `${s} ${SHIFT_TYPES[s].start.replace(':', '.')}-${SHIFT_TYPES[s].end.replace(':', '.')}`).join(' · ')}{usedLeave.map(s => ` · ${PR_ABBR[s]} = ${s === 'Vac' ? 'พักร้อน' : s}`).join('')} · <span style={{ display: 'inline-block', padding: '0 3px', background: OFF_BG, border: '1px solid #CBD5E1', color: '#DC2626', fontWeight: 700, fontSize: '6.5pt', verticalAlign: 'middle' }}>Off</span> = วันหยุด · ช่องสีชมพู = เสาร์-อาทิตย์{hasExtra && <> · <b style={{ color: '#92400E' }}>เวร Extra</b> = ขึ้นเวรวันที่ 31 ธ.ค. / 1 ม.ค. / 1 พ.ค. ได้เพิ่มเท่าเครดิตกะ (แยกจากรวม / OT)</>}{sum && <> · <b style={{ color: '#DC2626', textDecoration: 'line-through' }}>ตัวแดงขีดฆ่า</b> = ขาดงาน · <span style={{ color: '#94A3B8' }}>สีเทา</span> = กะล่วงหน้า (ยังไม่ถึงวัน)</>}</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 36, marginTop: 26, padding: '0 24px', textAlign: 'center', fontSize: '9pt', pageBreakInside: 'avoid' }}>
-        {[sum ? 'ผู้รับรอง (หัวหน้าแผนก)' : 'ผู้จัดตาราง (หัวหน้าแผนก)', 'ผู้ตรวจสอบ (ฝ่ายบุคคล)', 'ผู้อนุมัติ'].map(t => <div key={t}><div style={{ borderBottom: '1.5px dotted #64748B', height: 22 }}></div><div style={{ marginTop: 3, fontWeight: 700 }}>{t}</div><div style={{ color: '#475569' }}>(..................................................)</div><div style={{ color: '#475569' }}>วันที่ ......../......../........</div></div>)}
-      </div>
-      <div style={{ marginTop: 10, paddingTop: 4, borderTop: '1px solid #E2E8F0', fontSize: '7pt', color: '#94A3B8' }}>พิมพ์จากระบบลงเวลา โรงพยาบาลรักษ์สกล · {sum ? 'ข้อมูลจากการลงเวลาจริง ณ วันเวลาที่พิมพ์' : 'การเปลี่ยนเวรหลังส่งตารางดูประวัติได้ในระบบ (คำขอเปลี่ยนเวร)'}</div>
+      {used.length > 0 && <div style={{ marginTop: 4, fontSize: '7.5pt', color: '#475569' }}><b style={{ color: '#0F172A' }}>สัญลักษณ์:</b> {used.map(s => `${s} ${SHIFT_TYPES[s].start.replace(':', '.')}-${SHIFT_TYPES[s].end.replace(':', '.')}`).join(' · ')}{usedLeave.map(s => ` · ${PR_ABBR[s]} = ${s === 'Vac' ? 'พักร้อน' : s}`).join('')} · <span style={{ color: '#DC2626' }}>Off</span> = วันหยุด · พื้นชมพูอ่อน = เสาร์-อาทิตย์ · พื้นชมพู = วันหยุดนักขัตฤกษ์{hasExtra && <> · <b style={{ color: '#92400E' }}>เวร Extra</b> = ขึ้นเวรวันที่ 31 ธ.ค. / 1 ม.ค. / 1 พ.ค. ได้เพิ่มเท่าเครดิตกะ (แยกจากรวม / OT)</>}{sum && <> · <b style={{ color: '#DC2626', textDecoration: 'line-through' }}>ตัวแดงขีดฆ่า</b> = ขาดงาน · <span style={{ color: '#94A3B8' }}>สีเทา</span> = กะล่วงหน้า (ยังไม่ถึงวัน)</>}</div>}
+      <SigRow sg={sg} titles={[[sum ? 'ผู้รับรอง' : 'ผู้จัดตาราง', 'หัวหน้าแผนก'], ['ผู้ตรวจสอบ', 'ฝ่าย HR'], ['ผู้อนุมัติ', 'ผอ.บริหาร']]} />
+      <div style={{ marginTop: 14, paddingTop: 4, borderTop: '1px solid #EEF2F6', fontSize: '7pt', color: '#94A3B8', display: 'flex', justifyContent: 'space-between', gap: 12 }}><span>พิมพ์จากระบบลงเวลา โรงพยาบาลรักษ์สกล · {sum ? 'ข้อมูลจากการลงเวลาจริง ณ วันเวลาที่พิมพ์' : 'การเปลี่ยนเวรหลังส่งตารางดูประวัติได้ในระบบ (คำขอเปลี่ยนเวร)'}</span><span style={{ whiteSpace: 'nowrap' }}>{info.slice(2).map(([k, v]) => `${k} ${v}`).join(' · ')}</span></div>
     </div>
   );
 };
@@ -3879,7 +4032,7 @@ const otItems = (swaps, employees, records, dept, from, to) => swaps
     const byHead = s.requestedBy && s.requestedBy !== s.empId, dd = (s.decidedAt || '').slice(0, 10);
     return { ...s, custom, h, credit, act, kind: swKind(s), reasonText: (s.reason || '').replace(/^\[.+?\]\s*/, ''), headText: `${byHead ? 'บันทึกเอง' : 'อนุมัติ'} ${dd ? thDate(dd).replace(/ \d{4}$/, '') : ''}` };
   });
-const OtApprovalSheet = ({ items, extra = [], employees, dept, from, to }) => {
+const OtApprovalSheet = ({ items, extra = [], employees, dept, from, to, sg }) => {
   const B = '1px solid #E2E8F0', td = { border: B, padding: '3px 6px', fontSize: '9pt', verticalAlign: 'top' }, th = { border: B, padding: '3px 6px', fontSize: '8.5pt', fontWeight: 600, color: '#475569', background: '#F8FAFC' };
   const now = new Date(), num = n => Math.round(n * 100) / 100;
   const per = {}; items.forEach(x => { const p = per[x.empId] = per[x.empId] || { OT: [0, 0], 'เสริมเวร': [0, 0], cr: 0 }; const k = x.kind === 'เสริมเวร' ? 'เสริมเวร' : 'OT'; p[k][0]++; p[k][1] += x.h; p.cr += x.credit; });
@@ -3957,9 +4110,7 @@ const OtApprovalSheet = ({ items, extra = [], employees, dept, from, to }) => {
           <b>ความเห็นผู้บริหาร:</b>&nbsp;&nbsp; ☐ อนุมัติทั้งหมด &nbsp;&nbsp; ☐ อนุมัติบางรายการ (ลำดับที่ ..................) &nbsp;&nbsp; ☐ ไม่อนุมัติ<br />
           <span style={{ color: '#475569' }}>เหตุผล / ข้อสั่งการ ........................................................................................................................................</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24, marginTop: 18 }}>
-          {sign('ผู้ขออนุมัติ', 'หัวหน้าแผนก')}{sign('ผู้ตรวจสอบ', 'ฝ่ายบุคคล')}{sign('ผู้อนุมัติ', 'ผู้อำนวยการบริหาร')}
-        </div>
+        <SigRow sg={sg} titles={[['ผู้ขออนุมัติ', 'หัวหน้าแผนก'], ['ผู้ตรวจสอบ', 'ฝ่าย HR'], ['ผู้อนุมัติ', 'ผอ.บริหาร']]} />
       </div>
       <div style={{ marginTop: 12, paddingTop: 4, borderTop: '1px solid #E2E8F0', fontSize: '7pt', color: '#94A3B8' }}>พิมพ์จากระบบลงเวลา โรงพยาบาลรักษ์สกล · ประวัติคำขอทุกรายการตรวจสอบได้ในระบบ (คำขอเปลี่ยนเวร)</div>
     </div>
@@ -4323,6 +4474,8 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
   useEffect(() => { if (per) postToSheet_('getOtPeriods', { token: user.st }).then(r => setPeriods(r?.status === 'success' ? r.periods || [] : [])); }, []);
   const deptPs = (periods || []).filter(x => x.dept === dept && x.kind === 'ot').sort((a, b) => b.to.localeCompare(a.to));
   const last = per ? deptPs[0] || null : null, lockFrom = last ? dayAfter(last.to) : '';
+  const [sgd, sgReload] = useSignData(user, per && tab === 'his' ? deptPs.filter(x => /^P\d/.test(x.id)).slice(0, 30).map(x => `ot|${x.id}`) : []);
+  const hvSg = hv && /^P\d/.test(hv.id) ? signOf(sgd, `ot|${hv.id}`) : null;
   const from = hv ? hv.from : lockFrom || from0, to = hv ? hv.to : to0;
   useEffect(() => { if (lockFrom && to0 < lockFrom) { setTo(monthEnd(lockFrom.slice(0, 7))); setMonth(lockFrom.slice(0, 7)); } }, [lockFrom]);
   useEffect(() => { setMsg(''); }, [dept]);
@@ -4385,6 +4538,7 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
                 <p className="font-bold text-slate-800">งวด {thDate(x.from)} – {thDate(x.to)}{i === 0 && <span className="ml-2 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5">ล่าสุด</span>}</p>
                 <p className="text-sm text-slate-500">ตอนบันทึก {x.items} รายการ · {x.hours} ชม. · โดย {x.byName || x.by} {x.at ? thDate(x.at.slice(0, 10)) + ' ' + x.at.slice(11, 16) : ''}</p>
                 {chg && <p className="text-sm text-amber-700">ข้อมูลปัจจุบัน {now.n} รายการ · {now.h} ชม. (มีแก้ไขหลังบันทึก รายงานแสดงข้อมูลล่าสุด)</p>}
+                {/^P\d/.test(x.id) && <SignBar compact user={user} docKey={`ot|${x.id}`} data={sgd} reload={sgReload} />}
                 <div className="flex gap-2 pt-1">
                   <button onClick={() => { setHv(x); setPreview(true); }} className="h-10 px-4 rounded-xl border-2 border-primary text-primary font-bold"><i className="fa-solid fa-file-lines mr-2" aria-hidden="true"></i>ดู / พิมพ์</button>
                   {role === 'admin' && i === 0 && <button onClick={() => cancelP(x)} disabled={busy} className="h-10 px-4 rounded-xl border-2 border-red-200 text-red-700 font-bold disabled:opacity-40">ยกเลิกงวดนี้</button>}
@@ -4417,9 +4571,9 @@ const OtReportModal = ({ ensureRange = async () => {}, kind = 'ot', schedules = 
       </div>
     </div></ToBody>
     {preview && <ReportPreview title={tmp ? 'สรุปเวรรายวัน / Parttime' : 'แบบขออนุมัติ OT / เสริมเวร'} sub={`${hv ? 'งวดที่บันทึก · ' : ''}${dept} · ${thDate(from)} – ${thDate(to)} · ${tmp ? `${new Set(items.map(x => x.empId)).size} คน` : `${items.length} รายการ`}`} onPrint={() => setPrinting(true)} onClose={() => { setPreview(false); setHv(null); }}>
-      {tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} extra={extra} employees={employees} dept={dept} from={from} to={to} />}
+      {tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} extra={extra} employees={employees} dept={dept} from={from} to={to} sg={hvSg} />}
     </ReportPreview>}
-    {printing && ReactDOM.createPortal(<div className="ot-print">{tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} extra={extra} employees={employees} dept={dept} from={from} to={to} />}</div>, document.body)}
+    {printing && ReactDOM.createPortal(<div className="ot-print">{tmp ? <TempWorkSheet items={items} employees={employees} dept={dept} from={from} to={to} /> : <OtApprovalSheet items={items} extra={extra} employees={employees} dept={dept} from={from} to={to} sg={hvSg} />}</div>, document.body)}
   </>);
 };
 
@@ -5486,7 +5640,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
       showCancelButton: true, confirmButtonText: 'ส่งยืนยันตารางเวร', cancelButtonText: 'ยังไม่ส่ง', confirmButtonColor: themeHex('p'), reverseButtons: true });
     if (!c.isConfirmed) return;
     const r = await sendToGoogleSheet('publishSchedule', { dept: filterDept, month: matrixMonth, editorId: user.id });
-    if (r?.status === 'success') { await reload(); info('ส่งตารางเวรแล้ว'); }
+    if (r?.status === 'success') { await reload(); const c2 = await Swal.fire({ icon: 'success', title: 'ส่งตารางเวรแล้ว', text: 'ลงนามผู้จัดตารางเลยไหม?', showCancelButton: true, confirmButtonText: 'ลงนาม', cancelButtonText: 'ไว้ทีหลัง', confirmButtonColor: themeHex('p'), reverseButtons: true }); if (c2.isConfirmed) setAutoSg(`sch|${filterDept}|${matrixMonth}`); }
   };
   const unlock = async () => {
     const c = await Swal.fire({ icon: 'warning', title: `ปลดล็อกตาราง ${ymTh(matrixMonth)}?`, text: `แผนก ${filterDept} จะกลับเป็นฉบับร่าง หัวหน้าแก้ได้แล้วต้องกดส่งใหม่`, input: 'text', inputPlaceholder: 'เหตุผลที่ปลดล็อก',
@@ -5578,6 +5732,10 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
   const exportBtn = (fn, ico = 'fa-file-csv') => <button onClick={fn} className={BTN}><i className={`fa-solid ${ico} mr-1.5 text-emerald-600`}></i>ส่งออก</button>;
   const title = adminTab === 'logs' ? 'ประวัติลงเวลา' : adminTab === 'summary' ? 'สรุปภาพรวมแผนกและการเบิก OT' : adminTab === 'schedules' ? 'ตารางเวรปฏิบัติงาน' : (exFilter === 'late' ? 'รายงานพนักงานผู้มาสาย' : 'รายงานพนักงานลืมลงเวลาออก');
   const isMatrix = adminTab === 'summary' || adminTab === 'schedules';
+  // 01/01/70-ฎ: ลงนามเอกสาร (ตารางเวร sch / สรุป OT sum) · ตารางเวรลงนามได้หลังส่งแล้ว
+  const sgPre = adminTab === 'summary' ? 'sum' : 'sch', sgKey = isMatrix && filterDept ? `${sgPre}|${filterDept}|${matrixMonth}` : '';
+  const [sgd, sgReload] = useSignData(user, isMatrix ? (filterDept ? [sgKey] : printAll ? allDeptSheets.map(x => `${sgPre}|${x.d}|${matrixMonth}`) : []) : []);
+  const [autoSg, setAutoSg] = useState(''), [sgOpen, setSgOpen] = useState(false);
     // แท็บตาราง (สรุป OT / ตารางเวร ที่ไม่มีปุ่มหลัก): ปุ่ม ⋯ อยู่ข้างแถบเดือน · แท็บอื่นลอยมุมขวาล่าง (ไม่ชนน้องจา)
   const fab = (adminTab === 'logs' && role === 'admin') || (adminTab === 'schedules' && !!filterDept && !locked);
   const chipCls = { worked: 'text-blue-900 bg-blue-100 border-blue-300', pending: 'text-emerald-900 bg-emerald-50 border-emerald-200', absent: 'text-red-900 bg-red-100 border-red-300', leave: 'text-amber-900 bg-amber-50 border-amber-300' };
@@ -5642,10 +5800,12 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
     const R = [['fa-file-signature', 'ขออนุมัติ OT', 'bg-indigo-50 text-indigo-700', () => setOtOpen('ot')], ['fa-user-clock', 'สรุปเวรรายวัน', 'bg-emerald-50 text-emerald-700', () => setOtOpen('temp')],
       ...(isSuper ? [['fa-sack-dollar', 'สรุปค่าตอบแทน OT', 'bg-orange-50 text-orange-700', () => setPayRows('ot')], ['fa-user-xmark', 'รายงานมาสาย', 'bg-rose-50 text-rose-700', () => setPayRows('late')],
         ['fa-user-check', 'รายงานผู้ไม่มาสาย', 'bg-teal-50 text-teal-700', () => setPayRows('ontime')], ['fa-moon', 'ค่าขึ้นเวรบ่าย / ดึก', 'bg-violet-50 text-violet-700', () => setPayRows('night')]] : []),
-      ...(settings?.payroll?.[matrixMonth] ? [['fa-scale-unbalanced', 'ส่วนต่างหลังปิดรอบ', 'bg-amber-50 text-amber-700', () => setDiffOpen(true)]] : [])];
+      ...(settings?.payroll?.[matrixMonth] ? [['fa-scale-unbalanced', 'ส่วนต่างหลังปิดรอบ', 'bg-amber-50 text-amber-700', () => setDiffOpen(true)]] : []),
+      ...(role === 'admin' ? [['fa-signature', 'ผู้ลงนาม', 'bg-slate-100 text-slate-700', () => setSgOpen(true)]] : [])];
     return (
       <div className="space-y-4">
         {reportModals}
+        {sgOpen && <SignersModal user={user} employees={employees} onClose={() => setSgOpen(false)} />}
         {panel(<div className="space-y-3">
           <p className="text-sm text-slate-500 px-1">เลือกรายงาน แล้วเลือกเดือนและแผนกในหน้าต่างถัดไป · ส่งออก Excel / พิมพ์ / PDF ของตารางอยู่ที่ปุ่ม ⋮ ในแท็บตารางเวรและสรุป OT</p>
           <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
@@ -5689,9 +5849,9 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
             <button onClick={savePending} disabled={saving} className="h-10 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-sm font-bold disabled:opacity-60"><i className="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>{saving ? 'กำลังบันทึก...' : 'บันทึกฉบับร่าง'}</button>
           </div>
         </div>)}
-      {isMatrix && filterDept && <SchedPrintSheet mode={adminTab} showLate={adminTab === 'summary' && showLate} rows={summaryMatrix} types={types} daysArray={daysArray} dayStr={dayStr} schedules={schedules} getDaily={getDaily} my={my} mm={mm} dept={filterDept} matrixMonth={matrixMonth} workDays={localWorkDays} pub={pub} user={user} />}
+      {isMatrix && filterDept && <SchedPrintSheet mode={adminTab} showLate={adminTab === 'summary' && showLate} rows={summaryMatrix} types={types} daysArray={daysArray} dayStr={dayStr} schedules={schedules} getDaily={getDaily} my={my} mm={mm} dept={filterDept} matrixMonth={matrixMonth} workDays={localWorkDays} pub={pub} user={user} sg={signOf(sgd, sgKey)} />}
       {isMatrix && !filterDept && allDeptSheets.map((x, i) => <div key={x.d} style={{ pageBreakBefore: i ? 'always' : 'auto' }}>
-        <SchedPrintSheet mode={adminTab} showLate={adminTab === 'summary' && showLate} rows={x.rows} types={typesOf(x.rows)} daysArray={daysArray} dayStr={dayStr} schedules={schedules} getDaily={dailyOf(x.rows)} my={my} mm={mm} dept={x.d} matrixMonth={matrixMonth} workDays={localWorkDays} pub={pubInfo(settings, x.d, matrixMonth)} user={user} />
+        <SchedPrintSheet mode={adminTab} showLate={adminTab === 'summary' && showLate} rows={x.rows} types={typesOf(x.rows)} daysArray={daysArray} dayStr={dayStr} schedules={schedules} getDaily={dailyOf(x.rows)} my={my} mm={mm} dept={x.d} matrixMonth={matrixMonth} workDays={localWorkDays} pub={pubInfo(settings, x.d, matrixMonth)} user={user} sg={signOf(sgd, `${sgPre}|${x.d}|${matrixMonth}`)} />
       </div>)}
       <div className={`hidden ${isMatrix && (filterDept || printAll) ? '' : 'print-show'} text-center mb-6`}>
         <h2 className="text-2xl font-bold text-black mb-1">{title}</h2>
@@ -5956,6 +6116,7 @@ function ReportView({ ensureRange = async () => {}, role, user, records, setReco
           {locked && role === 'admin' && <button onClick={unlock} className="shrink-0 h-11 px-5 rounded-full bg-white border border-emerald-300 text-emerald-900 text-sm font-bold"><i className="fa-solid fa-lock-open mr-1.5"></i>ปลดล็อกกลับเป็นร่าง</button>}
         </div>
       )}
+      {isMatrix && filterDept && (adminTab === 'summary' || locked) && <SignBar user={user} docKey={sgKey} data={sgd} reload={sgReload} auto={autoSg === sgKey} onAutoDone={() => setAutoSg('')} />}
       {v2 && adminTab === 'summary' && filterDept && <MatrixCards rows={summaryMatrix} daysArray={daysArray} my={my} mm={mm} showLate={showLate} />}
       {isMatrix && filterDept && (
         <div className={`bg-white border border-slate-200 rounded-2xl ${isMatrix ? 'print-hide' : 'print-table-wrapper'} ${v2 && adminTab === 'summary' ? 'max-sm:hidden' : ''}`}>
