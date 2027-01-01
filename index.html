@@ -263,7 +263,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "01/01/70-ช";
+const APP_BUILD = "01/01/70-ซ";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -4263,14 +4263,22 @@ const PayAlert = ({ user, role, settings, employees, records, schedules, onGo })
     }
     return seen ? null : { ym, snap, key, n: payMoney(payrollDiff(snap, ym, employees, records, schedules, today, role === "admin" ? null : user.mg)).length };
   }).filter((x) => x && x.n).sort((a, b) => b.ym.localeCompare(a.ym)), [settings, employees, records, schedules, ack]);
+  const [openL, setOpenL] = useState(false);
   if (!list.length) return null;
-  return /* @__PURE__ */ React.createElement("div", { className: "mb-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 p-3 space-y-2 print-hide", role: "alert" }, /* @__PURE__ */ React.createElement("p", { className: "font-head font-semibold flex items-center gap-2" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-scale-unbalanced", "aria-hidden": "true" }), "ตรวจสอบ OT หลังปิดรอบจ่าย"), list.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.ym, className: "flex items-center justify-between gap-2 text-sm font-semibold flex-wrap" }, /* @__PURE__ */ React.createElement("span", { className: "min-w-0" }, "OT เดือน", ymTh(x.ym), " (ตัดรอบ ", thDate(x.snap.cut), ") ", role === "admin" ? "" : `แผนก ${user.mg.join(", ")} `, "มี ", x.n, " คนขึ้นเวรไม่ตรงกับที่จ่าย"), /* @__PURE__ */ React.createElement("span", { className: "flex gap-2 shrink-0" }, /* @__PURE__ */ React.createElement("button", { onClick: () => onGo(x), className: "h-9 px-3 rounded-full bg-white border border-current/20 text-xs font-bold" }, "ดูส่วนต่าง"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  const ymS = (ym) => {
+    const [y, m] = String(ym).split("-");
+    return `${TH_MON_S[(+m || 1) - 1]} ${String(+y + 543).slice(2)}`;
+  };
+  const ackOf = (x) => {
     try {
       localStorage.setItem(x.key, "1");
     } catch (e) {
     }
     setAck((a) => a + 1);
-  }, className: "h-9 px-3 rounded-full text-xs font-bold hover:bg-white/60" }, "รับทราบ")))));
+  };
+  const dept = role === "admin" ? "" : `${user.mg.join(", ")} `;
+  const row = (x, top) => /* @__PURE__ */ React.createElement("div", { key: x.ym, className: `flex items-center gap-2 min-h-[44px] pl-3 pr-1 ${top ? "" : "border-t border-rose-100"}` }, top && /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-scale-unbalanced text-rose-600 shrink-0", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("span", { className: "flex-1 min-w-0 truncate text-[13.5px] font-medium", title: `OT เดือน${ymTh(x.ym)} (ตัดรอบ ${thDate(x.snap.cut)}) ${dept}มี ${x.n} คนขึ้นเวรไม่ตรงกับที่จ่าย` }, "OT ", ymS(x.ym), " · ", dept, x.n, " คนไม่ตรงกับที่จ่าย"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => onGo(x), className: "shrink-0 h-8 px-3 rounded-full bg-white border border-rose-200 text-xs font-semibold" }, "ดู"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => ackOf(x), "aria-label": `รับทราบ OT ${ymTh(x.ym)}`, className: "shrink-0 w-9 h-9 rounded-full text-rose-400 hover:bg-white/70 flex items-center justify-center" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-xmark", "aria-hidden": "true" })));
+  return /* @__PURE__ */ React.createElement("div", { className: "mb-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 print-hide", role: "alert" }, list.length === 1 ? row(list[0], true) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setOpenL((v) => !v), "aria-expanded": openL, className: "w-full flex items-center gap-2 min-h-[44px] px-3 text-left" }, /* @__PURE__ */ React.createElement("i", { className: "fa-solid fa-scale-unbalanced text-rose-600 shrink-0", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("span", { className: "flex-1 min-w-0 truncate text-[13.5px] font-medium" }, "OT หลังปิดรอบ ไม่ตรงกับที่จ่าย ", list.length, " เดือน"), /* @__PURE__ */ React.createElement("i", { className: `fa-solid fa-chevron-down text-xs text-rose-400 transition-transform ${openL ? "rotate-180" : ""}`, "aria-hidden": "true" })), openL && list.map((x) => row(x, false))));
 };
 const CATS = ["ช", "บ", "ด"], CAT_NAME = { "ช": "เช้า", "บ": "บ่าย", "ด": "ดึก" }, CAT_W = { "ช": 1, "บ": 2, "ด": 3 };
 const catOf = (s) => SHIFT_CATEGORY_MAP[s] || {};
