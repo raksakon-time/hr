@@ -167,7 +167,7 @@ const M = [
   ['ปรับปรุงข้อมูล', [['เพิ่ม/แก้ไขพนักงาน', 'emps'], '-', ['แก้ไขตารางอัตราภาษี', 'set'], '-', ['เพิ่ม/แก้ไขรายได้', 'codes'], ['เพิ่ม/แก้ไขรายการหัก', 'codesD']]],
   ['รายงาน', [['รายการบันทึกประจำวัน', 'r1'], ['ทะเบียนจ่ายเงินได้พนักงาน', 'reg'], ['พิมพ์ใบแจ้งเงินได้', 'slip'], '-', ['สรุปการขาด/ลา/มาสาย', 'absence'], '-', ['จัดทำข้อมูลส่งธนาคารกสิกรไทย', 'bank'], '-', ['สารบัญรายงาน', 'index']]],
   ['ปิดงวด', [['ปิดบัญชีสิ้นงวด', 'close'], ['ส่งสลิปเข้าระบบ Payslip', 'slipsend'], ['เปิดงวดเพื่อแก้ไข', 'reopen']]],
-  ['อื่นๆ', [['กำหนดเงื่อนไขต่างๆ สำหรับระบบ', 'set'], ['ยอดยกมาจาก EASY-ACC (ต้นปี)', 'ytd']]]];
+  ['อื่นๆ', [['กำหนดเงื่อนไขต่างๆ สำหรับระบบ', 'set'], ['ยอดยกมาจาก EASY-ACC (ต้นปี)', 'ytd'], '-', ['นำเข้าข้อมูลพนักงานจาก EASY-ACC / KBIZ', 'import']]]];
 $('menu').innerHTML = M.map(([n], i) => `<button id="m${i}" aria-haspopup="true" aria-expanded="false" data-m="${i}">${n}</button>`).join('');
 let open = -1;
 function closeDD() { $('dd').hidden = true; if (open > -1) $('m' + open).setAttribute('aria-expanded', 'false'); open = -1; }
@@ -250,6 +250,7 @@ function render() {
   else if (view === 'set') h = setView();
   else if (view === 'ytd') h = ytdView();
   else if (view === 'index') h = indexView();
+  else if (view === 'import') h = importView();
   else if (view === 'bank') h = bankView();
   else if (view === 'period') h = W('งวดปัจจุบัน', '', `<div class="fields"><div class="fl"><label>งวด</label><div class="v">${ymTh(ym)}</div></div><div class="fl"><label>สถานะ</label><div class="v">${{ open: 'บันทึกรายการ', calc: 'คำนวณแล้ว', closed: 'ปิดงวดแล้ว' }[s]}</div></div><div class="fl"><label>คำนวณเมื่อ</label><div class="v">${esc(D.period.calcAt || '-')}</div></div><div class="fl"><label>ปิดงวดเมื่อ</label><div class="v">${esc(D.period.closedAt || '-')}</div></div><div class="fl"><label>ส่งสลิปเมื่อ</label><div class="v">${esc(D.period.payslipAt || '-')}</div></div></div><p class="note">เปลี่ยนงวดได้ที่ช่อง “งวด” มุมขวาบน</p>`);
   $('view').innerHTML = h;
@@ -261,7 +262,7 @@ function render() {
 const EF = [['type', 'ประเภทพนักงาน', 'sel', ['รายเดือน', 'รายวัน']], ['salary', 'เงินเดือน / ค่าแรง', 'num'], ['pos', 'ตำแหน่ง'], ['nameEn', 'ชื่อภาษาอังกฤษ'], ['sex', 'เพศ', 'sel', ['', 'ชาย', 'หญิง']], ['phone', 'โทรศัพท์'], ['addr', 'ที่อยู่'],
   ['idCard', 'เลขที่บัตรประชาชน'], ['taxId', 'เลขประจำตัวผู้เสียภาษี'], ['ssoId', 'เลขที่บัตรประกันสังคม'], ['bank', 'เลขที่บัญชีธนาคาร (กสิกรไทย)'], ['bankName', 'ชื่อบัญชีรับเงิน'],
   ['birth', 'วันเดือนปีเกิด (วว/ดด/ปปปป)'], ['taxCond', 'เงื่อนไขหักภาษี', 'sel', ['หัก ณ ที่จ่าย', 'ไม่หักภาษี']], ['marital', 'สถานภาพ', 'sel', ['โสด', 'สมรส (คู่สมรสมีเงินได้)', 'สมรส (คู่สมรสไม่มีเงินได้)', 'หม้าย/หย่า']], ['kids', 'จำนวนบุตร', 'num'], ['kids61', 'บุตรที่เกิดในหรือหลังปี 2561', 'num'],
-  ['permDate', 'วันที่บรรจุเข้าทำงาน'], ['raiseDate', 'วันที่ปรับค่าจ้างล่าสุด'], ['oldRate', 'อัตราค่าจ้างเดิม', 'num'], ['sso', 'หักประกันสังคม', 'sel', ['Y', 'N']], ['pf', 'กองทุนสำรองเลี้ยงชีพ (%)', 'num'], ['note', 'หมายเหตุ']];
+  ['permDate', 'วันที่บรรจุเข้าทำงาน'], ['raiseDate', 'วันที่ปรับค่าจ้างล่าสุด'], ['oldRate', 'อัตราค่าจ้างเดิม', 'num'], ['payPeriod', 'งวดการจ่าย'], ['resign', 'วันที่ลาออก (วว/ดด/ปปปป)'], ['sso', 'หักประกันสังคม', 'sel', ['Y', 'N']], ['pf', 'กองทุนสำรองเลี้ยงชีพ (%)', 'num'], ['note', 'หมายเหตุ']];
 function empView() {
   const e = empById(cur); if (!e) return W('เพิ่ม/แก้ไขพนักงาน', navBtns(), '<p class="note">เลือกพนักงาน</p>');
   const m = e.m || {}, v = k => m[k] == null ? (k === 'type' ? (/parttime|รายวัน/i.test(e.level) ? 'รายวัน' : 'รายเดือน') : k === 'sso' ? 'Y' : k === 'taxCond' ? 'หัก ณ ที่จ่าย' : '') : m[k];
@@ -327,6 +328,71 @@ function indexView() {
     <div class="row noprint" style="justify-content:flex-end;margin-top:12px">${T ? '<button class="btn o" id="xrep">ตาราง (Excel)</button>' : ''}<button class="btn" onclick="print()">พิมพ์</button></div></div></div>`);
 }
 async function toXlsx(name, aoa) { try { await xlsx(); const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); XLSX.writeFile(wb, name); } catch (e) { tell('สร้างไฟล์ไม่สำเร็จ', esc(e.message)); } }
+
+/* ---------- นำเข้าข้อมูลพนักงาน (รายงานข้อมูลส่วนกิจการ / ส่วนตัว ของ EASY-ACC · ไฟล์ KBIZ) ---------- */
+const nz = v => String(v == null ? '' : v).replace(/\s/g, '').toLowerCase();
+const COLMAP = [['empId', ['รหัสพนักงาน', 'รหัส']], ['name', ['ชื่อ-นามสกุล', 'ชื่อพนักงาน', 'ชื่อ']], ['type', ['ประเภท', 'ประเภทพนักงาน']], ['payPeriod', ['งวดการจ่าย']], ['start', ['วันที่เริ่มงาน']], ['permDate', ['วันที่บรรจุ', 'วันที่บรรจุเข้าทำงาน']],
+  ['raiseDate', ['วันที่ปรับเงิน', 'วันที่ปรับค่าจ้างล่าสุด']], ['resign', ['วันที่ลาออก']], ['salary', ['อัตราเงินเดือน', 'เงินเดือน/ค่าแรง', 'เงินเดือน']], ['oldRate', ['ค่าจ้างเดิม', 'อัตราค่าจ้างเดิม']], ['ot', ['ot']],
+  ['idCard', ['เลขบัตรประชาชน', 'เลขที่บัตรประชาชน']], ['taxId', ['เลขผู้เสียภาษี', 'เลขประจำตัวผู้เสียภาษี']], ['sex', ['เพศ']], ['birth', ['ว/ด/ปเกิด', 'วันเดือนปีเกิด']], ['marital', ['สถานภาพ']], ['kidsPair', ['บุตร/เกิดปี2561', 'บุตร/เกิดในหรือหลังปี2561']],
+  ['ssoId', ['เลขที่บัตรประกันสังคม', 'เลขประกันสังคม']], ['bank', ['accountnumber/เลขบัญชีรับเงิน', 'accountnumber', 'เลขบัญชีรับเงิน', 'เลขที่บัญชีธนาคาร']], ['bankName', ['accountname/ชื่อบัญชีรับเงิน', 'accountname', 'ชื่อบัญชีรับเงิน']]];
+const FL = { type: 'ประเภท', payPeriod: 'งวดจ่าย', permDate: 'วันบรรจุ', raiseDate: 'วันปรับเงิน', resign: 'วันลาออก', salary: 'เงินเดือน', oldRate: 'ค่าจ้างเดิม', ot: 'OT', idCard: 'เลขบัตร', taxId: 'เลขผู้เสียภาษี', sex: 'เพศ', birth: 'วันเกิด', marital: 'สถานภาพ', kids: 'บุตร', kids61: 'บุตรปี 2561+', ssoId: 'เลขประกันสังคม', bank: 'เลขบัญชี', bankName: 'ชื่อบัญชี' };
+const nameKey = v => String(v || '').replace(/\(.*?\)/g, '').replace(/^(นางสาว|น\.ส\.|นส\.|นาง|นาย|ว่าที่\s*ร\.?\s*ต\.?\s*(หญิง)?|ดร\.|เด็กหญิง|เด็กชาย)\s*/, '').replace(/\s/g, '');
+let imp = null;
+function importView() {
+  const p = imp;
+  return W('นำเข้าข้อมูลพนักงานจาก EASY-ACC / KBIZ', '', `<p class="note" style="margin-top:0">รองรับไฟล์ Excel / CSV: “รายงานข้อมูลส่วนกิจการของพนักงาน” และ “รายงานข้อมูลส่วนตัวของพนักงาน” (ปุ่ม ตาราง ในสารบัญรายงานของ EASY-ACC แล้วบันทึกเป็น Excel) หรือไฟล์ KBIZ ที่ใช้โอนเงินเดือน (ดึงเลขบัญชี จับคู่จากชื่อ) · ระบบอ่านจากชื่อหัวคอลัมน์ นำเข้าซ้ำได้ ช่องที่ไฟล์ไม่มีจะคงค่าเดิม</p>
+    <div class="row"><label class="btn o" style="display:inline-flex;align-items:center" for="impf">เลือกไฟล์</label><input type="file" id="impf" accept=".xlsx,.xls,.csv" hidden><span class="note">${p ? esc(p.file) : 'ยังไม่ได้เลือกไฟล์'}</span></div>
+    ${p ? `<div class="fields" style="margin-top:14px"><div class="fl"><label>ชนิดไฟล์</label><div class="v">${esc(p.kind)}</div></div><div class="fl"><label>พบในระบบลงเวลา</label><div class="v" style="color:var(--ok)">${p.ok.length} คน</div></div><div class="fl"><label>ไม่พบ / จับคู่ไม่ได้</label><div class="v" style="color:${p.bad.length ? 'var(--red)' : 'inherit'}">${p.bad.length} คน</div></div><div class="fl"><label>ข้อมูลที่จะนำเข้า</label><div class="v" style="font-size:14px">${p.cols.map(c => FL[c] || c).join(', ') || '-'}</div></div></div>
+    <div class="scroll"><table><thead><tr><th class="l">รหัส</th><th class="l">ชื่อในไฟล์</th><th class="l">ชื่อในระบบลงเวลา</th>${p.cols.map(c => `<th class="l">${FL[c] || c}</th>`).join('')}</tr></thead><tbody>${[...p.bad.map(x => ({ ...x, bad: 1 })), ...p.ok].slice(0, 300).map(x => `<tr style="${x.bad ? 'background:#FEF2F2' : ''}"><td class="l">${esc(x.empId || '-')}</td><td class="l">${esc(x.name)}</td><td class="l">${x.bad ? `<span class="chip c-red">${esc(x.why)}</span>` : esc(x.tname)}</td>${p.cols.map(c => `<td class="l">${esc(x.data[c] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn o" id="impx">ล้าง</button><button class="btn" id="impgo" ${p.ok.length ? '' : 'disabled'}>นำเข้า ${p.ok.length} คน</button></div>` : ''}`);
+}
+async function importRead(f) {
+  try {
+    await xlsx(); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+    const all = COLMAP.flatMap(c => c[1]);
+    const hi = rows.slice(0, 20).findIndex(r => r.filter(c => all.includes(nz(c))).length >= 2);
+    if (hi < 0) throw new Error('ไม่พบหัวคอลัมน์ที่รู้จัก (เช่น รหัสพนักงาน, ชื่อ-นามสกุล, Account number)');
+    const hd = rows[hi].map(nz), ix = {}; COLMAP.forEach(([k, names]) => { const i = hd.findIndex(h => names.includes(h)); if (i > -1) ix[k] = i; });
+    const kbiz = ix.bank !== undefined && ix.empId === undefined;
+    const byName = {}; B.emps.filter(e => !e.link).forEach(e => { const k = nameKey(e.fname + e.lname); (byName[k] = byName[k] || []).push(e); });
+    const num = v => { const x = Number(String(v).replace(/[,\s฿]/g, '')); return isFinite(x) && String(v).trim() !== '' ? x : ''; };
+    const ok = [], bad = [], cols = new Set();
+    rows.slice(hi + 1).forEach(r => {
+      const g = k => ix[k] === undefined ? '' : String(r[ix[k]] ?? '').trim();
+      const name = g('name') || g('bankName'); let id = g('empId').replace(/^\d{1,3}-/, '').toUpperCase();
+      if (!id && !name && !g('bank')) return;
+      if (/^รวม|^total/i.test(name)) return;
+      const d = {};
+      if (g('type')) d.type = /วัน|day/i.test(g('type')) ? 'รายวัน' : /เดือน|month/i.test(g('type')) ? 'รายเดือน' : g('type');
+      ['payPeriod', 'permDate', 'raiseDate', 'resign', 'idCard', 'taxId', 'birth', 'ssoId', 'ot'].forEach(k => { if (g(k)) d[k] = g(k); });
+      ['salary', 'oldRate'].forEach(k => { const v = num(g(k)); if (v !== '') d[k] = v; });
+      if (g('sex')) d.sex = /ญ|หญิง|f/i.test(g('sex')) ? 'หญิง' : /ช|ชาย|m/i.test(g('sex')) ? 'ชาย' : g('sex');
+      if (g('marital')) { const m = g('marital'); d.marital = /โสด/.test(m) ? 'โสด' : /หม้าย|หย่า/.test(m) ? 'หม้าย/หย่า' : /ไม่มีเงินได้/.test(m) ? 'สมรส (คู่สมรสไม่มีเงินได้)' : /สมรส/.test(m) ? 'สมรส (คู่สมรสมีเงินได้)' : m; }
+      if (g('kidsPair')) { const [a, b] = g('kidsPair').split('/').map(x => parseInt(x) || 0); d.kids = a; d.kids61 = b; }
+      if (g('bank')) d.bank = g('bank');
+      if (kbiz && g('bankName')) d.bankName = g('bankName');
+      let e = id ? empById(id) : null, why = '';
+      if (e && e.link) e = empById(e.link) || e;
+      if (e && name && nameKey(name) !== nameKey(e.fname + e.lname)) { const c = byName[nameKey(name)] || []; e = c.length === 1 ? c[0] : null; if (!e) why = 'รหัสตรงแต่ชื่อไม่ตรง'; }
+      else if (!e && name) { const c = byName[nameKey(name)] || []; if (c.length === 1) { e = c[0]; } else why = c.length > 1 ? 'ชื่อซ้ำหลายคน' : 'ไม่พบชื่อนี้'; }
+      if (!e && id && !why) why = 'ไม่พบรหัสนี้';
+      Object.keys(d).forEach(k => cols.add(k));
+      if (!e) bad.push({ empId: id, name, why: why || 'ไม่พบ', data: d }); else if (ok.some(o => o.empId === e.id)) bad.push({ empId: id, name, why: 'ซ้ำกับแถวก่อนหน้า (' + e.id + ')', data: d }); else ok.push({ empId: e.id, name, tname: e.fname + ' ' + e.lname + (e.id !== id ? ' · ' + e.id : ''), data: d });
+    });
+    const order = ['type', 'salary', 'oldRate', 'payPeriod', 'permDate', 'raiseDate', 'resign', 'ot', 'idCard', 'taxId', 'ssoId', 'sex', 'birth', 'marital', 'kids', 'kids61', 'bank', 'bankName'];
+    imp = { file: f.name, kind: kbiz ? 'ไฟล์ KBIZ (เลขบัญชี จับคู่จากชื่อ)' : ix.salary !== undefined || ix.permDate !== undefined ? 'ข้อมูลส่วนกิจการของพนักงาน' : ix.idCard !== undefined || ix.birth !== undefined ? 'ข้อมูลส่วนตัวของพนักงาน' : 'ข้อมูลพนักงาน', ok, bad, cols: order.filter(k => cols.has(k)) };
+    msg = '';
+  } catch (e) { imp = null; say(e.message || 'อ่านไฟล์ไม่ได้', false); }
+  render();
+}
+async function importGo() {
+  if (!imp || !imp.ok.length) return;
+  if (!await ask(`นำเข้าข้อมูล ${imp.ok.length} คน?`, `${esc(imp.kind)} · ${imp.cols.map(c => FL[c] || c).join(', ')}<br>ช่องที่ไฟล์ไม่มีจะคงค่าเดิม`, 'นำเข้า')) return;
+  const r = await api('prEmpImport', { rows: imp.ok.map(x => ({ empId: x.empId, data: x.data })) });
+  if (r.status !== 'success') { say(r.message, false); return render(); }
+  imp = null; await boot(); view = 'import'; say(`นำเข้าแล้ว · อัปเดต ${r.updated} คน · เพิ่มใหม่ ${r.added} คน${r.missing.length ? ` · ไม่พบ ${r.missing.length} รหัส` : ''}`); render();
+}
 
 /* ---------- ไฟล์โอนเงินเดือน KBIZ (แบบฟอร์ม 2) ---------- */
 let effDate = '';
@@ -401,6 +467,8 @@ $('view').addEventListener('click', async e => {
   if (t.id === 'saveEmp') return saveEmp();
   if (t.id === 'saveSet') return saveSet();
   if (t.id === 'saveYtd') return saveYtd();
+  if (t.id === 'impgo') return importGo();
+  if (t.id === 'impx') { imp = null; return render(); }
   if (t.id === 'addb') { const cd = $('addc').value, a = Number(($('adda').value || '').replace(/,/g, '')); if (!cd || !(a > 0)) { say('เลือกรหัสและใส่จำนวนเงิน', false); return render(); } return saveEntry(cd, a); }
   if (t.id === 'xreg') { const T = reportTable('reg'); return toXlsx(`ทะเบียนจ่าย_${ym}.xlsx`, [T.head, ...T.body, T.foot]); }
   if (t.id === 'xrep') { const T = reportTable(rsel); return toXlsx(`${rName(rsel)}_${ym}.xlsx`, [T.head, ...T.body, ...(T.foot ? [T.foot] : [])]); }
@@ -409,6 +477,7 @@ $('view').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'pick') { cur = t.value; msg = ''; return render(); }
   if (t.id === 'eff') effDate = t.value;
+  if (t.id === 'impf' && t.files[0]) return importRead(t.files[0]);
   if (t.dataset.cd) saveEntry(t.dataset.cd, Number(t.value.replace(/,/g, '')) || 0);
 });
 async function saveEntry(cd, amount) {
