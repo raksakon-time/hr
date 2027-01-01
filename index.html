@@ -267,7 +267,7 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "01/01/70-ฒ";
+const APP_BUILD = "01/01/70-ณ";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] }
@@ -5966,6 +5966,27 @@ function ReportView({ ensureRange = async () => {
     }
   ), otOpen && /* @__PURE__ */ React.createElement(OtReportModal, { ensureRange, kind: otOpen, schedules, role, user, employees, swaps, records, defMonth: matrixMonth, defDept: filterDept, onClose: () => setOtOpen(false) }));
   if (adminTab === "reports") {
+    const sendFeed = async () => {
+      const ids = Object.keys(employees).filter((id) => employees[id].dept && employees[id].dept !== "ADMIN" && !employees[id].off);
+      const rows = ids.map((empId) => {
+        const e = employees[empId], temp = isTempLevel(e.level), c2 = calcEmpMonth(e, empId, recByEmp[empId] || [], schedules, matrixMonth, todayStr), wd = wdOf(empId, matrixMonth, localWorkDays);
+        let b = 0, d = 0, absent = 0;
+        Object.values(c2.shiftsByDay).forEach((x) => x.ui.forEach((u) => {
+          if (u.type === "absent") absent++;
+          if (u.type !== "worked" && u.type !== "pending" || !SHIFT_TYPES[u.shift] || !NIGHT_DEPTS.includes(e.dept)) return;
+          const q = nightPart(u.shift);
+          b += q.b;
+          d += q.d;
+        }));
+        const rs = recByEmp[empId] || [], forgot = rs.filter((r4) => r4.timeIn && !r4.timeOut && r4.date < todayStr).length;
+        const lateMin = rs.filter((r4) => r4.isLate && Number(r4.lateMinutes) > 0).reduce((a, r4) => a + Number(r4.lateMinutes), 0);
+        return { empId, dept: e.dept, level: e.level, link: e.link || "", temp, wd, credit: r2(c2.credit), ot: temp ? null : r2(otOf(empId, c2.credit, wd)), extra: extraOf(schedules, empId, matrixMonth), nightH: r2(b + d), absent, forgot, lateMin, days: new Set(rs.filter((r4) => r4.timeIn).map((r4) => r4.date)).size };
+      }).filter((r4) => r4.credit || r4.extra || r4.days);
+      const c = await Swal.fire({ icon: "question", title: `ส่งข้อมูลเวลา ${ymTh(matrixMonth)} เข้า Payroll?`, html: `<p style="font-size:.95em">${rows.length} คน · วันทำการ ${localWorkDays} วัน</p><p style="font-size:.88em;margin-top:6px;color:#64748b">ส่งซ้ำได้ ข้อมูลเดือนนี้ในแอป Payroll จะถูกแทนที่ด้วยชุดล่าสุด · ปิดรอบจ่าย OT ก่อนส่งเพื่อให้ตัวเลขตรงกับที่จ่าย</p>`, showCancelButton: true, confirmButtonText: "ส่งข้อมูล", cancelButtonText: "ยกเลิก", confirmButtonColor: themeHex("p"), reverseButtons: true });
+      if (!c.isConfirmed) return;
+      const r = await postToSheet_("savePayrollFeed", { token: user.st, ym: matrixMonth, workDays: localWorkDays, rows });
+      if (r?.status === "success") Swal.fire({ icon: "success", title: "ส่งข้อมูลแล้ว", text: r.message, confirmButtonColor: themeHex("p") });
+    };
     const R = [
       ["fa-file-signature", "ขออนุมัติ OT", "bg-indigo-50 text-indigo-700", () => setOtOpen("ot")],
       ["fa-user-clock", "สรุปเวรรายวัน", "bg-emerald-50 text-emerald-700", () => setOtOpen("temp")],
@@ -5973,7 +5994,8 @@ function ReportView({ ensureRange = async () => {
         ["fa-sack-dollar", "สรุปค่าตอบแทน OT", "bg-orange-50 text-orange-700", () => setPayRows("ot")],
         ["fa-user-xmark", "รายงานมาสาย", "bg-rose-50 text-rose-700", () => setPayRows("late")],
         ["fa-user-check", "รายงานผู้ไม่มาสาย", "bg-teal-50 text-teal-700", () => setPayRows("ontime")],
-        ["fa-moon", "ค่าขึ้นเวรบ่าย / ดึก", "bg-violet-50 text-violet-700", () => setPayRows("night")]
+        ["fa-moon", "ค่าขึ้นเวรบ่าย / ดึก", "bg-violet-50 text-violet-700", () => setPayRows("night")],
+        ["fa-file-invoice-dollar", "ส่งข้อมูลเข้า Payroll", "bg-pink-50 text-pink-700", sendFeed]
       ] : [],
       ...settings?.payroll?.[matrixMonth] ? [["fa-scale-unbalanced", "ส่วนต่างหลังปิดรอบ", "bg-amber-50 text-amber-700", () => setDiffOpen(true)]] : [],
       ...role === "admin" ? [["fa-signature", "ผู้ลงนาม", "bg-slate-100 text-slate-700", () => setSgOpen(true)]] : []

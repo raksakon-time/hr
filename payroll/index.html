@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>RS Payroll · เงินเดือน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* RS Payroll (01/01/70) · เฉพาะ SuperAdmin · เมนูและรหัสตาม EASY-ACC Payroll */
+:root{color-scheme:light;--bg:#F1F5F9;--card:#fff;--ink:#1E293B;--mute:#475569;--line:#E2E8F0;--p:#DB2777;--pd:#9D174D;--pt:#FDF2F8;--ok:#047857;--okt:#ECFDF5;--warn:#B45309;--wt:#FFFBEB;--teal:#0F766E;--tt:#F0FDFA;--red:#B91C1C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Anuphan',sans-serif;overflow-x:clip}
+h1,h2,h3,.k{font-family:'Kanit',sans-serif;font-weight:500;margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+.app{background:var(--pd);color:#fff}
+.bar1{max-width:1280px;margin:0 auto;padding:12px 16px 8px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.bar1 h1{font-size:23px;line-height:1.2}.bar1 .co{font-size:14px;opacity:.92}
+.bar1 select{height:40px;border-radius:12px;border:0;padding:0 10px;background:#fff;color:#1E293B;font-size:15px}
+.menu{max-width:1280px;margin:0 auto;padding:0 12px;display:flex;gap:2px;overflow-x:auto}
+.menu button{height:44px;border:0;background:none;color:#fff;padding:0 14px;font-family:Kanit;font-size:15.5px;border-radius:12px 12px 0 0;white-space:nowrap}
+.menu button[aria-expanded=true],.menu button.on{background:var(--bg);color:var(--pd)}
+.dd{position:fixed;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:6px;min-width:270px;max-width:calc(100vw - 16px)}
+.dd button{display:flex;gap:10px;align-items:center;width:100%;min-height:42px;border:0;background:none;text-align:left;padding:6px 12px;border-radius:10px;font-size:15px}
+.dd button:hover,.dd button:focus-visible{background:var(--pt)}.dd hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+main{max-width:1280px;margin:0 auto;padding:12px 16px 90px}
+.win{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.wt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--pt)}
+.wt h2{font-size:19px;color:var(--pd)}.wb{padding:16px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.c-time{background:var(--tt);color:var(--teal)}.c-man{background:var(--wt);color:var(--warn)}.c-calc{background:var(--pt);color:var(--pd)}.c-emp{background:var(--okt);color:var(--ok)}.c-red{background:#FEF2F2;color:var(--red)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.fl label{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.fl .v{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:500;background:#F8FAFC}
+.in,.sel{width:100%;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;font-size:16px}
+.in:focus,.sel:focus{border-color:var(--p);outline:none}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mute);font-size:13px;background:var(--card)}
+td.l,th.l{text-align:left}td.c,th.c{text-align:center}tfoot td{font-weight:600;border-top:2px solid var(--line)}
+td input{width:110px;height:38px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;text-align:right;background:#fff;font-size:16px}
+.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin-top:14px}
+.tot div{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px}
+.tot span{color:var(--mute);font-size:14.5px}.tot b{font-family:Kanit;font-weight:500;font-size:18px}
+.tot .net{border-color:var(--p);background:var(--pt)}.tot .net b{color:var(--pd);font-size:22px}
+@media(max-width:700px){.tot{grid-template-columns:minmax(0,1fr)}}
+.btn{height:44px;border-radius:12px;border:0;padding:0 16px;background:var(--p);color:#fff;font-weight:600;white-space:nowrap}
+.btn.o{background:#fff;border:1.5px solid var(--line);color:var(--ink)}.btn.s{height:36px;padding:0 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:13.5px;color:var(--mute)}.msg{margin:0 0 10px;font-weight:600;font-size:14.5px}
+.seg{display:flex;gap:4px;background:var(--line);border-radius:14px;padding:4px;margin-bottom:12px;width:max-content;max-width:100%}
+.seg button{height:40px;border:0;border-radius:10px;background:none;padding:0 14px;font-family:Kanit;color:var(--mute)}.seg button[aria-pressed=true]{background:#fff;color:var(--pd)}
+.slip{max-width:560px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.slip header{background:var(--pd);color:#fff;padding:12px 16px}.slip .s{padding:10px 16px;border-bottom:1px solid var(--line)}
+.li{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:2px 0}.li span:first-child{color:var(--mute)}
+.status{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);font-size:13.5px;color:var(--mute);z-index:10}
+.status div{max-width:1280px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:4px 18px}.status b{color:var(--ink);font-weight:600}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.steps span{font-size:13px;border-radius:99px;padding:4px 12px;background:var(--line);color:var(--mute)}.steps span.d{background:var(--okt);color:var(--ok);font-weight:600}.steps span.c{background:var(--p);color:#fff;font-weight:600}
+dialog{border:0;border-radius:20px;padding:20px;width:min(460px,calc(100vw - 24px));background:#fff;color:var(--ink)}dialog::backdrop{background:rgba(15,23,42,.5)}
+.login{max-width:400px;margin:8vh auto;padding:0 16px}
+.login .card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px}
+.sheet{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.sheet .hd{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;font-size:13px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+@media(max-width:760px){.ix{grid-template-columns:minmax(0,1fr)!important}}
+@media print{body{background:#fff}.app,.status,.steps,.noprint,.wt .row{display:none!important}main{padding:0;max-width:none}.win{border:0}.ix{display:block!important}.ix>ul{display:none}.sheet{border:0;padding:0}@page{size:A4;margin:10mm}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<section class="login" id="loginBox" hidden>
+  <div class="card">
+    <h1 style="font-size:26px;color:var(--pd)">RS Payroll</h1>
+    <p class="note" style="margin:4px 0 16px">ระบบเงินเดือน · เฉพาะ SuperAdmin · ใช้รหัสเดียวกับระบบลงเวลา</p>
+    <form id="lf">
+      <div class="fl"><label for="lid">รหัสพนักงาน</label><input class="in" id="lid" autocomplete="username" required></div>
+      <div class="fl" style="margin-top:10px"><label for="lpw">รหัสผ่าน</label><input class="in" id="lpw" type="password" autocomplete="current-password" required></div>
+      <p class="note" id="lerr" style="color:var(--red);font-weight:600;min-height:22px;margin:8px 0"></p>
+      <button class="btn" style="width:100%" id="lbtn">เข้าสู่ระบบ</button>
+    </form>
+  </div>
+</section>
+
+<div id="appBox" hidden>
+<div class="app">
+  <div class="bar1"><div><h1>RS Payroll · เงินเดือน</h1><div class="co">บริษัท ร.พ.รักษ์สกล ดิเวลลอปเม้นท์ จำกัด</div></div>
+    <div class="row"><label for="ym" class="co">งวด</label><select id="ym"></select><button class="btn o s" id="logout" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">ออกจากระบบ</button></div></div>
+  <nav class="menu" id="menu" aria-label="เมนูหลัก"></nav>
+</div>
+<div id="dd" class="dd" hidden></div>
+<main><div class="steps" id="steps" aria-label="สถานะงวด"></div><section class="win" id="view"></section></main>
+<footer class="status"><div id="status"></div></footer>
+</div>
+
+<dialog id="dlg"><h3 style="font-size:20px" id="dt"></h3><div id="dm" class="note" style="font-size:15px;margin:8px 0 14px"></div><div class="row" style="justify-content:flex-end"><button class="btn o" id="dno">ยกเลิก</button><button class="btn" id="dyes">ยืนยัน</button></div></dialog>
+
+<script>
+{
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwN_t3I53y5PoZY0lGVENHiTvR7Ne_K_OxvTjxfCaAUqyLt3lPPLLBY4gQ8XC2V8ddK/exec';   // ระบบลงเวลา (Payroll.gs อยู่ในโปรเจกต์เดียวกัน)
+const SLIP_URL = 'https://script.google.com/macros/s/AKfycbwFyXat0o1qM1QtqwB31VWK4cv0_qjj6qHRx-JoXoiJmLQQpG9gjtQ8gdtvhvXR1cVksQ/exec';   // ระบบ Payslip
+const XLSX_JS = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const $ = i => document.getElementById(i);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const f2 = n => (+n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const f0 = n => (+n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const TH_M = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const ymTh = ym => TH_M[+ym.slice(5, 7) - 1] + ' ' + (+ym.slice(0, 4) + 543);
+const st = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} } };
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let token = st.get('pr_tok') || '', B = null, D = null, ym = '', view = 'entry', cur = '', tab = 'E', msg = '', msgOk = true, rsel = 'r1';
+async function api(action, payload = {}) {
+  let r; try { r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, payload: Object.assign({ token }, payload) }) }).then(x => x.json()); }
+  catch (e) { return { status: 'error', message: 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่' }; }
+  if (r && r.status === 'error' && /SESSION_EXPIRED/.test(r.message || '')) { logout('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง'); }
+  return r || { status: 'error', message: 'ระบบตอบกลับผิดปกติ' };
+}
+function ask(t, html, okText = 'ยืนยัน') { return new Promise(res => { $('dt').textContent = t; $('dm').innerHTML = html; $('dyes').textContent = okText; $('dyes').hidden = false; $('dno').textContent = 'ยกเลิก'; const d = $('dlg'); const done = v => { d.close(); $('dyes').onclick = $('dno').onclick = null; res(v); }; $('dyes').onclick = () => done(true); $('dno').onclick = () => done(false); d.oncancel = () => done(false); d.showModal(); }); }
+function tell(t, html) { $('dt').textContent = t; $('dm').innerHTML = html; $('dyes').hidden = true; $('dno').textContent = 'ปิด'; $('dno').onclick = () => $('dlg').close(); $('dlg').showModal(); }
+function say(t, ok = true) { msg = t; msgOk = ok; }
+let xlsxP = null; const xlsx = () => xlsxP || (xlsxP = new Promise((ok, no) => { const e = document.createElement('script'); e.src = XLSX_JS; e.onload = ok; e.onerror = () => { xlsxP = null; no(new Error('โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ')); }; document.head.appendChild(e); }));
+
+/* ---------- เข้าสู่ระบบ (รหัสเดียวกับระบบลงเวลา) ---------- */
+function logout(m) { token = ''; st.set('pr_tok', ''); B = D = null; $('appBox').hidden = true; $('loginBox').hidden = false; $('lerr').textContent = m || ''; $('lid').value = ls.get('pr_id') || ''; }
+$('lf').onsubmit = async e => {
+  e.preventDefault();
+  const id = $('lid').value.trim().toUpperCase(), pw = $('lpw').value;
+  $('lbtn').disabled = true; $('lerr').textContent = '';
+  const r = await api('login', { empId: id, password: pw });
+  $('lbtn').disabled = false; $('lpw').value = '';
+  if (r.status !== 'success') return $('lerr').textContent = /^LINKED:/.test(r.message || '') ? 'ใช้รหัสหลักเข้าสู่ระบบ' : r.message;
+  token = r.token; ls.set('pr_id', id);
+  if (!await boot()) return;
+  st.set('pr_tok', token);
+};
+$('logout').onclick = () => logout('');
+async function boot() {
+  const r = await api('prBoot');
+  if (r.status !== 'success') { logout(r.message === 'เฉพาะ SuperAdmin เท่านั้น' ? 'ระบบเงินเดือนเปิดได้เฉพาะ SuperAdmin' : r.message); return false; }
+  B = r; const now = new Date(), months = new Set([...(B.feedMonths || []), ...Object.keys(B.periods || {})]);
+  for (let i = -1; i < 3; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.add(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+  const list = [...months].sort().reverse(); ym = ym && list.includes(ym) ? ym : (B.feedMonths || [])[0] || list[1] || list[0];
+  $('ym').innerHTML = list.map(m => `<option value="${m}" ${m === ym ? 'selected' : ''}>${ymTh(m)}${B.periods[m] ? ' · ' + ({ open: 'บันทึก', calc: 'คำนวณแล้ว', closed: 'ปิดงวด' }[B.periods[m].status] || '') : ''}</option>`).join('');
+  $('loginBox').hidden = true; $('appBox').hidden = false;
+  await load(); return true;
+}
+$('ym').onchange = async () => { ym = $('ym').value; msg = ''; await load(); };
+async function load() {
+  $('view').innerHTML = '<div class="wb note">กำลังโหลด…</div>';
+  const r = await api('prGet', { ym });
+  if (r.status !== 'success') { D = { rows: [], period: { status: 'open' } }; say(r.message, false); } else D = r;
+  if (!cur || !empById(cur)) cur = (D.rows[0] || B.emps[0] || {}).id || '';
+  render();
+}
+const empById = id => B.emps.find(e => e.id === id);
+const rowOf = id => D.rows.find(r => r.id === id);
+const codeOf = cd => B.codes.find(c => c.cd === cd) || { desc: cd, src: 'man' };
+const status = () => (D && D.period && D.period.status) || 'open';
+const SRC = { time: '<span class="chip c-time">ระบบลงเวลา</span>', man: '<span class="chip c-man">กรอกเอง</span>', calc: '<span class="chip c-calc">คำนวณ</span>', emp: '<span class="chip c-emp">ข้อมูลพนักงาน</span>' };
+
+/* ---------- เมนู (เรียงตาม EASY-ACC) ---------- */
+const M = [
+  ['แฟ้ม', [['งวดปัจจุบัน', 'period'], ['เปิดไฟล์ข้อมูลเงินเดือน (Google Sheet)', 'sheet']]],
+  ['บันทึก', [['บันทึกรายการประจำวัน', 'entry'], ['ดึงข้อมูลจากระบบลงเวลา', 'pull'], ['คำนวณรายได้และภาษี', 'calc'], ['ยกเลิกรายการคำนวณ', 'uncalc'], '-', ['บันทึกการขาด/ลา/มาสาย', 'absence']]],
+  ['ปรับปรุงข้อมูล', [['เพิ่ม/แก้ไขพนักงาน', 'emps'], '-', ['แก้ไขตารางอัตราภาษี', 'set'], '-', ['เพิ่ม/แก้ไขรายได้', 'codes'], ['เพิ่ม/แก้ไขรายการหัก', 'codesD']]],
+  ['รายงาน', [['รายการบันทึกประจำวัน', 'r1'], ['ทะเบียนจ่ายเงินได้พนักงาน', 'reg'], ['พิมพ์ใบแจ้งเงินได้', 'slip'], '-', ['สรุปการขาด/ลา/มาสาย', 'absence'], '-', ['จัดทำข้อมูลส่งธนาคารกสิกรไทย', 'bank'], '-', ['สารบัญรายงาน', 'index']]],
+  ['ปิดงวด', [['ปิดบัญชีสิ้นงวด', 'close'], ['ส่งสลิปเข้าระบบ Payslip', 'slipsend'], ['เปิดงวดเพื่อแก้ไข', 'reopen']]],
+  ['อื่นๆ', [['กำหนดเงื่อนไขต่างๆ สำหรับระบบ', 'set'], ['ยอดยกมาจาก EASY-ACC (ต้นปี)', 'ytd']]]];
+$('menu').innerHTML = M.map(([n], i) => `<button id="m${i}" aria-haspopup="true" aria-expanded="false" data-m="${i}">${n}</button>`).join('');
+let open = -1;
+function closeDD() { $('dd').hidden = true; if (open > -1) $('m' + open).setAttribute('aria-expanded', 'false'); open = -1; }
+$('menu').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; const i = +b.dataset.m; if (open === i) return closeDD(); closeDD(); open = i; b.setAttribute('aria-expanded', 'true'); const r = b.getBoundingClientRect(), dd = $('dd'); dd.innerHTML = M[i][1].map(x => x === '-' ? '<hr>' : `<button data-v="${x[1]}">${x[0]}</button>`).join(''); dd.hidden = false; dd.style.top = r.bottom + 4 + 'px'; dd.style.left = Math.max(8, Math.min(r.left, innerWidth - dd.offsetWidth - 8)) + 'px'; dd.querySelector('button').focus(); };
+$('dd').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { closeDD(); go(b.dataset.v); } };
+document.addEventListener('click', e => { if (open > -1 && !e.target.closest('#dd,#menu')) closeDD(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDD(); });
+addEventListener('resize', closeDD);
+
+async function go(v) {
+  msg = '';
+  if (v === 'sheet') { window.open(B.ssUrl, '_blank', 'noopener'); return; }
+  if (v === 'codesD') { tab = 'D'; v = 'codes'; } else if (v === 'codes') tab = 'E';
+  if (v === 'r1') { rsel = 'r1'; v = 'index'; }
+  if (v === 'pull') { await load(); say(D.feedAt ? `ดึงข้อมูลเวลาแล้ว · ระบบลงเวลาส่งมาเมื่อ ${D.feedAt}` : `ยังไม่มีข้อมูลเวลาของ ${ymTh(ym)} · ที่ระบบลงเวลา เมนูจัดการ › OT/รายงาน › รายงาน กด “ส่งข้อมูลเข้า Payroll”`, !!D.feedAt); v = 'entry'; }
+  if (v === 'calc') { if (status() === 'closed') say('งวดนี้ปิดแล้ว', false); else { const r = await api('prCalc', { ym }); if (r.status === 'success') { D = r; say('คำนวณรายได้และภาษีแล้ว · ตรวจทะเบียนจ่าย แล้วปิดงวด'); v = 'reg'; } else say(r.message, false); } }
+  if (v === 'uncalc') { const r = await api('prUncalc', { ym }); if (r.status === 'success') { D = r; say('ยกเลิกรายการคำนวณแล้ว แก้ไขรายการได้'); } else say(r.message, false); v = 'entry'; }
+  if (v === 'close') {
+    if (status() !== 'calc') { say(status() === 'closed' ? 'งวดนี้ปิดแล้ว' : 'ต้องคำนวณรายได้และภาษีก่อนปิดงวด', false); v = 'reg'; }
+    else if (await ask(`ปิดบัญชีสิ้นงวด ${ymTh(ym)}?`, `ผลคำนวณ ${D.rows.length} คน จ่ายสุทธิรวม ${f2(sum('net'))} บาท จะถูกบันทึกเป็นยอดสะสมภาษีและประกันสังคม · แก้ภายหลังได้โดย “เปิดงวดเพื่อแก้ไข”`, 'ปิดงวด')) {
+      const r = await api('prClose', { ym }); if (r.status === 'success') { D = r; say('ปิดงวดแล้ว · ส่งสลิปเข้าระบบ Payslip ได้ที่เมนู ปิดงวด › ส่งสลิปเข้าระบบ Payslip'); B.periods[ym] = r.period; } else say(r.message, false); v = 'reg';
+    } else return;
+  }
+  if (v === 'reopen') {
+    if (status() !== 'closed') { say('งวดนี้ยังไม่ได้ปิด', false); v = 'reg'; }
+    else if (await ask(`เปิดงวด ${ymTh(ym)} เพื่อแก้ไข?`, 'สถานะจะกลับเป็น “คำนวณแล้ว” ยกเลิกรายการคำนวณเพื่อแก้ตัวเลข แล้วปิดงวดใหม่ · ถ้าส่งสลิปไปแล้ว ต้องส่งใหม่หลังปิดงวด', 'เปิดงวด')) { const r = await api('prReopen', { ym }); if (r.status === 'success') { D = r; say('เปิดงวดแล้ว'); } else say(r.message, false); v = 'reg'; } else return;
+  }
+  if (v === 'slipsend') return sendSlips();
+  view = v; render(); scrollTo(0, 0);
+}
+const sum = k => D.rows.reduce((a, r) => a + (+r[k] || 0), 0);
+const W = (t, r, b) => `<div class="wt"><h2>${t}</h2><div class="row">${r || ''}</div></div><div class="wb">${msg ? `<p class="msg" style="color:${msgOk ? 'var(--ok)' : 'var(--red)'}">${esc(msg)}</p>` : ''}${b}</div>`;
+const pickAll = () => { const ids = [...new Set([...D.rows.map(r => r.id), ...B.emps.filter(e => !e.link).map(e => e.id)])].sort(); return `<select class="sel" id="pick" aria-label="รหัสพนักงาน" style="width:auto">${ids.map(id => { const e = empById(id) || rowOf(id) || {}; return `<option value="${esc(id)}" ${id === cur ? 'selected' : ''}>${esc(id)} · ${esc(e.fname ? e.fname + ' ' + e.lname : e.name || '')}${rowOf(id) ? '' : ' (ไม่มีรายการ)'}</option>`; }).join('')}</select>`; };
+const navBtns = () => `<button class="btn o" id="prev" aria-label="คนก่อนหน้า">‹</button>${pickAll()}<button class="btn o" id="next" aria-label="คนถัดไป">›</button>`;
+
+function render() {
+  const s = status();
+  $('steps').innerHTML = ['ดึงข้อมูลเวลา', 'บันทึกรายการ', 'คำนวณรายได้และภาษี', 'ปิดงวด', 'ส่งสลิป'].map((t, i) => { const lv = D.feedAt || s !== 'open' ? (s === 'open' ? 1 : s === 'calc' ? 2 : D.period.payslipAt ? 5 : 3) : 0; return `<span class="${i < lv ? 'd' : i === lv ? 'c' : ''}">${i + 1}. ${t}</span>`; }).join('');
+  $('status').innerHTML = `<span>Period: <b>${ymTh(ym)}</b></span><span>สถานะ: <b>${{ open: 'บันทึกรายการ', calc: 'คำนวณแล้ว', closed: 'ปิดงวดแล้ว' }[s]}</b></span><span>ข้อมูลเวลา: <b>${esc(D.feedAt || (s === 'closed' ? 'ตามที่ปิดงวด' : 'ยังไม่ได้ส่งมา'))}</b></span><span>สลิป: <b>${D.period.payslipAt ? 'ส่งแล้ว ' + esc(D.period.payslipAt) : 'ยังไม่ส่ง'}</b></span>`;
+  const lock = s !== 'open';
+  let h = '';
+  if (view === 'entry') {
+    const e = empById(cur) || {}, r = rowOf(cur) || { L: [], earn: 0, ded: 0, net: 0, info: {} }, m = e.m || {}, inf = r.info || {};
+    const inp = x => `<input data-cd="${x.cd}" value="${x.v}" inputmode="decimal" aria-label="${esc(x.desc)}" ${lock ? 'disabled' : ''}>`;
+    const manual = B.codes.filter(c => c.on && c.src !== 'calc' && !r.L.some(x => x.cd === c.cd && x.src === 'man'));
+    h = W('บันทึกรายการประจำวัน · Transaction Entry', navBtns(),
+      `<div class="fields"><div class="fl"><label>ชื่อพนักงาน</label><div class="v">${esc(e.fname ? e.fname + ' ' + e.lname : r.name || '-')}</div></div><div class="fl"><label>ประเภทพนักงาน</label><div class="v">${esc(r.type || m.type || '-')}</div></div><div class="fl"><label>รหัสแผนก</label><div class="v">${esc(e.dept || r.dept || '-')}</div></div><div class="fl"><label>ตำแหน่ง</label><div class="v">${esc(m.pos || e.level || '-')}</div></div><div class="fl"><label>ค่าเวร (ระบบลงเวลา)</label><div class="v">${e.rate ? f0(e.rate) + ' /เวร' : '-'}</div></div></div>
+      ${!m.type && !m.salary && e.id ? `<p class="msg" style="color:var(--warn)">ยังไม่ได้ตั้งค่าเงินเดือนของคนนี้ · ไปที่ ปรับปรุงข้อมูล › เพิ่ม/แก้ไขพนักงาน</p>` : ''}
+      <div class="scroll"><table><thead><tr><th class="l">รหัส</th><th class="l">รายละเอียด</th><th class="l">ที่มา</th><th>จำนวน</th><th>รายได้</th><th>รายการหัก</th></tr></thead><tbody>
+      ${r.L.map(x => `<tr><td class="l">${x.cd}</td><td class="l">${esc(x.desc)}</td><td class="l">${SRC[x.src] || ''}</td><td>${x.qty === '' || x.qty == null ? '' : f0(x.qty)}</td><td>${x.ded ? '' : x.src === 'man' ? inp(x) : f2(x.v)}</td><td>${!x.ded ? '' : x.src === 'man' ? inp(x) : f2(x.v)}</td></tr>`).join('') || '<tr><td colspan="6" class="l note">ยังไม่มีรายการ</td></tr>'}
+      ${lock ? '' : `<tr><td class="l" colspan="6"><div class="row"><label for="addc" class="note">เพิ่มรายการกรอกเอง</label><select class="sel" id="addc" style="width:auto"><option value="">เลือกรหัส…</option>${manual.map(c => `<option value="${c.cd}">${c.cd} · ${esc(c.desc)}</option>`).join('')}</select><input class="in" id="adda" inputmode="decimal" placeholder="จำนวนเงิน" style="width:150px"><button class="btn s" id="addb">เพิ่ม</button></div></td></tr>`}
+      </tbody></table></div>
+      ${s === 'open' ? '<p class="note">31 ภาษี · 32 ประกันสังคม · 33 กองทุน จะเพิ่มเมื่อสั่ง “คำนวณรายได้และภาษี” · ช่องกรอกเอง ลบยอดเป็น 0 เพื่อลบรายการ</p>' : '<p class="note">งวดนี้คำนวณ/ปิดแล้ว แก้ไขไม่ได้</p>'}
+      <div class="tot"><div><span>รวมจำนวนวันทำงาน</span><b>${f0(inf.days || 0)}</b></div><div><span>รวมรายได้</span><b>${f2(r.earn)}</b></div><div><span>รวมเครดิตเวร</span><b>${f0(inf.credit || 0)}</b></div><div><span>รวมรายการหัก</span><b>${f2(r.ded)}</b></div><div><span>ขาด · ลืมลงเวลาออก</span><b>${f0(inf.absent || 0)} · ${f0(inf.forgot || 0)}</b></div><div class="net"><span>จ่ายเงินสุทธิ</span><b>${f2(r.net)}</b></div></div>
+      <div class="row noprint" style="margin-top:14px;justify-content:flex-end"><button class="btn o" data-go="pull">ดึงข้อมูลเวลาใหม่</button>${s === 'open' ? '<button class="btn" data-go="calc">คำนวณรายได้และภาษี</button>' : '<button class="btn" data-go="reg">ดูทะเบียนจ่าย</button>'}</div>`);
+  }
+  else if (view === 'reg') {
+    const c = s !== 'open';
+    h = W(`ทะเบียนจ่ายเงินได้พนักงาน · ${ymTh(ym)}`, `<button class="btn o" id="xreg">Excel</button>${s === 'calc' ? '<button class="btn" data-go="close">ปิดงวด</button>' : s === 'closed' ? '<button class="btn" data-go="slipsend">ส่งสลิปเข้า Payslip</button>' : '<button class="btn" data-go="calc">คำนวณรายได้และภาษี</button>'}`,
+      `<div class="scroll"><table><thead><tr><th class="l">รหัส</th><th class="l">ชื่อ</th><th class="l">แผนก</th><th>รวมรายได้</th><th>31 ภาษี</th><th>32 ประกันสังคม</th><th>33 กองทุน</th><th>หักอื่น</th><th>จ่ายสุทธิ</th></tr></thead><tbody>${D.rows.map(r => `<tr><td class="l">${esc(r.id)}</td><td class="l"><button data-slip="${esc(r.id)}" style="border:0;background:none;padding:4px 0;color:var(--pd);font-weight:600;text-decoration:underline">${esc(r.name)}</button></td><td class="l">${esc(r.dept)}</td><td>${f2(r.earn)}</td><td>${c ? f2(r.tax) : '-'}</td><td>${c ? f2(r.sso) : '-'}</td><td>${c ? f2(r.pf) : '-'}</td><td>${f2(r.ded - (c ? r.tax + r.sso + r.pf : 0))}</td><td><b>${f2(r.net)}</b></td></tr>`).join('') || '<tr><td colspan="9" class="l note">ยังไม่มีข้อมูลงวดนี้</td></tr>'}</tbody>
+      <tfoot><tr><td class="l" colspan="3">รวม ${D.rows.length} คน</td><td>${f2(sum('earn'))}</td><td>${c ? f2(sum('tax')) : '-'}</td><td>${c ? f2(sum('sso')) : '-'}</td><td>${c ? f2(sum('pf')) : '-'}</td><td>${f2(sum('ded') - (c ? sum('tax') + sum('sso') + sum('pf') : 0))}</td><td>${f2(sum('net'))}</td></tr></tfoot></table></div>${c ? '' : '<p class="note">ยังไม่ได้คำนวณภาษีและประกันสังคม</p>'}`);
+  }
+  else if (view === 'slip') {
+    const r = rowOf(cur);
+    h = W('พิมพ์ใบแจ้งเงินได้', navBtns() + '<button class="btn o" onclick="print()">พิมพ์</button>', !r ? '<p class="note">คนนี้ไม่มีรายการในงวดนี้</p>' : `<div class="slip"><header><div class="row" style="justify-content:space-between"><span class="k" style="font-size:17px">ใบแจ้งเงินได้ · ${ymTh(ym)}</span><span class="chip" style="background:#fff;color:#9D174D">${s === 'closed' ? (D.period.payslipAt ? 'ส่งเข้า Payslip แล้ว' : 'ปิดงวดแล้ว') : 'ฉบับร่าง'}</span></div><div style="font-size:14px;opacity:.92">${esc(r.name)} · ${esc(r.id)} · ${esc(r.dept)}</div></header>
+      <div class="s"><div class="k" style="font-size:15.5px">รายได้</div>${r.L.filter(x => !x.ded).map(x => `<div class="li"><span>${esc(x.desc)}</span><span>${f2(x.v)}</span></div>`).join('')}<div class="li"><span style="color:inherit;font-weight:600">รวมรายได้</span><b>${f2(r.earn)}</b></div></div>
+      <div class="s"><div class="k" style="font-size:15.5px">รายการหัก</div>${r.L.filter(x => x.ded).map(x => `<div class="li"><span>${esc(x.desc)}</span><span>${f2(x.v)}</span></div>`).join('') || '<div class="note">ไม่มี</div>'}<div class="li"><span style="color:inherit;font-weight:600">รวมรายการหัก</span><b>${f2(r.ded)}</b></div></div>
+      <div class="s" style="background:var(--pt);display:flex;justify-content:space-between;align-items:center"><span class="k">จ่ายเงินสุทธิ</span><span class="k" style="font-size:26px;color:var(--pd)">${f2(r.net)}</span></div></div>`);
+  }
+  else if (view === 'absence') {
+    h = W('บันทึก / สรุปการขาด ลา มาสาย', '<span class="chip c-time">จากระบบลงเวลา</span>', `<div class="scroll"><table><thead><tr><th class="l">รหัส</th><th class="l">ชื่อ</th><th class="l">แผนก</th><th>วันที่ลงเวลา</th><th>เครดิตเวร</th><th>ขาด (เวร)</th><th>ลืมลงเวลาออก</th><th>มาสาย (นาที)</th></tr></thead><tbody>${D.rows.map(r => { const i = r.info || {}; return `<tr><td class="l">${esc(r.id)}</td><td class="l">${esc(r.name)}</td><td class="l">${esc(r.dept)}</td><td>${f0(i.days)}</td><td>${f0(i.credit)}</td><td>${i.absent || '-'}</td><td>${i.forgot || '-'}</td><td>${i.lateMin || '-'}</td></tr>`; }).join('')}</tbody></table></div><p class="note">มาสายไม่หักในเงินเดือน · แก้ที่ระบบลงเวลาแล้วส่งข้อมูลเข้า Payroll ใหม่</p>`);
+  }
+  else if (view === 'emps') h = empView();
+  else if (view === 'codes') {
+    const T = B.codes.filter(c => tab === 'E' ? +c.cd <= 30 : +c.cd > 30), SL = { emp: 'ข้อมูลพนักงาน', time: 'ระบบลงเวลา', man: 'กรอกเอง', calc: 'คำนวณ' };
+    h = W(tab === 'E' ? 'เพิ่ม/แก้ไขรายได้' : 'เพิ่ม/แก้ไขรายการหัก', '<button class="btn o" id="newcode">เพิ่มรหัส</button>', `<div class="seg" role="group" aria-label="ประเภท"><button data-tab="E" aria-pressed="${tab === 'E'}">รายได้ 01–30</button><button data-tab="D" aria-pressed="${tab === 'D'}">รายการหัก 31–60</button></div>
+      <div class="scroll"><table><thead><tr><th class="l">CD</th><th class="l">รายละเอียด</th><th class="c">ภาษี</th><th class="c">ปรับ</th><th class="c">ชนิด</th><th>บาท/อัตรา</th><th>สูงสุดต่อปี</th><th class="l">ที่มา</th><th></th></tr></thead><tbody>${T.map(c => `<tr style="${c.on ? '' : 'opacity:.5'}"><td class="l">${c.cd}</td><td class="l">${esc(c.desc)}</td><td class="c">${c.tax}</td><td class="c">${esc(c.adj)}</td><td class="c">${c.kind}</td><td>${esc(c.rate)}</td><td>${esc(c.max)}</td><td class="l">${SL[c.src] || c.src}</td><td><button class="btn o s" data-ec="${c.cd}">แก้ไข</button></td></tr>`).join('')}</tbody></table></div>
+      <p class="note">ชนิด: 1 จำนวนเงินคงที่ (ระบุจำนวน) · 2 ร้อยละของเงินเดือน/ค่าแรง · 5 จำนวนเงินคงที่ · ภาษี = Y นับเป็นเงินได้คิดภาษี (รายได้) / หักลดหย่อนได้ (รายการหัก)</p>`);
+  }
+  else if (view === 'set') h = setView();
+  else if (view === 'ytd') h = ytdView();
+  else if (view === 'index') h = indexView();
+  else if (view === 'bank') h = bankView();
+  else if (view === 'period') h = W('งวดปัจจุบัน', '', `<div class="fields"><div class="fl"><label>งวด</label><div class="v">${ymTh(ym)}</div></div><div class="fl"><label>สถานะ</label><div class="v">${{ open: 'บันทึกรายการ', calc: 'คำนวณแล้ว', closed: 'ปิดงวดแล้ว' }[s]}</div></div><div class="fl"><label>คำนวณเมื่อ</label><div class="v">${esc(D.period.calcAt || '-')}</div></div><div class="fl"><label>ปิดงวดเมื่อ</label><div class="v">${esc(D.period.closedAt || '-')}</div></div><div class="fl"><label>ส่งสลิปเมื่อ</label><div class="v">${esc(D.period.payslipAt || '-')}</div></div></div><p class="note">เปลี่ยนงวดได้ที่ช่อง “งวด” มุมขวาบน</p>`);
+  $('view').innerHTML = h;
+  document.querySelectorAll('.menu button').forEach(b => b.classList.remove('on'));
+  const mi = M.findIndex(([, it]) => it.some(x => x !== '-' && x[1] === view)); if (mi > -1) $('m' + mi).classList.add('on');
+}
+
+/* ---------- ข้อมูลพนักงาน (Edit Employee) ---------- */
+const EF = [['type', 'ประเภทพนักงาน', 'sel', ['รายเดือน', 'รายวัน']], ['salary', 'เงินเดือน / ค่าแรง', 'num'], ['pos', 'ตำแหน่ง'], ['nameEn', 'ชื่อภาษาอังกฤษ'], ['sex', 'เพศ', 'sel', ['', 'ชาย', 'หญิง']], ['phone', 'โทรศัพท์'], ['addr', 'ที่อยู่'],
+  ['idCard', 'เลขที่บัตรประชาชน'], ['taxId', 'เลขประจำตัวผู้เสียภาษี'], ['ssoId', 'เลขที่บัตรประกันสังคม'], ['bank', 'เลขที่บัญชีธนาคาร (กสิกรไทย)'], ['bankName', 'ชื่อบัญชีรับเงิน'],
+  ['birth', 'วันเดือนปีเกิด (วว/ดด/ปปปป)'], ['taxCond', 'เงื่อนไขหักภาษี', 'sel', ['หัก ณ ที่จ่าย', 'ไม่หักภาษี']], ['marital', 'สถานภาพ', 'sel', ['โสด', 'สมรส (คู่สมรสมีเงินได้)', 'สมรส (คู่สมรสไม่มีเงินได้)', 'หม้าย/หย่า']], ['kids', 'จำนวนบุตร', 'num'], ['kids61', 'บุตรที่เกิดในหรือหลังปี 2561', 'num'],
+  ['permDate', 'วันที่บรรจุเข้าทำงาน'], ['raiseDate', 'วันที่ปรับค่าจ้างล่าสุด'], ['oldRate', 'อัตราค่าจ้างเดิม', 'num'], ['sso', 'หักประกันสังคม', 'sel', ['Y', 'N']], ['pf', 'กองทุนสำรองเลี้ยงชีพ (%)', 'num'], ['note', 'หมายเหตุ']];
+function empView() {
+  const e = empById(cur); if (!e) return W('เพิ่ม/แก้ไขพนักงาน', navBtns(), '<p class="note">เลือกพนักงาน</p>');
+  const m = e.m || {}, v = k => m[k] == null ? (k === 'type' ? (/parttime|รายวัน/i.test(e.level) ? 'รายวัน' : 'รายเดือน') : k === 'sso' ? 'Y' : k === 'taxCond' ? 'หัก ณ ที่จ่าย' : '') : m[k];
+  const fld = ([k, l, t, o]) => `<div class="fl"><label for="ef-${k}">${l}</label>${t === 'sel' ? `<select class="sel" id="ef-${k}">${o.map(x => `<option ${String(v(k)) === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : `<input class="in" id="ef-${k}" value="${esc(v(k))}" ${t === 'num' ? 'inputmode="decimal"' : ''}>`}</div>`;
+  const ro = (l, x) => `<div class="fl"><label>${l} <span class="chip c-time">ระบบลงเวลา</span></label><div class="v">${esc(x || '-')}</div></div>`;
+  return W('เพิ่ม/แก้ไขพนักงาน · Edit Employee', navBtns(), `<p class="note" style="margin-top:0">ชื่อ แผนก ระดับ วันเริ่มงาน และค่าเวร แก้ที่ระบบลงเวลา · ${m && Object.keys(m).length ? '' : '<b style="color:var(--warn)">ยังไม่เคยตั้งค่าเงินเดือนคนนี้</b>'}</p>
+    <div class="fields">${ro('ชื่อพนักงาน', e.fname + ' ' + e.lname)}${ro('รหัสแผนก', e.dept)}${ro('ระดับ', e.level)}${ro('วันที่เริ่มทำงาน', e.start)}${ro('ค่าเวร', e.rate ? f0(e.rate) + ' /เวร' : '')}</div>
+    <div class="fields">${EF.map(fld).join('')}</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="saveEmp">บันทึก</button></div>`);
+}
+async function saveEmp() {
+  const data = {}; EF.forEach(([k, , t]) => { const x = $('ef-' + k); if (x) data[k] = t === 'num' ? (x.value.trim() === '' ? '' : Number(x.value.replace(/,/g, ''))) : x.value; });
+  if (data.salary !== '' && !(data.salary >= 0)) { say('เงินเดือนต้องเป็นตัวเลข', false); return render(); }
+  const r = await api('prEmpSave', { empId: cur, data });
+  if (r.status === 'success') { empById(cur).m = r.m; say('บันทึกข้อมูลพนักงานแล้ว'); await load(); view = 'emps'; render(); } else { say(r.message, false); render(); }
+}
+
+/* ---------- เงื่อนไขระบบ / ตารางภาษี ---------- */
+const SF = [['ssoRate', 'ประกันสังคม (%)'], ['ssoMin', 'ฐานค่าจ้างต่ำสุด'], ['ssoMax', 'ฐานค่าจ้างสูงสุด'], ['ssoYear', 'ประกันสังคมสูงสุดต่อปี'], ['nightRate', 'ค่าขึ้นเวร บ,ด (บาท/ชม.)'], ['expRate', 'ค่าใช้จ่าย 40(1) (%)'], ['expMax', 'ค่าใช้จ่ายสูงสุด'], ['personal', 'ลดหย่อนส่วนตัว'], ['spouse', 'คู่สมรสไม่มีเงินได้'], ['child', 'บุตรต่อคน'], ['child61', 'บุตรคนที่ 2 ขึ้นไป เกิดปี 2561+'], ['pfMax', 'กองทุนสูงสุด (%)']];
+function setView() {
+  const S = B.set;
+  return W('กำหนดเงื่อนไขต่างๆ สำหรับระบบ · ตารางอัตราภาษี', '', `<div class="fields">${SF.map(([k, l]) => `<div class="fl"><label for="sf-${k}">${l}</label><input class="in" id="sf-${k}" inputmode="decimal" value="${esc(S[k])}"></div>`).join('')}</div>
+    <div class="k" style="margin:6px 0">ตารางอัตราภาษีเงินได้บุคคลธรรมดา</div><div class="scroll"><table style="max-width:520px"><thead><tr><th class="l">เงินได้สุทธิถึง (บาท/ปี)</th><th>อัตรา (%)</th></tr></thead><tbody>${S.tax.map((t, i) => `<tr><td class="l"><input id="tx-h-${i}" value="${t[0] || ''}" placeholder="ขึ้นไป" inputmode="decimal" aria-label="เงินได้สุทธิถึง แถว ${i + 1}"></td><td><input id="tx-r-${i}" value="${t[1]}" inputmode="decimal" aria-label="อัตรา แถว ${i + 1}"></td></tr>`).join('')}</tbody></table></div>
+    <p class="note">ที่มาของตัวเลขจากระบบลงเวลา: OT พนักงานประจำ (13) และ Extra (24) = จำนวนเวร × ค่าเวรรายคน · Parttime/รายวัน (02) = เครดิตเวร × ค่าเวร · เวรแผนกเสริม (14) = เวร × ค่าเวรของแผนกนั้น · ค่าขึ้นเวร บ,ด (21) = ชม. × อัตรา (OPD, IPD)</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="saveSet">บันทึก</button></div>`);
+}
+async function saveSet() {
+  const set = {}; SF.forEach(([k]) => set[k] = Number($('sf-' + k).value.replace(/,/g, '')) || 0);
+  set.tax = B.set.tax.map((t, i) => [Number($('tx-h-' + i).value.replace(/,/g, '')) || 0, Number($('tx-r-' + i).value) || 0]);
+  const r = await api('prSetSave', { set }); if (r.status === 'success') { B.set = r.set; say('บันทึกเงื่อนไขแล้ว · มีผลกับการคำนวณครั้งถัดไป'); } else say(r.message, false); render();
+}
+function ytdView() {
+  const e = empById(cur), y = ym.slice(0, 4), Y = (e && e.m && e.m.ytd && String(e.m.ytd.y) === y) ? e.m.ytd : {};
+  return W(`ยอดยกมาจาก EASY-ACC · ปี ${+y + 543}`, navBtns(), `<p class="note" style="margin-top:0">ใส่ยอดสะสมตั้งแต่ต้นปีถึงก่อนเดือนแรกที่ใช้ระบบนี้ (จากรายงาน “สรุปรายได้และรายการหักสะสม” ของ EASY-ACC) เพื่อให้ภาษีทั้งปี ภ.ง.ด.1ก และ 50 ทวิ ถูกต้อง</p>
+    <div class="fields">${[['taxable', 'เงินได้คิดภาษีสะสม'], ['tax', 'ภาษีหัก ณ ที่จ่ายสะสม'], ['sso', 'ประกันสังคมสะสม'], ['pf', 'กองทุนสำรองเลี้ยงชีพสะสม']].map(([k, l]) => `<div class="fl"><label for="yt-${k}">${l}</label><input class="in" id="yt-${k}" inputmode="decimal" value="${esc(Y[k] || '')}"></div>`).join('')}</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="saveYtd">บันทึก</button></div>`);
+}
+async function saveYtd() {
+  const ytd = { y: ym.slice(0, 4) }; ['taxable', 'tax', 'sso', 'pf'].forEach(k => ytd[k] = Number($('yt-' + k).value.replace(/,/g, '')) || 0);
+  const r = await api('prEmpSave', { empId: cur, data: { ytd } }); if (r.status === 'success') { empById(cur).m = r.m; say('บันทึกยอดยกมาแล้ว'); } else say(r.message, false); render();
+}
+
+/* ---------- สารบัญรายงาน ---------- */
+const RT = [['r1', 'รายการบันทึกประจำวัน'], ['reg', 'ทะเบียนจ่ายเงินได้พนักงาน'], ['absence', 'สรุปการขาด/ลา/มาสาย'], ['g1', 'แบบยื่นรายการประจำเดือน', [['pnd1', 'แบบยื่นรายการ ภ.ง.ด. 1'], ['sps', 'แบบยื่นรายการ สปส. 1-10']]], ['g2', 'แบบยื่นรายการประจำปี', [['t50', 'ใบรับรองหักภาษี ณ ที่จ่าย'], ['pnd1k', 'แบบยื่นรายการ ภ.ง.ด. 1ก']]]];
+const rName = k => { for (const x of RT) { if (x[0] === k) return x[1]; if (x[2]) for (const y of x[2]) if (y[0] === k) return y[1]; } return ''; };
+function reportTable(k) {
+  const rows = D.rows.slice().sort((a, b) => (a.dept + a.id).localeCompare(b.dept + b.id)), c = status() !== 'open';
+  if (k === 'r1') { let n = 0; return { head: ['ลำดับ', 'แผนก', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'CD', 'รายละเอียด', 'จำนวน', 'รายได้', 'รายการหัก', 'เงินจ่ายสุทธิ'], body: rows.flatMap(r => r.L.map((x, i) => [i ? '' : ++n, i ? '' : r.dept, i ? '' : r.id, i ? '' : r.name, x.cd, x.desc, x.qty === '' ? '' : x.qty, x.ded ? '' : x.v, x.ded ? x.v : '', i === r.L.length - 1 ? r.net : ''])), foot: ['', '', '', `รวม ${rows.length} คน`, '', '', '', sum('earn'), sum('ded'), sum('net')] }; }
+  if (k === 'reg') return { head: ['ลำดับ', 'แผนก', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'รวมรายได้', 'ภาษี', 'ประกันสังคม', 'กองทุน', 'หักอื่น', 'เงินจ่ายสุทธิ'], body: rows.map((r, i) => [i + 1, r.dept, r.id, r.name, r.earn, c ? r.tax : '', c ? r.sso : '', c ? r.pf : '', r.ded - (c ? r.tax + r.sso + r.pf : 0), r.net]), foot: ['', '', '', `รวม ${rows.length} คน`, sum('earn'), sum('tax'), sum('sso'), sum('pf'), sum('ded') - sum('tax') - sum('sso') - sum('pf'), sum('net')] };
+  if (k === 'absence') return { head: ['ลำดับ', 'แผนก', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'วันที่ลงเวลา', 'เครดิตเวร', 'ขาด (เวร)', 'ลืมลงเวลาออก', 'มาสาย (นาที)'], body: rows.map((r, i) => { const x = r.info || {}; return [i + 1, r.dept, r.id, r.name, x.days || 0, x.credit || 0, x.absent || 0, x.forgot || 0, x.lateMin || 0]; }) };
+  if (k === 'sps') { const w = r => r.L.filter(x => ['01', '02', '03'].includes(x.cd)).reduce((a, x) => a + x.v, 0); const xs = rows.filter(r => r.sso); return { head: ['ลำดับ', 'เลขบัตรประชาชน', 'ชื่อ-นามสกุล', 'ค่าจ้าง', 'เงินสมทบผู้ประกันตน'], body: xs.map((r, i) => [i + 1, (empById(r.id)?.m || {}).idCard || '', r.name, w(r), r.sso]), foot: ['', '', `รวม ${xs.length} คน · นายจ้างสมทบเท่ากัน`, xs.reduce((a, r) => a + w(r), 0), sum('sso')] }; }
+  if (k === 'pnd1') { const tx = r => r.L.filter(x => !x.ded && (codeOf(x.cd).tax === 'Y')).reduce((a, x) => a + x.v, 0); const xs = rows.filter(r => tx(r) > 0); return { head: ['ลำดับ', 'เลขประจำตัวผู้เสียภาษี', 'ชื่อ-นามสกุล', 'เงินได้ตามมาตรา 40(1)', 'ภาษีที่หักและนำส่ง'], body: xs.map((r, i) => [i + 1, (empById(r.id)?.m || {}).taxId || (empById(r.id)?.m || {}).idCard || '', r.name, tx(r), r.tax]), foot: ['', '', `รวม ${xs.length} คน`, xs.reduce((a, r) => a + tx(r), 0), sum('tax')] }; }
+  return null;
+}
+const cellFmt = v => typeof v === 'number' ? f2(v) : esc(v);
+function indexView() {
+  const li = (k, t, d) => `<li><button data-r="${k}" style="border:0;background:${rsel === k ? 'var(--pt)' : 'none'};color:${rsel === k ? 'var(--pd)' : 'inherit'};font-weight:${rsel === k ? 600 : 400};text-align:left;width:100%;min-height:38px;padding:4px 10px;border-radius:10px;padding-left:${d ? 28 : 10}px">${t}</button></li>`;
+  const tree = RT.map(x => x[2] ? `<li style="padding:6px 10px 2px;color:var(--mute);font-size:13.5px">${x[1]}</li>${x[2].map(y => li(y[0], y[1], 1)).join('')}` : li(x[0], x[1])).join('');
+  const T = reportTable(rsel), now = new Date();
+  const body = T ? `<table style="font-size:12.5px"><thead><tr>${T.head.map((h, i) => `<th class="${i > 3 && typeof (T.body[0] || [])[i] === 'number' ? '' : 'l'}">${h}</th>`).join('')}</tr></thead><tbody>${T.body.map(r => `<tr>${r.map(v => `<td class="${typeof v === 'number' ? '' : 'l'}">${cellFmt(v)}</td>`).join('')}</tr>`).join('') || `<tr><td class="l note" colspan="${T.head.length}">ไม่มีข้อมูล</td></tr>`}</tbody>${T.foot ? `<tfoot><tr>${T.foot.map(v => `<td class="${typeof v === 'number' ? '' : 'l'}">${cellFmt(v)}</td>`).join('')}</tr></tfoot>` : ''}</table>` : `<p class="note" style="padding:16px 0">${rsel === 't50' || rsel === 'pnd1k' ? 'รายงานประจำปี ใช้ยอดจากงวดที่ปิดแล้วทั้งปี · เปิดใช้เมื่อปิดงวดครบปีแรก' : 'ยังไม่มีรายงานนี้'}</p>`;
+  return W('สารบัญรายงาน · Index of Reports', '', `<div class="ix" style="display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:16px"><ul style="list-style:none;margin:0;padding:6px;border:1px solid var(--line);border-radius:14px">${tree}</ul>
+    <div><div class="sheet"><div class="hd"><div>${now.toLocaleDateString('en-GB')}<br>${now.toLocaleTimeString('en-GB')}</div><div style="text-align:center">บริษัท ร.พ.รักษ์สกล ดิเวลลอปเม้นท์ จำกัด<br>- รายงาน${rName(rsel)} -<br>ประจำงวด ${ymTh(ym)}</div><div style="text-align:right">${status() === 'closed' ? 'ปิดงวดแล้ว' : status() === 'calc' ? 'คำนวณแล้ว (ยังไม่ปิดงวด)' : 'ยังไม่คำนวณ'}<br><br>สำหรับงวดการจ่ายเดือนละ 1 ครั้ง</div></div><div class="scroll">${body}</div></div>
+    <div class="row noprint" style="justify-content:flex-end;margin-top:12px">${T ? '<button class="btn o" id="xrep">ตาราง (Excel)</button>' : ''}<button class="btn" onclick="print()">พิมพ์</button></div></div></div>`);
+}
+async function toXlsx(name, aoa) { try { await xlsx(); const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); XLSX.writeFile(wb, name); } catch (e) { tell('สร้างไฟล์ไม่สำเร็จ', esc(e.message)); } }
+
+/* ---------- ไฟล์โอนเงินเดือน KBIZ (แบบฟอร์ม 2) ---------- */
+let effDate = '';
+function bankView() {
+  if (!effDate) { const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + 1, 0); d.setDate(d.getDate() - 1); effDate = d.toISOString ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : ''; }
+  const rows = D.rows.filter(r => r.net > 0), miss = rows.filter(r => !r.bank), ok = rows.filter(r => r.bank), files = []; for (let k = 0; k < ok.length; k += 100) files.push(ok.slice(k, k + 100));
+  const cell = 'border:1px solid var(--line);padding:6px 10px';
+  return W('จัดทำข้อมูลส่งธนาคารกสิกรไทย', `<label for="eff" class="note">วันที่เงินเข้าบัญชี</label><input class="in" id="eff" value="${esc(effDate)}" style="width:150px" placeholder="DD/MM/YYYY">`,
+    `${status() !== 'closed' ? '<p class="msg" style="color:var(--warn)">งวดนี้ยังไม่ปิด ตัวเลขอาจเปลี่ยน · ควรปิดงวดก่อนทำไฟล์โอน</p>' : ''}${miss.length ? `<p class="msg" style="color:var(--red)">ไม่มีเลขบัญชี ${miss.length} คน: ${miss.map(r => esc(r.name)).join(', ')} · ไม่ใส่ในไฟล์</p>` : ''}
+    <p class="note" style="margin-top:0">แบบฟอร์ม KBIZ Template Upload Payroll (แบบฟอร์ม 2) · ไฟล์ละไม่เกิน 100 รายชื่อ · ${files.length} ไฟล์</p>
+    ${files.map((fr, n) => `<div class="row" style="justify-content:space-between;margin:12px 0 6px"><span class="k" style="font-size:15px">ไฟล์ที่ ${n + 1} · ${fr.length} รายชื่อ · ${esc(kbizName(n, files.length))}</span><button class="btn s" data-kb="${n}">ดาวน์โหลด</button></div><div class="scroll"><table style="border-collapse:collapse;min-width:720px"><tbody>
+      <tr><td style="${cell};background:#9CA3AF;color:#111;font-weight:600">${fr.length}</td><td style="${cell};background:#16A34A;color:#fff;text-align:center;font-weight:600">Total Amount / จำนวนเงินทั้งหมด</td><td style="${cell};background:#9CA3AF;color:#111;font-weight:600">${f2(fr.reduce((a, x) => a + x.net, 0))}</td><td style="border:0"></td></tr><tr><td colspan="4" style="border:0;height:8px"></td></tr>
+      <tr>${['Account number / เลขบัญชีรับเงิน', 'Account name / ชื่อบัญชีรับเงิน', 'Amount / จำนวนเงิน', 'Effective Date / วันที่เงินเข้าบัญชี (DD/MM/YYYY)'].map(t => `<td style="${cell};background:#16A34A;color:#fff;text-align:center;font-weight:600;white-space:normal">${t}</td>`).join('')}</tr>
+      ${fr.map(x => `<tr><td style="${cell};text-align:left">${esc(x.bank)}</td><td style="${cell};text-align:left">${esc(accName(x))}</td><td style="${cell}">${f2(x.net)}</td><td style="${cell};text-align:center">${esc(effDate)}</td></tr>`).join('')}</tbody></table></div>`).join('')}`);
+}
+const kbizName = (n, tot) => `KBIZ_TemplateUploadPayroll_รักษ์สกล_แบบฟอร์ม2_${ym}${tot > 1 ? '_' + (n + 1) : ''}.xlsx`;
+const accName = r => (empById(r.id)?.m || {}).bankName || r.name;
+async function kbizDownload(n) {
+  effDate = ($('eff') || {}).value || effDate;
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(effDate)) return tell('วันที่ไม่ถูกต้อง', 'ใส่วันที่เงินเข้าบัญชีแบบ DD/MM/YYYY เช่น 30/01/2027');
+  const ok = D.rows.filter(r => r.net > 0 && r.bank), files = []; for (let k = 0; k < ok.length; k += 100) files.push(ok.slice(k, k + 100));
+  const fr = files[n], tot = Math.round(fr.reduce((a, x) => a + x.net, 0) * 100) / 100;
+  await toXlsx(kbizName(n, files.length), [['', fr.length, 'Total Amount / จำนวนเงินทั้งหมด', tot], [], ['', 'Account number / เลขบัญชีรับเงิน', 'Account name / ชื่อบัญชีรับเงิน', 'Amount/ จำนวนเงิน', 'Effective Date / วันที่เงินเข้าบัญชี (DD/MM/YYYY)'], ...fr.map(x => ['', String(x.bank).replace(/\D/g, ''), accName(x), Math.round(x.net * 100) / 100, effDate])]);
+}
+
+/* ---------- ส่งสลิปเข้าระบบ Payslip ---------- */
+async function sendSlips() {
+  if (status() !== 'closed') { say('ต้องปิดงวดก่อนส่งสลิป', false); view = 'reg'; return render(); }
+  const rows = []; let n = 0;
+  D.rows.forEach(r => r.L.forEach(x => rows.push([++n, r.dept, r.id, r.name, x.cd, x.desc, x.qty === '' ? '' : x.qty, x.ded ? 0 : x.v, x.ded ? x.v : 0])));
+  $('dt').textContent = `ส่งสลิป ${ymTh(ym)} เข้าระบบ Payslip`;
+  $('dm').innerHTML = `<p style="margin:0 0 10px">${D.rows.length} คน · ${rows.length} รายการ · ถ้ารอบนี้มีในระบบ Payslip แล้ว จะถูกแทนที่</p><div class="fl"><label for="spw">รหัสผ่าน Admin ของระบบ Payslip</label><input class="in" id="spw" type="password" autocomplete="off"></div><p id="serr" class="note" style="color:var(--red);font-weight:600;min-height:20px;margin:8px 0 0"></p>`;
+  $('dyes').hidden = false; $('dyes').textContent = 'ส่งสลิป'; $('dno').textContent = 'ยกเลิก';
+  const d = $('dlg'); d.showModal(); setTimeout(() => $('spw').focus(), 50);
+  $('dno').onclick = () => d.close();
+  $('dyes').onclick = async () => {
+    const pw = $('spw').value.trim(); if (!pw) return $('serr').textContent = 'กรุณากรอกรหัสผ่าน';
+    $('dyes').disabled = true; $('serr').textContent = 'กำลังส่ง…';
+    const call = async (fn, args) => { const r = await fetch(SLIP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) }).then(x => x.json()); if (!r.ok) throw new Error(r.error || 'ระบบ Payslip ตอบกลับผิดปกติ'); return r.data; };
+    try {
+      const a = await call('adminLogin', [pw]); $('spw').value = '';
+      if (!a.ok) throw new Error(a.msg || (a.locked ? 'กรอกผิดหลายครั้ง กรุณารอ 10 นาที' : 'รหัสผ่าน Admin ไม่ถูกต้อง'));
+      const u = await call('uploadPayslip', [a.token, rows, ym.slice(5, 7) + '-' + (+ym.slice(0, 4) + 543)]);
+      if (!u.ok) throw new Error(u.msg || 'อัปโหลดไม่สำเร็จ');
+      await api('prMarkSent', { ym }); D.period.payslipAt = 'เมื่อสักครู่';
+      d.close(); $('dyes').disabled = false; say(`ส่งสลิปแล้ว ${u.count} รายการ${u.replaced ? ` (แทนที่ของเดิม ${u.replaced} รายการ)` : ''} · พนักงานเปิดดูได้ในระบบ Payslip`); view = 'reg'; render();
+    } catch (e) { $('dyes').disabled = false; $('serr').textContent = e.message || 'ส่งไม่สำเร็จ'; }
+  };
+}
+
+/* ---------- แก้ไขรหัสรายได้/รายการหัก ---------- */
+function editCode(cd) {
+  const c = B.codes.find(x => x.cd === cd) || { cd: '', desc: '', tax: 'N', adj: 'N', kind: 5, rate: '', max: '', src: 'man', on: true };
+  $('dt').textContent = cd ? `แก้ไขรหัส ${cd}` : 'เพิ่มรหัส';
+  const sel = (id, v, o) => `<select class="sel" id="${id}">${o.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  $('dm').innerHTML = `<div class="fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fl"><label for="c-cd">CD</label><input class="in" id="c-cd" value="${esc(c.cd)}" ${cd ? 'disabled' : ''} inputmode="numeric"></div><div class="fl"><label for="c-desc">รายละเอียด</label><input class="in" id="c-desc" value="${esc(c.desc)}"></div><div class="fl"><label for="c-tax">ภาษี</label>${sel('c-tax', c.tax, [['Y', 'Y'], ['N', 'N']])}</div><div class="fl"><label for="c-kind">ชนิด</label>${sel('c-kind', c.kind, [[1, '1 จำนวนเงิน (ระบุจำนวน)'], [2, '2 % ของเงินเดือน/ค่าแรง'], [5, '5 จำนวนเงินคงที่']])}</div><div class="fl"><label for="c-src">ที่มา</label>${sel('c-src', c.src, [['man', 'กรอกเอง'], ['time', 'ระบบลงเวลา'], ['emp', 'ข้อมูลพนักงาน'], ['calc', 'คำนวณ']])}</div><div class="fl"><label for="c-on">ใช้งาน</label>${sel('c-on', c.on ? 'Y' : 'N', [['Y', 'ใช้งาน'], ['N', 'ปิด']])}</div></div><p class="note">ที่มา “ระบบลงเวลา / คำนวณ” ใช้กับรหัสที่ระบบผูกสูตรไว้แล้วเท่านั้น</p>`;
+  $('dyes').hidden = false; $('dyes').textContent = 'บันทึก'; $('dno').textContent = 'ยกเลิก'; const d = $('dlg'); d.showModal();
+  $('dno').onclick = () => d.close();
+  $('dyes').onclick = async () => { const code = { desc: $('c-desc').value, tax: $('c-tax').value, adj: c.adj, kind: +$('c-kind').value, rate: c.rate, max: c.max, src: $('c-src').value, on: $('c-on').value === 'Y' }; const r = await api('prCodeSave', { cd: cd || $('c-cd').value, code }); d.close(); if (r.status === 'success') { B.codes = r.codes; say('บันทึกรหัสแล้ว'); } else say(r.message, false); render(); };
+}
+
+/* ---------- เหตุการณ์ ---------- */
+$('view').addEventListener('click', async e => {
+  const t = e.target, g = t.closest('[data-go]'); if (g) return go(g.dataset.go);
+  const sl = t.closest('[data-slip]'); if (sl) { cur = sl.dataset.slip; view = 'slip'; msg = ''; return render(); }
+  const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; return render(); }
+  const rb = t.closest('[data-r]'); if (rb) { rsel = rb.dataset.r; return render(); }
+  const ec = t.closest('[data-ec]'); if (ec) return editCode(ec.dataset.ec);
+  const kb = t.closest('[data-kb]'); if (kb) return kbizDownload(+kb.dataset.kb);
+  if (t.id === 'newcode') return editCode('');
+  if (t.id === 'prev' || t.id === 'next') { const o = [...$('pick').options].map(x => x.value), i = o.indexOf(cur); cur = o[(i + (t.id === 'next' ? 1 : o.length - 1)) % o.length]; msg = ''; return render(); }
+  if (t.id === 'saveEmp') return saveEmp();
+  if (t.id === 'saveSet') return saveSet();
+  if (t.id === 'saveYtd') return saveYtd();
+  if (t.id === 'addb') { const cd = $('addc').value, a = Number(($('adda').value || '').replace(/,/g, '')); if (!cd || !(a > 0)) { say('เลือกรหัสและใส่จำนวนเงิน', false); return render(); } return saveEntry(cd, a); }
+  if (t.id === 'xreg') { const T = reportTable('reg'); return toXlsx(`ทะเบียนจ่าย_${ym}.xlsx`, [T.head, ...T.body, T.foot]); }
+  if (t.id === 'xrep') { const T = reportTable(rsel); return toXlsx(`${rName(rsel)}_${ym}.xlsx`, [T.head, ...T.body, ...(T.foot ? [T.foot] : [])]); }
+});
+$('view').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'pick') { cur = t.value; msg = ''; return render(); }
+  if (t.id === 'eff') effDate = t.value;
+  if (t.dataset.cd) saveEntry(t.dataset.cd, Number(t.value.replace(/,/g, '')) || 0);
+});
+async function saveEntry(cd, amount) {
+  const r = await api('prEntrySave', { ym, empId: cur, cd, amount });
+  if (r.status !== 'success') { say(r.message, false); return render(); }
+  const g = await api('prGet', { ym }); if (g.status === 'success') D = g; say(amount ? 'บันทึกรายการแล้ว' : 'ลบรายการแล้ว'); render();
+}
+
+if (token) boot(); else logout('');
+}
+</script>
+</body>
+</html>
