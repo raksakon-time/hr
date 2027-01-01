@@ -66,7 +66,9 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(460px,calc(100vw - 24p
 .sheet{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
 .sheet .hd{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;font-size:13px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
 @media(max-width:760px){.ix{grid-template-columns:minmax(0,1fr)!important}}
-@media print{body{background:#fff}.app,.status,.steps,.noprint,.wt .row{display:none!important}main{padding:0;max-width:none}.win{border:0}.ix{display:block!important}.ix>ul{display:none}.sheet{border:0;padding:0}@page{size:A4;margin:10mm}}
+.cert{border:1.5px solid #334155;border-radius:6px;padding:14px 16px;margin:0 0 16px;font-size:13.5px;break-inside:avoid}.cert h3{text-align:center;font-size:17px;margin:0 0 2px}.cert .bx{border:1px solid #94a3b8;border-radius:4px;padding:8px 10px;margin:8px 0}.cert table td,.cert table th{padding:4px 6px;font-size:13px}.cert .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.txd td{padding:3px 6px;font-size:14px}.txd td:last-child{text-align:right;white-space:nowrap}.txd tr.b td{font-weight:600;border-top:1px solid var(--line)}
+@media print{body{background:#fff}.app,.status,.steps,.noprint,.wt .row{display:none!important}main{padding:0;max-width:none}.win{border:0}.ix{display:block!important}.ix>ul{display:none}.sheet{border:0;padding:0}@page{size:A4;margin:10mm}.cert{page-break-after:always;border-color:#000}.cert:last-child{page-break-after:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -151,6 +153,7 @@ async function load() {
   $('view').innerHTML = '<div class="wb note">กำลังโหลด…</div>';
   const r = await api('prGet', { ym });
   if (r.status !== 'success') { D = { rows: [], period: { status: 'open' } }; say(r.message, false); } else D = r;
+  YR = null;
   if (!cur || !empById(cur)) cur = (D.rows[0] || B.emps[0] || {}).id || '';
   render();
 }
@@ -158,7 +161,7 @@ const empById = id => B.emps.find(e => e.id === id);
 const rowOf = id => D.rows.find(r => r.id === id);
 const codeOf = cd => B.codes.find(c => c.cd === cd) || { desc: cd, src: 'man' };
 const status = () => (D && D.period && D.period.status) || 'open';
-const SRC = { time: '<span class="chip c-time">ระบบลงเวลา</span>', man: '<span class="chip c-man">กรอกเอง</span>', calc: '<span class="chip c-calc">คำนวณ</span>', emp: '<span class="chip c-emp">ข้อมูลพนักงาน</span>', fix: '<span class="chip c-emp">รายได้ประจำ</span>', auto: '<span class="chip c-emp">บันทึกอัตโนมัติ</span>' };
+const SRC = { time: '<span class="chip c-time">ระบบลงเวลา</span>', man: '<span class="chip c-man">กรอกเอง</span>', calc: '<span class="chip c-calc">คำนวณ</span>', emp: '<span class="chip c-emp">ข้อมูลพนักงาน</span>', fix: '<span class="chip c-emp">รายได้ประจำ</span>', auto: '<span class="chip c-emp">บันทึกอัตโนมัติ</span>', leave: '<span class="chip c-time">ระบบลา</span>' };
 
 /* ---------- เมนู (เรียงตาม EASY-ACC) ---------- */
 const M = [
@@ -174,7 +177,7 @@ function closeDD() { $('dd').hidden = true; if (open > -1) $('m' + open).setAttr
 $('menu').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; const i = +b.dataset.m; if (open === i) return closeDD(); closeDD(); open = i; b.setAttribute('aria-expanded', 'true'); const r = b.getBoundingClientRect(), dd = $('dd'); dd.innerHTML = M[i][1].map(x => x === '-' ? '<hr>' : `<button data-v="${x[1]}">${x[0]}</button>`).join(''); dd.hidden = false; dd.style.top = r.bottom + 4 + 'px'; dd.style.left = Math.max(8, Math.min(r.left, innerWidth - dd.offsetWidth - 8)) + 'px'; dd.querySelector('button').focus(); };
 $('dd').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { closeDD(); go(b.dataset.v); } };
 document.addEventListener('click', e => { if (open > -1 && !e.target.closest('#dd,#menu')) closeDD(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDD(); if (esOpen) { esOpen = false; render(); } } if (view === 'emps' && e.shiftKey && /^F[1-8]$/.test(e.key)) { e.preventDefault(); esPick(+e.key.slice(1)); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDD(); if (esOpen) { esOpen = false; render(); } } if (view === 'emps' && e.shiftKey && /^F[1-8]$/.test(e.key)) { e.preventDefault(); esPick(+e.key.slice(1)); } if (view === 'entry' && e.key === 'F4' && !e.shiftKey) { e.preventDefault(); taxDetail(); } });
 document.addEventListener('click', e => { if (esOpen && !e.target.closest('#einfo,#esmenu')) { esOpen = false; render(); } });
 addEventListener('resize', closeDD);
 
@@ -201,14 +204,15 @@ async function go(v) {
   view = v; render(); scrollTo(0, 0);
 }
 const sum = k => D.rows.reduce((a, r) => a + (+r[k] || 0), 0);
-const W = (t, r, b) => `<div class="wt"><h2>${t}</h2><div class="row">${r || ''}</div></div><div class="wb">${msg ? `<p class="msg" style="color:${msgOk ? 'var(--ok)' : 'var(--red)'}">${esc(msg)}</p>` : ''}${b}</div>`;
+const warnBar = () => !D ? '' : (D.stale && status() !== 'closed' ? `<p class="msg" style="color:var(--warn);background:var(--wt);padding:10px 12px;border-radius:12px">ระบบลงเวลามีการแก้ไขหลังส่งข้อมูลเข้า Payroll (ส่งเมื่อ ${esc(D.feedAt)}) · ตัวเลขเวร/OT/ขาดงานอาจไม่ตรง · ที่ระบบลงเวลา กด “ส่งข้อมูลเข้า Payroll” อีกครั้ง แล้วกด ดึงข้อมูลจากระบบลงเวลา</p>` : '') + (D.leaveErr ? `<p class="msg" style="color:var(--warn)">${esc(D.leaveErr)} · ยังไม่ได้หักลาเกินสิทธิ์</p>` : '');
+const W = (t, r, b) => `<div class="wt"><h2>${t}</h2><div class="row">${r || ''}</div></div><div class="wb">${warnBar()}${msg ? `<p class="msg" style="color:${msgOk ? 'var(--ok)' : 'var(--red)'}">${esc(msg)}</p>` : ''}${b}</div>`;
 const pickAll = () => { const ids = [...new Set([...D.rows.map(r => r.id), ...B.emps.filter(e => !e.link).map(e => e.id)])].sort(); return `<select class="sel" id="pick" aria-label="รหัสพนักงาน" style="width:auto">${ids.map(id => { const e = empById(id) || rowOf(id) || {}; return `<option value="${esc(id)}" ${id === cur ? 'selected' : ''}>${esc(id)} · ${esc(e.fname ? e.fname + ' ' + e.lname : e.name || '')}${rowOf(id) ? '' : ' (ไม่มีรายการ)'}</option>`; }).join('')}</select>`; };
 const navBtns = () => `<button class="btn o" id="prev" aria-label="คนก่อนหน้า">‹</button>${pickAll()}<button class="btn o" id="next" aria-label="คนถัดไป">›</button>`;
 
 function render() {
   const s = status();
   $('steps').innerHTML = ['ดึงข้อมูลเวลา', 'บันทึกรายการ', 'คำนวณรายได้และภาษี', 'ปิดงวด', 'ส่งสลิป'].map((t, i) => { const lv = D.feedAt || s !== 'open' ? (s === 'open' ? 1 : s === 'calc' ? 2 : D.period.payslipAt ? 5 : 3) : 0; return `<span class="${i < lv ? 'd' : i === lv ? 'c' : ''}">${i + 1}. ${t}</span>`; }).join('');
-  $('status').innerHTML = `<span>Period: <b>${ymTh(ym)}</b></span><span>สถานะ: <b>${{ open: 'บันทึกรายการ', calc: 'คำนวณแล้ว', closed: 'ปิดงวดแล้ว' }[s]}</b></span><span>ข้อมูลเวลา: <b>${esc(D.feedAt || (s === 'closed' ? 'ตามที่ปิดงวด' : 'ยังไม่ได้ส่งมา'))}</b></span><span>สลิป: <b>${D.period.payslipAt ? 'ส่งแล้ว ' + esc(D.period.payslipAt) : 'ยังไม่ส่ง'}</b></span>`;
+  $('status').innerHTML = `<span>Period: <b>${ymTh(ym)}</b></span><span>สถานะ: <b>${{ open: 'บันทึกรายการ', calc: 'คำนวณแล้ว', closed: 'ปิดงวดแล้ว' }[s]}</b></span><span>ข้อมูลเวลา: <b>${esc(D.feedAt || (s === 'closed' ? 'ตามที่ปิดงวด' : 'ยังไม่ได้ส่งมา'))}</b>${D.stale && s !== 'closed' ? ' <b style="color:var(--warn)">(มีการแก้ไขหลังส่ง)</b>' : ''}</span><span>สลิป: <b>${D.period.payslipAt ? 'ส่งแล้ว ' + esc(D.period.payslipAt) : 'ยังไม่ส่ง'}</b></span>`;
   const lock = s !== 'open';
   let h = '';
   if (view === 'entry') {
@@ -224,7 +228,7 @@ function render() {
       </tbody></table></div>
       ${s === 'open' ? '<p class="note">31 ภาษี · 32 ประกันสังคม · 33 กองทุน จะเพิ่มเมื่อสั่ง “คำนวณรายได้และภาษี” · ช่องกรอกเอง ลบยอดเป็น 0 เพื่อลบรายการ</p>' : '<p class="note">งวดนี้คำนวณ/ปิดแล้ว แก้ไขไม่ได้</p>'}
       <div class="tot"><div><span>รวมจำนวนวันทำงาน</span><b>${f0(inf.days || 0)}</b></div><div><span>รวมรายได้</span><b>${f2(r.earn)}</b></div><div><span>รวมเครดิตเวร</span><b>${f0(inf.credit || 0)}</b></div><div><span>รวมรายการหัก</span><b>${f2(r.ded)}</b></div><div><span>ขาด · ลืมลงเวลาออก</span><b>${f0(inf.absent || 0)} · ${f0(inf.forgot || 0)}</b></div><div class="net"><span>จ่ายเงินสุทธิ</span><b>${f2(r.net)}</b></div></div>
-      <div class="row noprint" style="margin-top:14px;justify-content:flex-end"><button class="btn o" data-go="pull">ดึงข้อมูลเวลาใหม่</button>${s === 'open' ? '<button class="btn" data-go="calc">คำนวณรายได้และภาษี</button>' : '<button class="btn" data-go="reg">ดูทะเบียนจ่าย</button>'}</div>`);
+      <div class="row noprint" style="margin-top:14px;justify-content:flex-end">${r.tx ? '<button class="btn o" id="taxd">วิธีคำนวณภาษี (F4)</button>' : ''}<button class="btn o" data-go="pull">ดึงข้อมูลเวลาใหม่</button>${s === 'open' ? '<button class="btn" data-go="calc">คำนวณรายได้และภาษี</button>' : '<button class="btn" data-go="reg">ดูทะเบียนจ่าย</button>'}</div>`);
   }
   else if (view === 'reg') {
     const c = s !== 'open';
@@ -395,35 +399,96 @@ function setView() {
   const S = B.set;
   return W('กำหนดเงื่อนไขต่างๆ สำหรับระบบ · ตารางอัตราภาษี', '', `<div class="fields">${SF.map(([k, l]) => `<div class="fl"><label for="sf-${k}">${l}</label><input class="in" id="sf-${k}" inputmode="decimal" value="${esc(S[k])}"></div>`).join('')}</div>
     <div class="k" style="margin:6px 0">ตารางอัตราภาษีเงินได้บุคคลธรรมดา</div><div class="scroll"><table style="max-width:520px"><thead><tr><th class="l">เงินได้สุทธิถึง (บาท/ปี)</th><th>อัตรา (%)</th></tr></thead><tbody>${S.tax.map((t, i) => `<tr><td class="l"><input id="tx-h-${i}" value="${t[0] || ''}" placeholder="ขึ้นไป" inputmode="decimal" aria-label="เงินได้สุทธิถึง แถว ${i + 1}"></td><td><input id="tx-r-${i}" value="${t[1]}" inputmode="decimal" aria-label="อัตรา แถว ${i + 1}"></td></tr>`).join('')}</tbody></table></div>
+    <div class="k" style="margin:14px 0 6px">วิธีคำนวณภาษีและการหักจากข้อมูลเวลา</div>
+    <div class="fields">${SO.map(([k, l, o]) => `<div class="fl"><label for="so-${k}">${l}</label>${o ? `<select class="sel" id="so-${k}">${o.map(([v, t]) => `<option value="${v}" ${String(S[k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>` : `<input class="in" id="so-${k}" value="${esc(S[k] ?? '')}">`}</div>`).join('')}</div>
+    <p class="note">แบบที่ 1 เฉลี่ย: รายได้เดือนนี้ ×12 ไม่สนยอดสะสม (ปลายปีอาจต้องจ่ายเพิ่ม/ขอคืน) · แบบที่ 2 สะสม: รายได้เดือนนี้ × เดือนที่เหลือ + ยอดสะสม ลงตัวพอดีปลายปี · ถ้าใช้แบบที่ 1 แนะนำให้ใช้แบบที่ 2 ในงวดธันวาคม · รายได้ภาษี T (เช่น โบนัส) คิดภาษีเต็มในเดือนนั้น ไม่เฉลี่ย</p>
+    <div class="k" style="margin:14px 0 6px">ข้อมูลผู้จ่ายเงินได้ (ใช้ใน 50 ทวิ และ ภ.ง.ด.1ก)</div>
+    <div class="fields">${CO.map(([k, l]) => `<div class="fl"><label for="co-${k}">${l}</label><input class="in" id="co-${k}" value="${esc(S[k] ?? '')}"></div>`).join('')}</div>
     <p class="note">ที่มาของตัวเลขจากระบบลงเวลา: OT พนักงานประจำ (13) และ Extra (24) = จำนวนเวร × ค่าเวรรายคน · Parttime/รายวัน (02) = เครดิตเวร × ค่าเวร · เวรแผนกเสริม (14) = เวร × ค่าเวรของแผนกนั้น · ค่าขึ้นเวร บ,ด (21) = ชม. × อัตรา (OPD, IPD)</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="saveSet">บันทึก</button></div>`);
 }
+const SO = [['taxMethod', 'วิธีคำนวณภาษี', [[2, '2 = ยอดสะสมแต่ละเดือน'], [1, '1 = แบบเฉลี่ย (×12)']]], ['taxLast2', 'งวดธันวาคมใช้แบบที่ 2', [['Y', 'ใช่'], ['N', 'ไม่']]], ['allowEvery', 'นำค่าลดหย่อนปลายปีมาหักทุกงวด', [['Y', 'ใช่ (ประกัน ดอกเบี้ยบ้าน บริจาค ฯลฯ)'], ['N', 'ไม่ (พนักงานยื่นเองปลายปี)']]], ['kidsMax', 'จำนวนบุตรที่หักได้สูงสุด', [[0, 'ไม่จำกัด'], [1, '1 คน'], [2, '2 คน'], [3, '3 คน']]],
+  ['absentAuto', 'หักขาดงานอัตโนมัติ (39)', [['Y', 'ใช่ · พนักงานรายเดือน'], ['N', 'ไม่ · กรอกเอง']]], ['absentDiv', 'หารเงินเดือนเป็นรายวันด้วย (วัน)'], ['leaveDeduct', 'หักลาเกินสิทธิ์จากระบบลา (38)', [['Y', 'ใช่'], ['N', 'ไม่']]], ['leaveOtherUnpaid', '“ลากิจอื่นๆ” ไม่ได้รับค่าจ้าง', [['N', 'ไม่หัก'], ['Y', 'หักทุกวัน']]]];
+const CO = [['coName', 'ชื่อบริษัท'], ['coTaxId', 'เลขประจำตัวผู้เสียภาษี (13 หลัก)'], ['coBranch', 'สาขา'], ['coAddr', 'ที่อยู่']];
 async function saveSet() {
   const set = {}; SF.forEach(([k]) => set[k] = Number($('sf-' + k).value.replace(/,/g, '')) || 0);
+  SO.forEach(([k, , o]) => { const v = $('so-' + k).value; set[k] = o && typeof o[0][0] === 'number' ? Number(v) : k === 'absentDiv' ? (Number(v) || 30) : v; }); CO.forEach(([k]) => set[k] = $('co-' + k).value.trim());
   set.tax = B.set.tax.map((t, i) => [Number($('tx-h-' + i).value.replace(/,/g, '')) || 0, Number($('tx-r-' + i).value) || 0]);
   const r = await api('prSetSave', { set }); if (r.status === 'success') { B.set = r.set; say('บันทึกเงื่อนไขแล้ว · มีผลกับการคำนวณครั้งถัดไป'); } else say(r.message, false); render();
 }
+/* ---------- วิธีคำนวณภาษี (F4 แบบ EASY-ACC) ---------- */
+function taxBands(net) { let lo = 0; const o = []; B.set.tax.forEach(([hi, r]) => { const h = hi || Infinity; if (net > lo) o.push([lo, Math.min(net, h), r, (Math.min(net, h) - lo) * r / 100]); lo = h; }); return o; }
+function taxDetail() {
+  const r = rowOf(cur), x = r && r.tx;
+  if (!x) return tell('วิธีคำนวณภาษี', status() === 'closed' ? 'งวดนี้ปิดแล้ว ดูยอดได้ที่ทะเบียนจ่าย' : r && r.L.some(l => l.cd === '31') ? 'พนักงานคนนี้ตั้งเงื่อนไขไม่หักภาษี' : 'สั่ง “คำนวณรายได้และภาษี” ก่อน');
+  const tr = (l, v, c) => `<tr class="${c || ''}"><td>${l}</td><td>${typeof v === 'number' ? f2(v) : v}</td></tr>`;
+  const m2 = x.meth === 2;
+  $('dlg').style.width = 'min(620px,calc(100vw - 24px))';
+  tell(`วิธีคำนวณภาษี · ${esc(r.id)} ${esc(r.name)}`, `<div style="max-height:70vh;overflow:auto"><p style="margin:0 0 6px">แบบที่ ${x.meth} ${m2 ? `ยอดสะสม · เดือนที่เหลือ ${x.left} เดือน (รวมเดือนนี้)` : 'เฉลี่ย ×12'}</p><table class="txd" style="width:100%">
+    ${tr(`รายได้คิดภาษีเดือนนี้ (Y) × ${x.left}`, x.reg * x.left)}${m2 ? tr('+ ยอดสะสมก่อนงวดนี้ (ปิดงวดแล้ว + ยกมา)', x.ytdInc) : ''}${x.one ? tr('+ รายได้เฉพาะเดือน (T/X เช่น โบนัส)', x.one) : ''}${tr('= เงินได้ทั้งปี', x.yrInc, 'b')}
+    ${tr('หัก ค่าใช้จ่าย ' + B.set.expRate + '% ไม่เกิน ' + f0(B.set.expMax), -x.exp)}${tr('หัก ลดหย่อนส่วนตัว', -x.personal)}${x.spouse ? tr('หัก คู่สมรสไม่มีเงินได้', -x.spouse) : ''}${x.kids ? tr('หัก บุตร', -x.kids) : ''}${tr('หัก ประกันสังคมทั้งปี', -x.sso)}${x.pf ? tr('หัก กองทุนสำรองเลี้ยงชีพทั้งปี', -x.pf) : ''}${x.allow ? tr('หัก ลดหย่อนอื่น (ข้อมูล › 4)', -x.allow) : ''}${x.donate ? tr('หัก เงินบริจาค', -x.donate) : ''}
+    ${tr('= เงินได้สุทธิ', x.net, 'b')}${taxBands(x.net).map(([a, b2, rt, t]) => tr(`&nbsp;&nbsp;${f0(a + (a ? 1 : 0))} – ${f0(b2)} · ${rt}%`, t)).join('')}${tr('= ภาษีทั้งปี', x.taxYear, 'b')}
+    ${x.one ? tr('ภาษีทั้งปี ถ้าไม่มีรายได้เฉพาะเดือน', x.taxRegYear) : ''}${m2 ? tr('หัก ภาษีที่หักไปแล้วปีนี้', -x.ytdTax) + tr(`÷ ${x.left} เดือน = ภาษีของรายได้ประจำ`, x.taxReg) : tr('÷ 12 = ภาษีของรายได้ประจำ', x.taxReg)}${x.one ? tr('+ ภาษีของรายได้เฉพาะเดือน (หักเต็มเดือนนี้)', x.taxOne) : ''}${tr('ภาษีหัก ณ ที่จ่ายงวดนี้ (31)', r.tax, 'b')}</table></div>`);
+  $('dlg').addEventListener('close', () => { $('dlg').style.width = ''; }, { once: true });
+}
+/* ---------- รายงานประจำปี (ใช้งวดที่ปิดแล้ว + ยอดยกมา) ---------- */
+let YR = null, YRload = false;
+const ANNUAL = ['ysum', 't50', 'pnd1k'];
+async function loadYear() { const y = ym.slice(0, 4); if ((YR && YR.y === y) || YRload) return; YRload = true; const r = await api('prYear', { y }); YR = r.status === 'success' ? r : { y, rows: [], months: [], err: r.message }; YRload = false; }
+const yTot = (r, k) => Object.values(r.months).reduce((a, x) => a + (x[k] || 0), 0) + ((r.carry || {})[k] || 0);
+function bahtText(n) {
+  const d = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'], u = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+  const rd = s => { let o = ''; const L = s.length; for (let i = 0; i < L; i++) { const c = +s[i], p = L - i - 1; if (!c) continue; o += (p === 0 && c === 1 && L > 1 ? 'เอ็ด' : p === 1 && c === 2 ? 'ยี่' : p === 1 && c === 1 ? '' : d[c]) + u[p]; } return o; };
+  const big = s => s.length > 6 ? big(s.slice(0, -6)) + 'ล้าน' + rd(s.slice(-6)) : rd(s);
+  const [b, st] = (Math.round((+n || 0) * 100) / 100).toFixed(2).split('.');
+  return (+b ? big(String(+b)) + 'บาท' : (+st ? '' : 'ศูนย์บาท')) + (+st ? big(String(+st)) + 'สตางค์' : 'ถ้วน');
+}
+function annualTable(k) {
+  if (!YR || YR.y !== ym.slice(0, 4)) return { head: ['กำลังโหลด…'], body: [] };
+  if (YR.err) return { head: [YR.err], body: [] };
+  const rows = YR.rows, M = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'], mf = id => (empById(id) || {}).m || {};
+  if (k === 'ysum') return { head: ['ลำดับ', 'แผนก', 'รหัส', 'ชื่อ-นามสกุล', 'ยกมา', ...MTH, 'รวมเงินได้', 'ภาษี', 'ประกันสังคม', 'กองทุน'], body: rows.map((r, i) => [i + 1, r.dept, r.id, r.name, (r.carry || {}).inc || 0, ...M.map(m => (r.months[m] || {}).inc || 0), yTot(r, 'inc'), yTot(r, 'tax'), yTot(r, 'sso'), yTot(r, 'pf')]), foot: ['', '', '', `รวม ${rows.length} คน`, rows.reduce((a, r) => a + ((r.carry || {}).inc || 0), 0), ...M.map(m => rows.reduce((a, r) => a + ((r.months[m] || {}).inc || 0), 0)), ...['inc', 'tax', 'sso', 'pf'].map(q => rows.reduce((a, r) => a + yTot(r, q), 0))] };
+  const xs = rows.filter(r => yTot(r, 'inc') > 0 || yTot(r, 'tax') > 0);
+  if (k === 'pnd1k' || k === 't50') return { head: ['ลำดับ', 'เลขประจำตัวผู้เสียภาษี', 'ชื่อ-นามสกุล', 'ที่อยู่', 'เงินได้ทั้งปี', 'ภาษีที่หักทั้งปี', 'เงื่อนไข'], body: xs.map((r, i) => { const m = mf(r.id); return [i + 1, m.taxId || m.idCard || '', r.name, m.addr || '', yTot(r, 'inc'), yTot(r, 'tax'), m.taxCond === 'ไม่หักภาษี' ? '2' : '1']; }), foot: ['', '', `รวม ${xs.length} คน`, '', xs.reduce((a, r) => a + yTot(r, 'inc'), 0), xs.reduce((a, r) => a + yTot(r, 'tax'), 0), ''] };
+}
+let t50who = '';
+function t50Html() {
+  if (!YR || YR.y !== ym.slice(0, 4)) return '<p class="note">กำลังโหลด…</p>';
+  const S = B.set, yb = +YR.y + 543, all = YR.rows.filter(r => yTot(r, 'inc') > 0 || yTot(r, 'tax') > 0), xs = t50who ? all.filter(r => r.id === t50who) : all;
+  const pick = `<div class="row noprint" style="margin:0 0 10px"><label for="t50who" class="note">พนักงาน</label><select class="sel" id="t50who" style="width:auto"><option value="">ทุกคน (${all.length})</option>${all.map(r => `<option value="${esc(r.id)}" ${r.id === t50who ? 'selected' : ''}>${esc(r.id)} · ${esc(r.name)}</option>`).join('')}</select>${!S.coTaxId ? '<span class="chip c-red">ยังไม่ได้ใส่เลขผู้เสียภาษีของบริษัท (อื่นๆ › กำหนดเงื่อนไข)</span>' : ''}</div>`;
+  return pick + (xs.map((r, i) => { const m = (empById(r.id) || {}).m || {}, inc = yTot(r, 'inc'), tax = yTot(r, 'tax');
+    return `<div class="cert"><h3>หนังสือรับรองการหักภาษี ณ ที่จ่าย</h3><p style="text-align:center;margin:0">ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร · ปีภาษี ${yb} · เลขที่ ${yb}/${String(all.indexOf(r) + 1).padStart(4, '0')}</p>
+      <div class="bx"><b>ผู้มีหน้าที่หักภาษี ณ ที่จ่าย</b><br>ชื่อ ${esc(S.coName)} · เลขประจำตัวผู้เสียภาษีอากร ${esc(S.coTaxId || '-')} · สาขา ${esc(S.coBranch || '-')}<br>ที่อยู่ ${esc(S.coAddr || '-')}</div>
+      <div class="bx"><b>ผู้ถูกหักภาษี ณ ที่จ่าย</b><br>ชื่อ ${esc(r.name)} · เลขประจำตัวผู้เสียภาษีอากร ${esc(m.taxId || m.idCard || '-')}<br>ที่อยู่ ${esc(m.addr || '-')}<br>ลำดับที่ ${all.indexOf(r) + 1} ในแบบ ภ.ง.ด.1ก</div>
+      <table style="width:100%"><thead><tr><th class="l">ประเภทเงินได้พึงประเมินที่จ่าย</th><th>ปีภาษีที่จ่าย</th><th>จำนวนเงินที่จ่าย</th><th>ภาษีที่หักและนำส่งไว้</th></tr></thead><tbody><tr><td class="l">1. เงินเดือน ค่าจ้าง เบี้ยเลี้ยง โบนัส ฯลฯ ตามมาตรา 40 (1)</td><td>${yb}</td><td>${f2(inc)}</td><td>${f2(tax)}</td></tr></tbody><tfoot><tr><td class="l" colspan="2">รวมเงินที่จ่ายและภาษีที่หักนำส่ง</td><td>${f2(inc)}</td><td>${f2(tax)}</td></tr></tfoot></table>
+      <p style="margin:6px 0">รวมเงินภาษีที่หักนำส่ง (ตัวอักษร) <b>${bahtText(tax)}</b></p>
+      <p style="margin:6px 0">เงินที่จ่ายเข้า กบข./กสจ./กองทุนสงเคราะห์ครูโรงเรียนเอกชน ${f2(0)} บาท · กองทุนประกันสังคม <b>${f2(yTot(r, 'sso'))}</b> บาท · กองทุนสำรองเลี้ยงชีพ <b>${f2(yTot(r, 'pf'))}</b> บาท</p>
+      <p style="margin:6px 0">ผู้จ่ายเงิน ${m.taxCond === 'ไม่หักภาษี' ? '☐ (1) หัก ณ ที่จ่าย &nbsp; ☑ (2) ออกให้ตลอดไป' : '☑ (1) หัก ณ ที่จ่าย &nbsp; ☐ (2) ออกให้ตลอดไป'} &nbsp; ☐ (3) ออกให้ครั้งเดียว</p>
+      <div class="sg"><div class="note" style="font-size:12.5px">คำเตือน ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</div><div style="text-align:center">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ<br><br>ลงชื่อ ...................................... ผู้จ่ายเงิน<br>วันที่ ........ / ........ / ........</div></div></div>`; }).join('') || '<p class="note">ยังไม่มีงวดที่ปิดแล้วในปีนี้</p>');
+}
 /* ---------- สารบัญรายงาน ---------- */
-const RT = [['r1', 'รายการบันทึกประจำวัน'], ['reg', 'ทะเบียนจ่ายเงินได้พนักงาน'], ['absence', 'สรุปการขาด/ลา/มาสาย'], ['g1', 'แบบยื่นรายการประจำเดือน', [['pnd1', 'แบบยื่นรายการ ภ.ง.ด. 1'], ['sps', 'แบบยื่นรายการ สปส. 1-10']]], ['g2', 'แบบยื่นรายการประจำปี', [['t50', 'ใบรับรองหักภาษี ณ ที่จ่าย'], ['pnd1k', 'แบบยื่นรายการ ภ.ง.ด. 1ก']]]];
+const RT = [['r1', 'รายการบันทึกประจำวัน'], ['reg', 'ทะเบียนจ่ายเงินได้พนักงาน'], ['absence', 'สรุปการขาด/ลา/มาสาย'], ['g1', 'แบบยื่นรายการประจำเดือน', [['pnd1', 'แบบยื่นรายการ ภ.ง.ด. 1'], ['sps', 'แบบยื่นรายการ สปส. 1-10']]], ['g2', 'รายงานประจำปี', [['ysum', 'สรุปการเสียภาษีของพนักงาน'], ['t50', 'หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)'], ['pnd1k', 'แบบยื่นรายการ ภ.ง.ด. 1ก']]]];
 const rName = k => { for (const x of RT) { if (x[0] === k) return x[1]; if (x[2]) for (const y of x[2]) if (y[0] === k) return y[1]; } return ''; };
 function reportTable(k) {
+  if (ANNUAL.includes(k)) return annualTable(k);
   const rows = D.rows.slice().sort((a, b) => (a.dept + a.id).localeCompare(b.dept + b.id)), c = status() !== 'open';
   if (k === 'r1') { let n = 0; return { head: ['ลำดับ', 'แผนก', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'CD', 'รายละเอียด', 'จำนวน', 'รายได้', 'รายการหัก', 'เงินจ่ายสุทธิ'], body: rows.flatMap(r => r.L.map((x, i) => [i ? '' : ++n, i ? '' : r.dept, i ? '' : r.id, i ? '' : r.name, x.cd, x.desc, x.qty === '' ? '' : x.qty, x.ded ? '' : x.v, x.ded ? x.v : '', i === r.L.length - 1 ? r.net : ''])), foot: ['', '', '', `รวม ${rows.length} คน`, '', '', '', sum('earn'), sum('ded'), sum('net')] }; }
   if (k === 'reg') return { head: ['ลำดับ', 'แผนก', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'รวมรายได้', 'ภาษี', 'ประกันสังคม', 'กองทุน', 'หักอื่น', 'เงินจ่ายสุทธิ'], body: rows.map((r, i) => [i + 1, r.dept, r.id, r.name, r.earn, c ? r.tax : '', c ? r.sso : '', c ? r.pf : '', r.ded - (c ? r.tax + r.sso + r.pf : 0), r.net]), foot: ['', '', '', `รวม ${rows.length} คน`, sum('earn'), sum('tax'), sum('sso'), sum('pf'), sum('ded') - sum('tax') - sum('sso') - sum('pf'), sum('net')] };
   if (k === 'absence') return { head: ['ลำดับ', 'แผนก', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'วันที่ลงเวลา', 'เครดิตเวร', 'ขาด (เวร)', 'ลืมลงเวลาออก', 'มาสาย (นาที)'], body: rows.map((r, i) => { const x = r.info || {}; return [i + 1, r.dept, r.id, r.name, x.days || 0, x.credit || 0, x.absent || 0, x.forgot || 0, x.lateMin || 0]; }) };
   if (k === 'sps') { const w = r => r.L.filter(x => ['01', '02', '03'].includes(x.cd)).reduce((a, x) => a + x.v, 0); const xs = rows.filter(r => r.sso); return { head: ['ลำดับ', 'เลขบัตรประชาชน', 'ชื่อ-นามสกุล', 'ค่าจ้าง', 'เงินสมทบผู้ประกันตน'], body: xs.map((r, i) => [i + 1, (empById(r.id)?.m || {}).idCard || '', r.name, w(r), r.sso]), foot: ['', '', `รวม ${xs.length} คน · นายจ้างสมทบเท่ากัน`, xs.reduce((a, r) => a + w(r), 0), sum('sso')] }; }
-  if (k === 'pnd1') { const tx = r => r.L.filter(x => !x.ded && (codeOf(x.cd).tax === 'Y')).reduce((a, x) => a + x.v, 0); const xs = rows.filter(r => tx(r) > 0); return { head: ['ลำดับ', 'เลขประจำตัวผู้เสียภาษี', 'ชื่อ-นามสกุล', 'เงินได้ตามมาตรา 40(1)', 'ภาษีที่หักและนำส่ง'], body: xs.map((r, i) => [i + 1, (empById(r.id)?.m || {}).taxId || (empById(r.id)?.m || {}).idCard || '', r.name, tx(r), r.tax]), foot: ['', '', `รวม ${xs.length} คน`, xs.reduce((a, r) => a + tx(r), 0), sum('tax')] }; }
+  if (k === 'pnd1') { const tx = r => r.L.filter(x => !x.ded && /^[YTX]$/.test(codeOf(x.cd).tax)).reduce((a, x) => a + x.v, 0); const xs = rows.filter(r => tx(r) > 0); return { head: ['ลำดับ', 'เลขประจำตัวผู้เสียภาษี', 'ชื่อ-นามสกุล', 'เงินได้ตามมาตรา 40(1)', 'ภาษีที่หักและนำส่ง'], body: xs.map((r, i) => [i + 1, (empById(r.id)?.m || {}).taxId || (empById(r.id)?.m || {}).idCard || '', r.name, tx(r), r.tax]), foot: ['', '', `รวม ${xs.length} คน`, xs.reduce((a, r) => a + tx(r), 0), sum('tax')] }; }
   return null;
 }
-const cellFmt = v => typeof v === 'number' ? f2(v) : esc(v);
+const cellFmt = (v, i) => typeof v === 'number' ? (i === 0 && Number.isInteger(v) ? String(v) : f2(v)) : esc(v);
 function indexView() {
   const li = (k, t, d) => `<li><button data-r="${k}" style="border:0;background:${rsel === k ? 'var(--pt)' : 'none'};color:${rsel === k ? 'var(--pd)' : 'inherit'};font-weight:${rsel === k ? 600 : 400};text-align:left;width:100%;min-height:38px;padding:4px 10px;border-radius:10px;padding-left:${d ? 28 : 10}px">${t}</button></li>`;
   const tree = RT.map(x => x[2] ? `<li style="padding:6px 10px 2px;color:var(--mute);font-size:13.5px">${x[1]}</li>${x[2].map(y => li(y[0], y[1], 1)).join('')}` : li(x[0], x[1])).join('');
-  const T = reportTable(rsel), now = new Date();
-  const body = T ? `<table style="font-size:12.5px"><thead><tr>${T.head.map((h, i) => `<th class="${i > 3 && typeof (T.body[0] || [])[i] === 'number' ? '' : 'l'}">${h}</th>`).join('')}</tr></thead><tbody>${T.body.map(r => `<tr>${r.map(v => `<td class="${typeof v === 'number' ? '' : 'l'}">${cellFmt(v)}</td>`).join('')}</tr>`).join('') || `<tr><td class="l note" colspan="${T.head.length}">ไม่มีข้อมูล</td></tr>`}</tbody>${T.foot ? `<tfoot><tr>${T.foot.map(v => `<td class="${typeof v === 'number' ? '' : 'l'}">${cellFmt(v)}</td>`).join('')}</tr></tfoot>` : ''}</table>` : `<p class="note" style="padding:16px 0">${rsel === 't50' || rsel === 'pnd1k' ? 'รายงานประจำปี ใช้ยอดจากงวดที่ปิดแล้วทั้งปี · เปิดใช้เมื่อปิดงวดครบปีแรก' : 'ยังไม่มีรายงานนี้'}</p>`;
+  const yearly = ANNUAL.includes(rsel); if (yearly && (!YR || YR.y !== ym.slice(0, 4)) && !YRload) setTimeout(async () => { await loadYear(); if (view === 'index') render(); }, 0);
+  const T = rsel === 't50' ? null : reportTable(rsel), now = new Date();
+  const body = T ? `<table style="font-size:12.5px"><thead><tr>${T.head.map((h, i) => `<th class="${i > 3 && typeof (T.body[0] || [])[i] === 'number' ? '' : 'l'}">${h}</th>`).join('')}</tr></thead><tbody>${T.body.map(r => `<tr>${r.map((v, i) => `<td class="${typeof v === 'number' ? '' : 'l'}">${cellFmt(v, i)}</td>`).join('')}</tr>`).join('') || `<tr><td class="l note" colspan="${T.head.length}">ไม่มีข้อมูล</td></tr>`}</tbody>${T.foot ? `<tfoot><tr>${T.foot.map(v => `<td class="${typeof v === 'number' ? '' : 'l'}">${cellFmt(v)}</td>`).join('')}</tr></tfoot>` : ''}</table>` : rsel === 't50' ? t50Html() : `<p class="note" style="padding:16px 0">ยังไม่มีรายงานนี้</p>`;
   return W('สารบัญรายงาน · Index of Reports', '', `<div class="ix" style="display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:16px"><ul style="list-style:none;margin:0;padding:6px;border:1px solid var(--line);border-radius:14px">${tree}</ul>
-    <div><div class="sheet"><div class="hd"><div>${now.toLocaleDateString('en-GB')}<br>${now.toLocaleTimeString('en-GB')}</div><div style="text-align:center">บริษัท ร.พ.รักษ์สกล ดิเวลลอปเม้นท์ จำกัด<br>- รายงาน${rName(rsel)} -<br>ประจำงวด ${ymTh(ym)}</div><div style="text-align:right">${status() === 'closed' ? 'ปิดงวดแล้ว' : status() === 'calc' ? 'คำนวณแล้ว (ยังไม่ปิดงวด)' : 'ยังไม่คำนวณ'}<br><br>สำหรับงวดการจ่ายเดือนละ 1 ครั้ง</div></div><div class="scroll">${body}</div></div>
-    <div class="row noprint" style="justify-content:flex-end;margin-top:12px">${T ? '<button class="btn o" id="xrep">ตาราง (Excel)</button>' : ''}<button class="btn" onclick="print()">พิมพ์</button></div></div></div>`);
+    <div><div class="sheet"><div class="hd"><div>${now.toLocaleDateString('en-GB')}<br>${now.toLocaleTimeString('en-GB')}</div><div style="text-align:center">บริษัท ร.พ.รักษ์สกล ดิเวลลอปเม้นท์ จำกัด<br>- รายงาน${rName(rsel)} -<br>${yearly ? 'ประจำปี พ.ศ. ' + (+ym.slice(0, 4) + 543) : 'ประจำงวด ' + ymTh(ym)}</div><div style="text-align:right">${yearly ? (YR && YR.months ? `งวดที่ปิดแล้ว ${YR.months.length} งวด` : '') + '<br><br>รวมยอดยกมา' : (status() === 'closed' ? 'ปิดงวดแล้ว' : status() === 'calc' ? 'คำนวณแล้ว (ยังไม่ปิดงวด)' : 'ยังไม่คำนวณ') + '<br><br>สำหรับงวดการจ่ายเดือนละ 1 ครั้ง'}</div></div><div class="scroll">${body}</div></div>
+    <div class="row noprint" style="justify-content:flex-end;margin-top:12px">${T || rsel === 't50' ? '<button class="btn o" id="xrep">ตาราง (Excel)</button>' : ''}<button class="btn" onclick="print()">พิมพ์</button></div></div></div>`);
 }
 async function toXlsx(name, aoa) { try { await xlsx(); const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); XLSX.writeFile(wb, name); } catch (e) { tell('สร้างไฟล์ไม่สำเร็จ', esc(e.message)); } }
 
@@ -546,10 +611,10 @@ function editCode(cd) {
   const c = B.codes.find(x => x.cd === cd) || { cd: '', desc: '', tax: 'N', adj: 'N', kind: 5, rate: '', max: '', src: 'man', on: true };
   $('dt').textContent = cd ? `แก้ไขรหัส ${cd}` : 'เพิ่มรหัส';
   const sel = (id, v, o) => `<select class="sel" id="${id}">${o.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  $('dm').innerHTML = `<div class="fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fl"><label for="c-cd">CD</label><input class="in" id="c-cd" value="${esc(c.cd)}" ${cd ? 'disabled' : ''} inputmode="numeric"></div><div class="fl"><label for="c-desc">รายละเอียด</label><input class="in" id="c-desc" value="${esc(c.desc)}"></div><div class="fl"><label for="c-tax">ภาษี</label>${sel('c-tax', c.tax, [['Y', 'Y'], ['N', 'N']])}</div><div class="fl"><label for="c-kind">ชนิด</label>${sel('c-kind', c.kind, [[1, '1 จำนวนเงิน (ระบุจำนวน)'], [2, '2 % ของเงินเดือน/ค่าแรง'], [5, '5 จำนวนเงินคงที่']])}</div><div class="fl"><label for="c-src">ที่มา</label>${sel('c-src', c.src, [['man', 'กรอกเอง'], ['time', 'ระบบลงเวลา'], ['emp', 'ข้อมูลพนักงาน'], ['calc', 'คำนวณ']])}</div><div class="fl"><label for="c-on">ใช้งาน</label>${sel('c-on', c.on ? 'Y' : 'N', [['Y', 'ใช้งาน'], ['N', 'ปิด']])}</div></div><p class="note">ที่มา “ระบบลงเวลา / คำนวณ” ใช้กับรหัสที่ระบบผูกสูตรไว้แล้วเท่านั้น</p>`;
+  $('dm').innerHTML = `<div class="fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fl"><label for="c-cd">CD</label><input class="in" id="c-cd" value="${esc(c.cd)}" ${cd ? 'disabled' : ''} inputmode="numeric"></div><div class="fl"><label for="c-desc">รายละเอียด</label><input class="in" id="c-desc" value="${esc(c.desc)}"></div><div class="fl"><label for="c-tax">ภาษี</label>${sel('c-tax', c.tax, +(c.cd || 99) > 30 && cd ? [['Y', 'Y ลดหย่อนได้'], ['N', 'N']] : [['Y', 'Y คิดภาษี (รายได้ประจำ)'], ['T', 'T คิดภาษีเฉพาะเดือนนั้น เช่น โบนัส'], ['X', 'X จ่ายครั้งเดียวเพราะออกจากงาน'], ['N', 'N ไม่คิดภาษี']])}</div><div class="fl"><label for="c-adj">ปรับ</label>${sel('c-adj', c.adj, [['N', 'N ไม่ปรับ'], ['Y', 'Y ลงเศษ 25 สตางค์'], ['T', 'T ลงบาท (.01-.50 ปัดทิ้ง)']])}</div><div class="fl"><label for="c-max">สูงสุด/ปี (บาท)</label><input class="in" id="c-max" value="${esc(c.max)}" inputmode="decimal" placeholder="ว่าง = ไม่จำกัด"></div><div class="fl"><label for="c-kind">ชนิด</label>${sel('c-kind', c.kind, [[1, '1 จำนวนเงิน (ระบุจำนวน)'], [2, '2 % ของเงินเดือน/ค่าแรง'], [5, '5 จำนวนเงินคงที่']])}</div><div class="fl"><label for="c-src">ที่มา</label>${sel('c-src', c.src, [['man', 'กรอกเอง'], ['time', 'ระบบลงเวลา'], ['emp', 'ข้อมูลพนักงาน'], ['calc', 'คำนวณ']])}</div><div class="fl"><label for="c-on">ใช้งาน</label>${sel('c-on', c.on ? 'Y' : 'N', [['Y', 'ใช้งาน'], ['N', 'ปิด']])}</div></div><p class="note">ที่มา “ระบบลงเวลา / คำนวณ” ใช้กับรหัสที่ระบบผูกสูตรไว้แล้วเท่านั้น · X ตอนนี้คิดภาษีแบบเดียวกับ T (ยังไม่แยกคำนวณเงินชดเชยตามมาตรา 48(5))</p>`;
   $('dyes').hidden = false; $('dyes').textContent = 'บันทึก'; $('dno').textContent = 'ยกเลิก'; const d = $('dlg'); d.showModal();
   $('dno').onclick = () => d.close();
-  $('dyes').onclick = async () => { const code = { desc: $('c-desc').value, tax: $('c-tax').value, adj: c.adj, kind: +$('c-kind').value, rate: c.rate, max: c.max, src: $('c-src').value, on: $('c-on').value === 'Y' }; const r = await api('prCodeSave', { cd: cd || $('c-cd').value, code }); d.close(); if (r.status === 'success') { B.codes = r.codes; say('บันทึกรหัสแล้ว'); } else say(r.message, false); render(); };
+  $('dyes').onclick = async () => { const code = { desc: $('c-desc').value, tax: $('c-tax').value, adj: $('c-adj').value, kind: +$('c-kind').value, rate: c.rate, max: $('c-max').value.replace(/[^\d.]/g, ''), src: $('c-src').value, on: $('c-on').value === 'Y' }; const r = await api('prCodeSave', { cd: cd || $('c-cd').value, code }); d.close(); if (r.status === 'success') { B.codes = r.codes; say('บันทึกรหัสแล้ว'); } else say(r.message, false); render(); };
 }
 
 /* ---------- เหตุการณ์ ---------- */
@@ -557,12 +622,13 @@ $('view').addEventListener('click', async e => {
   const t = e.target, g = t.closest('[data-go]'); if (g) return go(g.dataset.go);
   const sl = t.closest('[data-slip]'); if (sl) { cur = sl.dataset.slip; view = 'slip'; msg = ''; return render(); }
   const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; return render(); }
-  const rb = t.closest('[data-r]'); if (rb) { rsel = rb.dataset.r; return render(); }
+  const rb = t.closest('[data-r]'); if (rb) { rsel = rb.dataset.r; render(); if (ANNUAL.includes(rsel)) { await loadYear(); render(); } return; }
   const ec = t.closest('[data-ec]'); if (ec) return editCode(ec.dataset.ec);
   const kb = t.closest('[data-kb]'); if (kb) return kbizDownload(+kb.dataset.kb);
   if (t.id === 'newcode') return editCode('');
   if (t.id === 'prev' || t.id === 'next') { const o = [...$('pick').options].map(x => x.value), i = o.indexOf(cur); cur = o[(i + (t.id === 'next' ? 1 : o.length - 1)) % o.length]; msg = ''; edraft = null; if (view === 'emps' && needInfo(esub)) { render(); await esInfo(); } return render(); }
   if (t.id === 'saveEmp') return saveEmp();
+  if (t.id === 'taxd') return taxDetail();
   if (t.closest('#einfo')) { esOpen = !esOpen; return render(); }
   const es = t.closest('[data-es]'); if (es) return esPick(+es.dataset.es);
   if (t.id === 'esclose') { esub = 0; edraft = null; return render(); }
@@ -574,7 +640,7 @@ $('view').addEventListener('click', async e => {
   if (t.id === 'impx') { imp = null; return render(); }
   if (t.id === 'addb') { const cd = $('addc').value, a = Number(($('adda').value || '').replace(/,/g, '')); if (!cd || !(a > 0)) { say('เลือกรหัสและใส่จำนวนเงิน', false); return render(); } return saveEntry(cd, a); }
   if (t.id === 'xreg') { const T = reportTable('reg'); return toXlsx(`ทะเบียนจ่าย_${ym}.xlsx`, [T.head, ...T.body, T.foot]); }
-  if (t.id === 'xrep') { const T = reportTable(rsel); return toXlsx(`${rName(rsel)}_${ym}.xlsx`, [T.head, ...T.body, ...(T.foot ? [T.foot] : [])]); }
+  if (t.id === 'xrep') { const T = reportTable(rsel === 't50' ? 'pnd1k' : rsel); return toXlsx(`${rName(rsel)}_${ym}.xlsx`, [T.head, ...T.body, ...(T.foot ? [T.foot] : [])]); }
 });
 $('view').addEventListener('change', async e => {
   const t = e.target;
@@ -582,6 +648,7 @@ $('view').addEventListener('change', async e => {
   if (t.id === 'eff') effDate = t.value;
   if (t.id === 'ycadd' && t.value) { const c = {}; document.querySelectorAll('[data-yc]').forEach(x => c[x.dataset.yc] = x.value); c[t.value] = ''; edraft = c; return render(); }
   if (t.id === 'impf' && t.files[0]) return importRead(t.files[0]);
+  if (t.id === 't50who') { t50who = t.value; return render(); }
   if (t.dataset.cd) saveEntry(t.dataset.cd, Number(t.value.replace(/,/g, '')) || 0);
 });
 async function saveEntry(cd, amount) {
