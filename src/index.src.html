@@ -314,7 +314,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '02/01/70-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '02/01/70-ฉ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2249,6 +2249,81 @@ function JaChat({ user, ctx, msgs, setMsgs, left, setLeft, init, onClose }) {
   );
 }
 
+// ================= 02/01/70-ฉ: แบบใหม่ (ทดลอง1) รอบ 3 — หน้าแจ้งเตือน + หน้าโปรไฟล์/ตั้งค่า =================
+const CLN_CARD = 'rounded-[20px] border border-[#E6EDF8] bg-white';
+const clnAgo = (t, now) => { const d = t ? new Date(t) : null; if (!d || isNaN(d)) return ''; const m = Math.round((now - d) / 6e4); if (m < 1) return 'เมื่อกี้'; if (m < 60) return `${m} นาที`; const h = Math.round(m / 60); if (h < 24) return `${h} ชม.`; const dd = Math.round(h / 24); return dd === 1 ? 'เมื่อวาน' : dd < 31 ? `${dd} วัน` : `${d.getDate()} ${TH_MON_S[d.getMonth()]}`; };
+function CleanInbox({ user, employees, swaps, leave, records, now, onGo, onSettings }) {
+  const [f, setF] = useState('all');
+  const today = fmtInput(now), nm = id => employees[id] ? `${employees[id].fname} ${employees[id].lname}` : id;
+  const items = [];
+  (swaps || []).filter(x => x.empId === user.id || x.friendId === user.id).forEach(x => {
+    const toMe = x.friendId === user.id && x.empId !== user.id, st = SW_STATUS[x.status] || [x.status || '', 'bg-slate-100 text-slate-700'];
+    const kind = x.type === 'add' ? `ขอเพิ่มเวร ${swKind(x)}` : (SW_TYPE_CHIP[x.type] || ['เปลี่ยนเวร'])[0];
+    const when = `${swLabel(x.dateA)}${x.dateB && x.dateB !== x.dateA ? ` ↔ ${swLabel(x.dateB)}` : ''}`;
+    items.push({ k: 's' + x.id, cat: 'sw', t: toMe ? `${nm(x.empId)} ขอ${kind}กับคุณ` : `คำขอ${kind}`, d: `${when} · ${st[0]}`, at: x.updatedAt || x.createdAt, ico: x.type === 'add' ? 'fa-calendar-plus' : 'fa-right-left', cls: x.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : x.status === 'pending' ? 'bg-primary/10 text-primary' : 'bg-slate-100 text-slate-600', un: x.status === 'pending', go: 'swap' });
+  });
+  (leave && leave.status === 'ok' ? leave.history || [] : []).forEach(l => {
+    const st = LV_STATE[l.state] || LV_STATE.pending;
+    items.push({ k: 'l' + l.id, cat: 'lv', t: l.state === 'approved' ? 'ใบลาได้รับอนุมัติ' : l.state === 'rejected' ? 'ใบลาไม่ได้รับอนุมัติ' : l.state === 'pending' ? 'ใบลารอพิจารณา' : `ใบลา · ${st[0]}`, d: `${l.type} ${lvAmt(l)} · ${lvWhen(l)}`, at: l.updated_at || l.created_at || l.start_date, ico: l.state === 'approved' ? 'fa-circle-check' : 'fa-file-medical', cls: l.state === 'approved' ? 'bg-emerald-50 text-emerald-700' : l.state === 'rejected' ? 'bg-rose-50 text-rose-700' : 'bg-violet-50 text-violet-700', un: l.state === 'pending', go: 'leave' });
+  });
+  (records || []).filter(r => r.empId === user.id && !r.timeOut && r.date < today).slice(-5).forEach(r => items.push({ k: 'r' + r.id, cat: 'rec', t: 'ลืมลงเวลาออก', d: `${thDate(r.date)} · เวร ${r.shiftId} ยังไม่มีเวลาออกงาน · แจ้งหัวหน้าหรือ HR`, at: r.date + 'T23:59:00', ico: 'fa-clock', cls: 'bg-orange-50 text-orange-700', un: true, go: 'calendar' }));
+  items.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  const shown = items.filter(x => f === 'all' || x.cat === f).slice(0, 40);
+  return (
+    <div className="rt-v2 sm:mx-auto sm:max-w-md pt-3 pb-8 space-y-3">
+      <div className="flex gap-2 overflow-x-auto -mx-1 px-1" role="group" aria-label="กรองการแจ้งเตือน">
+        {[['all', 'ทั้งหมด'], ['sw', 'เวร'], ['lv', 'ลางาน'], ['rec', 'ลงเวลา']].map(([k, l]) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} className={`h-[38px] px-4 rounded-full text-[15px] whitespace-nowrap border ${f === k ? 'bg-primary border-primary text-white' : 'bg-white border-[#E6EDF8] text-slate-800'}`}>{l}</button>)}
+      </div>
+      {leave && leave.status === 'loading' && <p className="text-sm text-slate-500 px-1">กำลังโหลดข้อมูลใบลา…</p>}
+      {shown.length ? <div className="space-y-2">{shown.map(x => (
+        <button key={x.k} type="button" onClick={() => onGo(x.go)} className={`${CLN_CARD} relative w-full flex items-start gap-3.5 px-4 py-3.5 text-left`}>
+          {x.un && <span className="absolute left-1.5 top-7 w-[7px] h-[7px] rounded-full bg-primary" aria-label="ยังดำเนินการอยู่"></span>}
+          <span className={`w-11 h-11 shrink-0 rounded-[14px] flex items-center justify-center text-lg ${x.cls}`}><i className={`fa-solid ${x.ico}`} aria-hidden="true"></i></span>
+          <span className="flex-1 min-w-0 leading-snug"><span className="flex justify-between gap-2"><span className="text-[16px] font-medium text-slate-800">{x.t}</span><span className="shrink-0 text-[13px] text-slate-500">{clnAgo(x.at, now)}</span></span><span className="block mt-0.5 text-[14px] text-slate-500">{x.d}</span></span>
+        </button>))}</div>
+        : <div className={`${CLN_CARD} px-4 py-8 text-center text-[15px] text-slate-500`}><i className="fa-regular fa-bell-slash text-2xl text-slate-400 mb-2 block" aria-hidden="true"></i>ยังไม่มีการแจ้งเตือน</div>}
+      <button type="button" onClick={onSettings} className="w-full h-12 rounded-2xl border-[1.5px] border-primary bg-white text-primary text-[16px] font-medium flex items-center justify-center gap-2"><i className="fa-solid fa-gear" aria-hidden="true"></i>ตั้งค่าการแจ้งเตือนบนมือถือ</button>
+    </div>
+  );
+}
+function CleanProfile({ user, employees, avatar, mirror, hasPic, canPic, onPic, subs = [], theme, pushOn, onTheme, onNotify, onLogout }) {
+  const [picEdit, setPicEdit] = useState(false), [sign, setSign] = useState(false), [signed, setSigned] = useState(null);
+  const em = employees[user.id] || {};
+  const row = (ico, t, v, fn, last) => {
+    const inner = <><span className="w-6 text-center text-primary text-[18px]"><i className={`fa-solid ${ico}`} aria-hidden="true"></i></span><span className="flex-1 min-w-0 text-[16px] text-slate-800">{t}</span>{v && <span className="text-[14px] text-slate-500 truncate max-w-[40%]">{v}</span>}{fn && <i className="fa-solid fa-chevron-right text-[13px] text-slate-400" aria-hidden="true"></i>}</>;
+    const cls = `w-full flex items-center gap-3.5 px-4 min-h-[56px] text-left ${last ? '' : 'border-b border-[#E6EDF8]'}`;
+    return fn ? <button type="button" onClick={fn} className={cls}>{inner}</button> : <div className={cls}>{inner}</div>;
+  };
+  const tName = (THEMES.find(t => t.key === theme) || {}).name || theme;
+  return (
+    <div className="rt-v2 sm:mx-auto sm:max-w-md pt-1 pb-8 space-y-3">
+      <div className="flex flex-col items-center text-center">
+        <div className="relative">
+          <img src={avatar} alt="" className={`w-[92px] h-[92px] rounded-full object-cover bg-slate-100 border-[3px] border-white shadow-[0_4px_14px_rgba(21,101,216,.15)] ${mirror ? 'transform scale-x-[-1]' : ''}`} />
+          {canPic && <button type="button" onClick={() => setPicEdit(true)} aria-label="เปลี่ยนรูปโปรไฟล์" className="absolute -right-1 bottom-0 w-9 h-9 rounded-full bg-white border border-[#E6EDF8] text-primary flex items-center justify-center"><i className="fa-solid fa-camera text-[14px]" aria-hidden="true"></i></button>}
+        </div>
+        <p className="mt-2.5 text-[22px] font-semibold text-slate-800 leading-tight">{user.fname} {user.lname}</p>
+        <p className="text-[15px] text-slate-500">รหัส {user.id} · {user.dept}{em.level ? ` · ${em.level}` : ''}</p>
+      </div>
+      <p className="px-1 pt-2 text-[15px] font-medium text-slate-500">ทั่วไป</p>
+      <div className={`${CLN_CARD} overflow-hidden`}>
+        {row('fa-palette', 'ธีมสีและหน้าตาแอป', tName.replace(/\s*·.*$/, ''), onTheme)}
+        {row('fa-signature', 'ลายเซ็นอิเล็กทรอนิกส์', signed ? 'บันทึกแล้ว' : 'ตั้ง / เปลี่ยน', () => setSign(true))}
+        {row('fa-user-group', 'แผนกเสริม', subs.length ? subs.map(x => x.dept).join(', ') : 'ไม่มี')}
+        {row('fa-bell', 'การแจ้งเตือน', pushOn ? 'เปิด' : 'ปิด', onNotify, true)}
+      </div>
+      <p className="px-1 pt-2 text-[15px] font-medium text-slate-500">อื่น ๆ</p>
+      <div className={`${CLN_CARD} overflow-hidden`}>
+        <a href={LEAVE_SYSTEM_URL} target="_blank" rel="noopener" className="w-full flex items-center gap-3.5 px-4 min-h-[56px] border-b border-[#E6EDF8]" style={{ textDecoration: 'none' }}><span className="w-6 text-center text-primary text-[18px]"><i className="fa-solid fa-notes-medical" aria-hidden="true"></i></span><span className="flex-1 text-[16px] text-slate-800">เปิดระบบลาเต็มรูปแบบ</span><i className="fa-solid fa-arrow-up-right-from-square text-[13px] text-slate-400" aria-hidden="true"></i></a>
+        {row('fa-circle-info', 'เวอร์ชันแอป', APP_BUILD, null, true)}
+      </div>
+      <button type="button" onClick={onLogout} className="w-full h-12 rounded-2xl border-[1.5px] border-rose-300 bg-white text-rose-700 text-[16px] font-medium flex items-center justify-center gap-2"><i className="fa-solid fa-right-from-bracket" aria-hidden="true"></i>ออกจากระบบ</button>
+      {picEdit && <AvatarEditor user={user} hasPic={hasPic} onClose={() => setPicEdit(false)} onSaved={v => { setPicEdit(false); onPic && onPic(v); }} />}
+      {sign && <SignPad user={user} onClose={() => setSign(false)} onSaved={() => { setSign(false); setSigned(true); }} />}
+    </div>
+  );
+}
+
 function App() {
   useEffect(() => { if (window.rtSplashDone) window.rtSplashDone(); }, []);   // ปิดหน้าเปิดแอปเมื่อแอปพร้อม (ลากเส้น+เติมสี ~1.25 วิ ค้างสั้นๆ รวม ~2.2 วิ)
   const dataWait = useRef(null); if (!dataWait.current) { let done; const p = new Promise(r => { done = r; }); dataWait.current = { p, done }; }   // รอข้อมูลเริ่มต้น (หน้าเข้าสู่ระบบ)
@@ -2512,19 +2587,23 @@ function App() {
       <div className={`relative z-10 w-full ${tab === 'manager' ? 'max-w-7xl' : 'max-w-md'} mx-auto flex flex-col h-full`}>
         {!compact && <header className={`flex justify-between items-center ${v2h ? 'gap-3 px-4 sm:px-6 pt-5 pb-1' : 'px-6 pt-5 pb-2'} ${pl ? 'text-slate-800' : 'text-white'} print-hide`}>
           {v2h ? <div className="flex items-center gap-3 min-w-0">
-            <img src={avatar} alt="" onError={() => setImgErr(true)} className={`w-[52px] h-[52px] shrink-0 rounded-full object-cover bg-slate-100 border-[3px] border-white shadow ${mirror ? 'transform scale-x-[-1]' : ''}`} />
+            {theme === 'clean' ? <button type="button" onClick={() => setTab('profile')} aria-label="โปรไฟล์และตั้งค่า" className="shrink-0 rounded-full"><img src={avatar} alt="" onError={() => setImgErr(true)} className={`w-[52px] h-[52px] shrink-0 rounded-full object-cover bg-slate-100 border-[3px] border-white shadow ${mirror ? 'transform scale-x-[-1]' : ''}`} /></button> : <><img src={avatar} alt="" onError={() => setImgErr(true)} className={`w-[52px] h-[52px] shrink-0 rounded-full object-cover bg-slate-100 border-[3px] border-white shadow ${mirror ? 'transform scale-x-[-1]' : ''}`} /></>}
             <div className="min-w-0 leading-tight">
               <p className="text-[13px] font-medium text-slate-500 truncate">{fest ? `${fest.emoji} ${fest.greet}` : greetOf(now)}</p>
               <p className="font-head text-lg font-semibold text-slate-800 truncate">{user.fname} {user.lname}</p>
               <p className="text-[13px] text-slate-500 truncate">{user.dept}{employees[user.id]?.level ? ` · ${employees[user.id].level}` : ''}</p>
             </div>
           </div> :
-          <div className="flex flex-col">{tab !== 'home' && theme === 'clean' ? <h1 className="text-[22px] font-semibold text-slate-800 leading-tight">{{ calendar: 'ตารางเวร', swap: 'เปลี่ยนเวร', leave: 'ลางาน', history: 'ประวัติลงเวลา', manager: 'จัดการ' }[tab] || ''}</h1> : tab !== 'home' ? <span className="font-head font-semibold tracking-wider text-primary">รักษ์สกล Time</span> : fest && <div className="leading-tight rt-fgreet"><p className="font-bold tracking-wide">{fest.emoji} {fest.greet}</p>{fest.sub && <p className="text-xs font-semibold text-yellow-200">{fest.sub}</p>}</div>}</div>}
+          <div className="flex flex-col">{tab !== 'home' && theme === 'clean' ? <h1 className="text-[22px] font-semibold text-slate-800 leading-tight">{{ calendar: 'ตารางเวร', swap: 'เปลี่ยนเวร', leave: 'ลางาน', history: 'ประวัติลงเวลา', manager: 'จัดการ', inbox: 'แจ้งเตือน', profile: 'โปรไฟล์' }[tab] || ''}</h1> : tab !== 'home' ? <span className="font-head font-semibold tracking-wider text-primary">รักษ์สกล Time</span> : fest && <div className="leading-tight rt-fgreet"><p className="font-bold tracking-wide">{fest.emoji} {fest.greet}</p>{fest.sub && <p className="text-xs font-semibold text-yellow-200">{fest.sub}</p>}</div>}</div>}
+          {theme === 'clean' ? <div className="flex items-center gap-2">
+            <button onClick={() => setTab('inbox')} aria-label="แจ้งเตือน" className={`relative w-11 h-11 rounded-full border border-[#E6EDF8] bg-white text-slate-800 flex items-center justify-center ${tab === 'inbox' ? 'ring-2 ring-primary/30' : ''}`}><i className="fa-regular fa-bell text-[18px]" aria-hidden="true"></i>{swapBadge > 0 && <span className="absolute top-2 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-white" aria-hidden="true"></span>}</button>
+            {!v2h && <button onClick={() => setTab('profile')} aria-label="โปรไฟล์และตั้งค่า" className="w-11 h-11 rounded-full overflow-hidden border border-[#E6EDF8] bg-white"><img src={avatar} alt="" onError={() => setImgErr(true)} className={`w-full h-full object-cover ${mirror ? 'transform scale-x-[-1]' : ''}`} /></button>}
+          </div> :
           <div className="flex items-center gap-1">
             <button onClick={() => setNotifyOpen(true)} aria-label={pushOn === user.id ? 'การแจ้งเตือน (เปิดอยู่)' : 'ตั้งค่าการแจ้งเตือน'} className={`relative w-11 h-11 rounded-full transition-colors ${pl ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className={`fa-${pushOn === user.id ? 'solid' : 'regular'} fa-bell text-lg`}></i>{pushOn !== user.id && !pushSeen() && <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-amber-400" aria-hidden="true"></span>}</button>
             <button onClick={() => setThemeOpen(true)} aria-label="เลือกสีของแอป" className={`w-11 h-11 rounded-full transition-colors ${pl ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-palette text-lg"></i></button>
             <button onClick={askLogout} aria-label="ออกจากระบบ" className={`w-11 h-11 rounded-full transition-colors ${pl ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-arrow-right-from-bracket text-lg"></i></button>
-          </div>
+          </div>}
         </header>}
         <main className={`group flex-grow px-4 sm:px-6 lg:px-8 ${compact ? 'mt-0' : plain ? 'plain mt-1' : v2h ? 'mt-2' : 'mt-4'}`}>
           {/* หน้าลงเวลา: มีแถบแจ้งเตือน = เว้นเพิ่ม 12px ไม่ให้รูปโปรไฟล์ชิดแถบ */}
@@ -2537,6 +2616,8 @@ function App() {
           {tab === 'calendar' && <MyCalendarView user={user} subs={mySubs} schedules={pubSched} employees={employees} records={records} settings={settings} swaps={swaps} reload={reload} ensureRange={ensureRange} />}
           {tab === 'swap' && <MySwapView key={quick?.k || 0} initReq={quick?.req} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} reload={reload} isManager={isManager} onManage={() => { setMgrStart({ tab: 'swaps', k: Date.now() }); setTab('manager'); }} />}
           {tab === 'leave' && <MyLeaveView key={quick?.k || 0} initForm={!!quick?.form} user={user} leave={leave} openFull={openLeave} />}
+          {tab === 'inbox' && <CleanInbox user={user} employees={employees} swaps={swaps} leave={leave} records={records} now={now} onGo={setTab} onSettings={() => setNotifyOpen(true)} />}
+          {tab === 'profile' && <CleanProfile user={user} employees={employees} avatar={avatar} mirror={mirror} hasPic={!!myPic} canPic={!!settings.avatar} onPic={v => { setPicNow(v); reload(); }} subs={mySubs} theme={theme} pushOn={pushOn === user.id} onTheme={() => setThemeOpen(true)} onNotify={() => setNotifyOpen(true)} onLogout={askLogout} />}
           {tab === 'history' && <MyHistoryView user={user} records={records} schedules={pubSched} settings={settings} now={now} ensureRange={ensureRange} />}
           {tab === 'manager' && isManager && (<div className="space-y-3">
             <Sheet wide flat><TodayBoard role={role} user={user} employees={employees} schedules={pubSched} records={records} settings={settings} swaps={swaps} now={now} onGo={x => setMgrStart({ ...x, k: Date.now() })} />{typeof ReportView !== 'undefined'
