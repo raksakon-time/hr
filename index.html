@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="RStime">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="application-name" content="RStime">
-<script>try { var __t = localStorage.getItem('rt_theme'); if (__t) { document.documentElement.setAttribute('data-theme', __t); var __m = { navy: '#2A3C76', bank: '#1E36A8' }[__t]; if (__m) document.querySelector('meta[name="theme-color"]').setAttribute('content', __m); } } catch (e) {}</script>
+<script>try { var __t = localStorage.getItem('rt_theme'); if (__t) { document.documentElement.setAttribute('data-theme', __t); var __m = { navy: '#2A3C76', bank: '#1E36A8', clean: '#1565D8' }[__t]; if (__m) document.querySelector('meta[name="theme-color"]').setAttribute('content', __m); } } catch (e) {}</script>
 <!-- เริ่มดึงข้อมูลเปิดแอปทันที ระหว่างที่หน้าเว็บยังโหลด/แปลงโค้ดอยู่ (เดิมรอจนโค้ดพร้อมก่อนจึงเริ่มดึง) · ลิงก์ต้องตรงกับ GAS_URL ด้านล่าง -->
 <script>window.__init0 = (function () { try { return fetch('https://script.google.com/macros/s/AKfycbwN_t3I53y5PoZY0lGVENHiTvR7Ne_K_OxvTjxfCaAUqyLt3lPPLLBY4gQ8XC2V8ddK/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getInitialData', payload: { c: 1 } }) }).then(function (r) { return r.json(); }).catch(function () { return null; }); } catch (e) { return null; } })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,6 +52,15 @@ html[data-theme="bank"] .rt-lg-deco{background:linear-gradient(160deg,rgba(30,54
 html[data-theme="bank"] .rt-lg-face{background:#FF6B52;box-shadow:0 10px 24px rgba(255,107,82,.35)}
 html[data-theme="bank"] .rt-pin-on{border-color:#FF6B52;background:#FFF4F1;--tw-ring-color:rgba(255,107,82,.18)}
 html[data-theme="bank"] .rt-dot-on{background:#FF6B52;border-color:#FF6B52}
+/* 02/01/70-ค: แบบใหม่ (ทดลอง1) · ฟ้าคลีน — สไตล์แอปการแพทย์ พื้นฟ้าอ่อน การ์ดขาวขอบบาง เงาเบา · หน้าลงเวลาใช้แบบใหม่ (ไม่มีแถบหัวสี) */
+html[data-theme="clean"]{--primary:21 101 216;--secondary:225 29 72;--hex-p:#1565D8;--hex-s:#E11D48;
+--p50:234 242 255;--p100:219 233 255;--p200:191 214 255;--p300:147 187 250;--p400:96 152 240;--p500:52 120 228;--p600:21 101 216;--p700:17 82 180;--p800:16 66 145;--p900:15 52 115;
+--r50:255 241 242;--r100:255 228 230;--r200:254 205 211;--r300:253 164 175;--r400:251 113 133;--r500:244 63 94;--r600:225 29 72;--r700:190 18 60;--r800:159 18 57;--r900:136 19 55}
+html[data-theme="clean"] body,html[data-theme="clean"] .bg-slate-50,html[data-theme="clean"] .min-h-screen.bg-white{background-color:#F4F8FF}
+html[data-theme="clean"] div.bg-white:is(.rounded-3xl,.rounded-2xl,.rounded-\[2rem\],.rounded-\[28px\],.rounded-\[24px\]):is(.shadow-soft,.shadow-subtle,.shadow-sm,.shadow,.shadow-md,.shadow-lg,.shadow-xl){border:1px solid #E6EDF8;box-shadow:0 1px 2px rgba(15,30,61,.04)}
+html[data-theme="clean"] .rounded-3xl{border-radius:20px}
+html[data-theme="clean"] .rt-lg-deco{background:linear-gradient(160deg,rgba(21,101,216,.12),rgba(21,101,216,.04))}
+html[data-theme="clean"] .rt-lg-face{background:#1565D8;box-shadow:0 10px 24px rgba(21,101,216,.3)}
 /* 31/12/69-ก: Kanit ทั้งแอปแบบเบา (แบบ B) · ข้อความทั่วไป 300 · font-medium 400 · semibold / bold / หัวข้อ / ตัวหนา 500 · extrabold 600 · ตัวเล็ก ≤12px ไม่ต่ำกว่า 400 · นาฬิกา Prompt */
 body, [style*="Anuphan"], .swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea, .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', sans-serif !important; }
 body { font-weight: 300; }
@@ -307,11 +316,12 @@ const THAI_DAYS = ["วันอาทิตย์", "วันจันทร�
   document.addEventListener("pointerdown", (e) => pick(e.target), true);
   document.addEventListener("focusin", (e) => pick(e.target), true);
 })();
-const APP_BUILD = "02/01/70-ข";
+const APP_BUILD = "02/01/70-ค";
 const THEMES = [
   { key: "pink", name: "ชมพู (แบบเดิม)", desc: "โทนอบอุ่น ชมพูกุหลาบ", sw: ["#db2777", "#9d174d", "#fce7f3"] },
   { key: "navy", name: "น้ำเงินกรมท่า + แดงปะการัง", desc: "โทนทางการ สไตล์องค์กรการแพทย์", sw: ["#2A3C76", "#D6393F", "#E8ECF7"] },
-  { key: "bank", name: "น้ำเงินธนาคาร + ส้มปะการัง", desc: "โทนทันสมัย สไตล์แอปธนาคาร", sw: ["#1E36A8", "#FF6B52", "#E4EAFB"] }
+  { key: "bank", name: "น้ำเงินธนาคาร + ส้มปะการัง", desc: "โทนทันสมัย สไตล์แอปธนาคาร", sw: ["#1E36A8", "#FF6B52", "#E4EAFB"] },
+  { key: "clean", name: "แบบใหม่ (ทดลอง1) · ฟ้าคลีน", desc: "คลีนสะอาด พื้นฟ้าอ่อน การ์ดขาว สไตล์แอปการแพทย์ · หน้าลงเวลาแบบใหม่", sw: ["#1565D8", "#EAF2FF", "#F4F8FF"] }
 ];
 const themeHex = (k) => getComputedStyle(document.documentElement).getPropertyValue("--hex-" + k).trim() || "#db2777";
 const pad = (n) => String(n).padStart(2, "0");
@@ -985,6 +995,7 @@ const festivalFor = (d) => {
 };
 const HEAD_PAL = {
   navy: { top: "#25356C", bot: "#3A4F9A", far: "#3B509C", body: "#4B61AA", wing: "#4558A0", win: "#8EA2D6", acc: "#FE696E", p1: "#89A0CF", p2: "#B6C3E6", coat: "#89A0CF", legs: "#1F2A55", photo: "#B6C3E6" },
+  clean: { top: "#0F4FB0", bot: "#2F80ED", far: "#1E6FD9", body: "#4A90F0", wing: "#3C84EA", win: "#CFE2FF", acc: "#FFC857", p1: "#9CC2F7", p2: "#D6E6FD", coat: "#9CC2F7", legs: "#0D3F8C", photo: "#D6E6FD" },
   bank: { top: "#14206B", bot: "#2A4BDB", far: "#2440C0", body: "#3A5BE0", wing: "#3453D4", win: "#A9BBF2", acc: "#FF6B52", p1: "#8FA6EE", p2: "#C9D4F6", coat: "#8FA6EE", legs: "#101A58", photo: "#C9D4F6" },
   pink: { top: "#BE185D", bot: "#E0488B", far: "#D63A86", body: "#F9A8D4", wing: "#F48FC1", win: "#FDF2F8", acc: "#FDE047", p1: "#FBCFE8", p2: "#FCE7F3", coat: "#FBCFE8", legs: "#831843", photo: "#F9A8D4" }
 };
@@ -2125,13 +2136,14 @@ function App() {
       return "cityicons";
     }
   });
-  const [homeV, setHomeV] = useState(() => {
+  const [homeSel, setHomeV] = useState(() => {
     try {
       return localStorage.getItem("rt_home") || "v1";
     } catch (e) {
       return "v1";
     }
   });
+  const homeV = theme === "clean" ? "v2" : homeSel;
   const [navTint, setNavTint] = useState(() => {
     let v = "theme";
     try {
@@ -2453,7 +2465,7 @@ function App() {
   const lastPhoto = records.reduce((b, r) => r.empId === user.id && r.photoInUrl && (!b || r.id > b.id) ? r : b, null);
   const scanPic = lastPhoto && !imgErr ? driveImg(lastPhoto.photoInUrl, "w400-h400") : null;
   const myPic = picNow !== void 0 ? picNow : employees[user.id]?.pic ? driveImg(employees[user.id].pic, "w400-h400") : null;
-  const initials = `https://ui-avatars.com/api/?name=${user.fname}+${user.lname}&background=${{ navy: "e8ecf7", bank: "e4eafb" }[theme] || "fbcfe8"}&color=1e293b&size=150`;
+  const initials = `https://ui-avatars.com/api/?name=${user.fname}+${user.lname}&background=${{ navy: "e8ecf7", bank: "e4eafb", clean: "dbe9ff" }[theme] || "fbcfe8"}&color=1e293b&size=150`;
   const avatar = myPic || scanPic || initials, mirror = !myPic && !!scanPic;
   const compact = tab === "home" && formOpen;
   const plain = !compact && tab !== "home";
