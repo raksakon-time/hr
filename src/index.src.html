@@ -60,6 +60,13 @@ html[data-theme="clean"] div.bg-white:is(.rounded-3xl,.rounded-2xl,.rounded-\[2r
 html[data-theme="clean"] .rounded-3xl{border-radius:20px}
 html[data-theme="clean"] .rt-lg-deco{background:linear-gradient(160deg,rgba(21,101,216,.12),rgba(21,101,216,.04))}
 html[data-theme="clean"] .rt-lg-face{background:#1565D8;box-shadow:0 10px 24px rgba(21,101,216,.3)}
+html[data-theme="clean"] header.print-hide button.w-11{border:1px solid #E6EDF8;background:#fff;color:#0F1E3D}
+html[data-theme="clean"] .rt-lg{background:#F4F8FF}
+html[data-theme="clean"] .rt-lg .rt-key{background:#fff;border:1px solid #E6EDF8;border-radius:18px}
+html[data-theme="clean"] .rt-lg .rt-idbox{background:#fff;border-width:1px;border-radius:16px}
+html[data-theme="clean"] .rt-lg .rt-idbox.rt-pin-on{border-width:2px;border-color:#1565D8;box-shadow:0 0 0 4px rgba(21,101,216,.12)}
+html[data-theme="clean"] .rt-lg .rt-pill{border:0;background:transparent;color:#1565D8;height:36px;padding:0 6px}
+html[data-theme="clean"] .rt-lg .rt-lg-deco,html[data-theme="clean"] .rt-hide-clean{display:none}
 /* 31/12/69-ก: Kanit ทั้งแอปแบบเบา (แบบ B) · ข้อความทั่วไป 300 · font-medium 400 · semibold / bold / หัวข้อ / ตัวหนา 500 · extrabold 600 · ตัวเล็ก ≤12px ไม่ต่ำกว่า 400 · นาฬิกา Prompt */
 body, [style*="Anuphan"], .swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea, .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', sans-serif !important; }
 body { font-weight: 300; }
@@ -302,7 +309,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '02/01/70-ค';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '02/01/70-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2538,6 +2545,16 @@ function App() {
       {notifyOpen && <NotifyModal user={user} role={role} employees={employees} onClose={() => { setNotifyOpen(false); setPushOn(pushMine()); }} />}
 
       {/* แถบเมนูลอย (แบบ A) + ยุบเป็นวงกลมเมื่อเลื่อนลง (แบบ C) · ปุ่มลางานอยู่ในกรอบเดียวกัน ยุบเหลือไอคอนแถวเดียวกับวงกลม */}
+      {theme === 'clean' ? <nav aria-label="เมนูหลัก" className="rt-cnav fixed inset-x-0 bottom-0 z-50 bg-white border-t border-[#E6EDF8] print-hide bottom-nav-hide" style={{ paddingBottom: 'env(safe-area-inset-bottom)', touchAction: 'manipulation' }}>
+        <div className="max-w-md mx-auto grid px-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length},minmax(0,1fr))` }}>
+          {tabs.map(([k, ico, label]) => { const on = tab === k; return (
+            <button key={k} type="button" onClick={() => { if (!on && navigator.vibrate) { try { navigator.vibrate(8); } catch (er) {} } setTab(k); }} aria-current={on ? 'page' : undefined} className={`relative h-[66px] flex flex-col items-center justify-center gap-0.5 text-[12.5px] select-none ${on ? 'text-primary font-medium' : 'text-slate-500'}`} style={{ WebkitTapHighlightColor: 'transparent' }}>
+              <span className={`relative w-[52px] h-8 rounded-full flex items-center justify-center ${on ? 'bg-primary/10' : ''}`}><NavIcon k={k} fb={ico} />
+                {k === 'manager' && swapBadge > 0 && <span className="absolute -top-1 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[11px] font-bold flex items-center justify-center" aria-label={`มีรายการรออนุมัติ ${swapBadge}`}>{swapBadge}</span>}</span>
+              {label}
+            </button>); })}
+        </div>
+      </nav> :
       <nav className="fixed inset-x-0 bottom-0 px-3 pointer-events-none print-hide bottom-nav-hide z-50" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))', touchAction: 'manipulation' }}>
         <div ref={navBoxRef} className="relative max-w-md mx-auto h-[60px]">
           {/* ปุ่มลางานย้ายไปอยู่ในแถบเมนู (ต่อจากเปลี่ยนเวร) */}
@@ -2571,7 +2588,7 @@ function App() {
             );
           })()}
         </div>
-      </nav>
+      </nav>}
       {window.__rtJa && !compact && !jaOpen && homeV !== 'v2' && <JaFab mini={navMini} onOpen={() => { setJaInit(null); setJaOpen(true); }} />}
       {jaOpen && <JaChat user={user} msgs={jaMsgs} setMsgs={setJaMsgs} left={jaLeft} setLeft={setJaLeft} init={jaInit} onClose={() => { setJaOpen(false); setJaInit(null); }}
         ctx={() => ({ page: formOpen === 'out' ? 'กำลังลงเวลาออก' : formOpen ? 'กำลังลงเวลาเข้า' : ({ home: 'หน้าแรก (ลงเวลา)', calendar: 'ตารางเวร', swap: 'เปลี่ยนเวร', history: 'ประวัติ', manager: 'จัดการ (หัวหน้า)', leave: 'การลา' }[tab] || tab), dev: jaDev(), role: role === 'admin' ? 'แอดมิน' : role === 'supervisor' ? 'หัวหน้างาน' : 'พนักงาน' })} />}
@@ -2909,22 +2926,27 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
   const padKeys = (on, abcL, h) => ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'abc', '0', 'del'].map(k => k === 'abc'
     ? <button key={k} type="button" onClick={() => on(k)} aria-label={abcL} className={`${h} rounded-[20px] text-sm text-slate-500 active:bg-slate-100`}>ABC</button>
     : k === 'del' ? <button key={k} type="button" onClick={() => on(k)} aria-label="ลบ" className={`${h} rounded-[20px] text-slate-600 active:bg-slate-100 flex items-center justify-center`}><svg width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M9 2h16a1 1 0 011 1v16a1 1 0 01-1 1H9l-7-9z" /><path d="M13 7l7 8M20 7l-7 8" /></svg></button>
-    : <button key={k} type="button" onClick={() => on(k)} className={`${h} rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[30px] text-slate-800 transition-transform select-none`}>{k}</button>);
+    : <button key={k} type="button" onClick={() => on(k)} className={`rt-key ${h} rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[30px] text-slate-800 transition-transform select-none`}>{k}</button>);
   const KEY = 'h-[62px] rounded-[20px] bg-slate-50 active:bg-primary/10 active:scale-95 text-[26px] text-slate-800 transition-transform select-none';
   const ini = emp ? `${(emp.fname || '').slice(0, 1)}${(emp.lname || '').slice(0, 1)}` : '';
   return (
-    <div className="rt-kan min-h-[100dvh] bg-white relative flex justify-center" style={{ paddingTop: 'var(--sat)', overflow: 'clip' }}>
+    <div className="rt-kan rt-lg min-h-[100dvh] bg-white relative flex justify-center" style={{ paddingTop: 'var(--sat)', overflow: 'clip' }}>
       <div className="rt-lg-deco absolute -top-[90px] -right-[70px] w-60 h-60 rounded-full bg-primary/10" aria-hidden="true"></div>
       <div className="relative w-full max-w-md min-h-[100dvh]" style={{ overflow: 'clip' }}>
         <section aria-label="กรอกรหัสพนักงาน" aria-hidden={step !== 'id'} className={`absolute inset-0 px-6 flex flex-col transition-all duration-300 ${step === 'id' ? '' : '-translate-x-full opacity-0 pointer-events-none'}`}>
-          <div className="rt-lg-face absolute top-9 right-7 w-14 h-14 rounded-[20px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30" aria-hidden="true">
+          <div className="rt-lg-face rt-hide-clean absolute top-9 right-7 w-14 h-14 rounded-[20px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30" aria-hidden="true">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" /><circle cx="9" cy="10" r="1" /><circle cx="15" cy="10" r="1" /><path d="M9 15c1.5 1.3 4.5 1.3 6 0" /></svg>
           </div>
+          {document.documentElement.getAttribute('data-theme') === 'clean' ? <>
+            <div className="mt-[min(36px,4dvh)] flex items-center gap-2.5"><span className="w-12 h-12 rounded-2xl bg-white border border-[#E6EDF8] flex items-center justify-center"><img src={RSK_LOGO} alt="" style={{ objectPosition: '0 50%', width: 30, height: 30, objectFit: 'cover' }} /></span><span className="text-[18px] font-medium text-slate-800">รักษ์สกล <span className="text-primary">time</span></span></div>
+            <h1 className="mt-[min(34px,4dvh)] text-[30px] leading-tight font-semibold text-slate-800">ยินดีต้อนรับ<br /><span className="text-primary">เข้าสู่ระบบลงเวลา</span></h1>
+            <p className="text-[16px] text-slate-500 mt-1.5 mb-[min(24px,3dvh)]">ใส่รหัสพนักงานเพื่อเริ่มต้น</p>
+          </> : <>
           <h1 className="mt-[min(110px,14dvh)] text-[32px] leading-tight font-semibold text-slate-800">รักษ์สกล Time</h1>
-          <p className="text-[18px] text-slate-500 mt-1">เข้าสู่ระบบเพื่อปฏิบัติงาน</p>
-          <p className="mt-[min(34px,4dvh)] mb-3.5 text-[19px] font-medium text-slate-700 text-center">ใส่รหัสพนักงาน</p>
+          <p className="text-[18px] text-slate-500 mt-1">เข้าสู่ระบบเพื่อปฏิบัติงาน</p></>}
+          <p className="rt-hide-clean mt-[min(34px,4dvh)] mb-3.5 text-[19px] font-medium text-slate-700 text-center">ใส่รหัสพนักงาน</p>
           <div key={shake} role="status" aria-live="polite" aria-label={`รหัสพนักงาน ${code.split('').join(' ') || 'ว่าง'}`} className={`flex gap-3 justify-center ${shake ? 'rt-shake' : ''}`}>
-            {Array.from({ length: n }, (_, i) => <div key={i} className={`${n > 5 ? 'w-11' : 'w-14'} h-16 text-[28px] rounded-[18px] border-[1.5px] flex items-center justify-center font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'rt-pin-on border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
+            {Array.from({ length: n }, (_, i) => <div key={i} className={`rt-idbox ${n > 5 ? 'w-11' : 'w-14'} h-16 text-[28px] rounded-[18px] border-[1.5px] flex items-center justify-center font-semibold text-slate-800 transition-colors ${st === 'ok' ? 'border-emerald-400 bg-emerald-50' : st === 'bad' ? 'border-red-400 bg-red-50' : i === code.length ? 'rt-pin-on border-primary ring-4 ring-primary/10' : 'border-slate-200 bg-white'}`}>{code[i] || ''}</div>)}
           </div>
           <p className={`min-h-6 mt-3 text-center text-[15px] ${st.startsWith('bad') ? 'text-red-700' : 'text-emerald-700'}`}>{!ready && code.length >= 4 ? 'กำลังโหลดข้อมูล...' : msg}</p>
           {st === 'pick' && employees[code] && <div className="mt-1 flex flex-col items-center gap-1.5 text-center">
@@ -2958,8 +2980,8 @@ function LoginPadView({ employees, onLogin, ready = true, waitData }) {
             </div>}
             <p role={err ? 'alert' : undefined} className={`min-h-6 mt-1 text-center text-[15px] ${busy ? 'text-slate-500' : 'text-red-700'}`}>{busy ? 'กำลังเข้าสู่ระบบ...' : err}</p>
             <div className="flex justify-center gap-2">
-              {!pwKb && <button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} className="h-9 px-3 rounded-full border border-slate-200 bg-white text-[14px] text-slate-600 whitespace-nowrap">{showPw ? 'ซ่อนรหัส' : 'แสดงรหัส'}</button>}
-              <button type="button" onClick={() => setKb(!pwKb)} className="h-9 px-3 rounded-full border border-slate-200 bg-white text-[14px] text-slate-600 whitespace-nowrap">{pwKb ? 'กลับไปแป้นตัวเลข' : 'มีตัวอักษร? ใช้แป้นพิมพ์'}</button>
+              {!pwKb && <button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} className="rt-pill h-9 px-3 rounded-full border border-slate-200 bg-white text-[14px] text-slate-600 whitespace-nowrap">{showPw ? 'ซ่อนรหัส' : 'แสดงรหัส'}</button>}
+              <button type="button" onClick={() => setKb(!pwKb)} className="rt-pill h-9 px-3 rounded-full border border-slate-200 bg-white text-[14px] text-slate-600 whitespace-nowrap">{pwKb ? 'กลับไปแป้นตัวเลข' : 'มีตัวอักษร? ใช้แป้นพิมพ์'}</button>
             </div>
             <button type="submit" disabled={busy || (hasPw && !password)} className={`${pwKb ? 'mt-4' : 'mt-auto md:mt-6'} ${!pwKb && emp?.pl ? 'invisible md:hidden [@media(max-height:720px)]:hidden' : ''} w-full h-14 shrink-0 rounded-full text-white text-lg font-semibold shadow-lg shadow-primary/30 disabled:opacity-50 disabled:shadow-none`} style={{ background: 'linear-gradient(90deg, rgb(var(--primary)), rgb(var(--p400)))' }}>{busy ? <><i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>กำลังเข้าสู่ระบบ...</> : 'เข้าสู่ระบบ'}</button>
             {!pwKb && <div className={`mt-3 ${emp?.pl ? 'md:mt-6' : ''} mb-[max(16px,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2`}>{padKeys(pk, 'ใช้แป้นพิมพ์', 'h-[56px] [@media(max-height:720px)]:h-[50px]')}</div>}
@@ -3152,6 +3174,51 @@ function ActionPanelView({ leave, user, now, records, setRecords, schedules, ava
     const swIt = (swaps || []).filter(x => x.empId === user.id || x.friendId === user.id).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 3)
       .map(x => ({ k: 's' + x.id, ico: x.type === 'add' ? 'fa-calendar-plus' : 'fa-right-left', t: x.type === 'add' ? `ขอเพิ่มเวร ${swKind(x)}` : (SW_TYPE_CHIP[x.type] || ['คำขอเปลี่ยนเวร'])[0], d: `${swLabel(x.dateA)}${x.dateB && x.dateB !== x.dateA ? ` ↔ ${swLabel(x.dateB)}` : ''}${x.part ? ` · ${x.part}` : ''}`, st: SW_STATUS[x.status] || SW_STATUS.pending, go: 'swap', p: x.status === 'pending' }));
     const reqs = [...lvIt, ...swIt].sort((a, b) => b.p - a.p).slice(0, 3);
+    if (document.documentElement.getAttribute('data-theme') === 'clean') {   // 02/01/70-ง: แบบใหม่ (ทดลอง1) · หน้าลงเวลาตามตัวอย่างดีไซน์คลีน
+      const shT = c => SHIFT_TYPES[c] ? `${hm(SHIFT_TYPES[c].start)}–${hm(SHIFT_TYPES[c].end)}` : '-';
+      const nx2 = nx ? (() => { const q = nextShiftOf(schedules, nx.id, new Date(nx.s.getTime() + 6e4), records); return q && { ...q, id: nx.id }; })() : null;
+      const nxs = [nx, nx2].filter(Boolean);
+      const night = c => SHIFT_TYPES[c] && +String(SHIFT_TYPES[c].start).slice(0, 2) >= 16 || /ด|ดึก/.test(c);
+      const stat = open ? [['เวรวันนี้', `${open.shiftId} ${shT(open.shiftId)}`], ['เข้างาน', displaySafeTime(open.timeIn).replace(' น.', ''), 'text-emerald-700'], ['สถานะ', 'กำลังทำงาน', 'text-emerald-700']]
+        : tp ? [['เวรวันนี้', `${tp.c} ${shT(tp.c)}`], ['เข้างาน', '--:--'], ['สถานะ', tp.s > now ? 'ยังไม่ลง' : 'เลยเวลา', tp.s > now ? 'text-amber-700' : 'text-rose-700']]
+        : last ? [['เวรวันนี้', `${last.shiftId} ${shT(last.shiftId)}`], ['ออกงาน', displaySafeTime(last.timeOut).replace(' น.', '')], ['สถานะ', 'ครบแล้ว', 'text-emerald-700']]
+        : [['เวรวันนี้', 'ไม่มีเวร'], ['เข้างาน', '--:--'], ['สถานะ', '-']];
+      return (
+        <div className="rt-kan rt-clean max-w-md mx-auto pb-4 space-y-3">
+          {acctPicker}
+          {picEdit && <AvatarEditor user={user} hasPic={hasPic} onClose={() => setPicEdit(false)} onSaved={v => { setPicEdit(false); onPic && onPic(v); }} />}
+          <section aria-label="เวลาตอนนี้" className="rounded-[20px] border border-[#E6EDF8] bg-white px-5 py-5 text-center" style={{ backgroundImage: 'linear-gradient(160deg,#fff 40%,rgb(var(--p50)))' }}>
+            <p className="text-[15px] text-slate-500">{THAI_DAYS[now.getDay()].replace('วัน', '')} {now.getDate()} {TH_MON_S[now.getMonth()]} {now.getFullYear() + 543}</p>
+            <p className="rt-clock mt-0.5 text-[58px] leading-[1.1] font-semibold text-primary tracking-tight tabular-nums">{formatTime24(now)}</p>
+            <p className={`inline-flex items-center gap-1.5 mt-2.5 h-[30px] px-3 rounded-full text-[13.5px] font-medium ${CHIP_CLS[chip[0]]}`}><i className="fa-solid fa-circle-info text-[12px]" aria-hidden="true"></i>{chip[1]}</p>
+            {hint && <p className={`mt-1.5 text-xs font-semibold ${hint[0]}`}>{hint[1]}</p>}
+          </section>
+          <div className="rounded-[20px] border border-[#E6EDF8] bg-white grid grid-cols-3 text-center py-3.5">
+            {stat.map(([l, v, cls], i) => <div key={l} className={`min-w-0 px-1 ${i === 1 ? 'border-x border-[#E6EDF8]' : ''}`}><p className="text-[13px] text-slate-500">{l}</p><p className={`mt-0.5 text-[16px] font-semibold tabular-nums truncate ${cls || 'text-slate-800'}`}>{v}</p></div>)}
+          </div>
+          {open && w && <div aria-label={`ทำงานแล้ว ${hmm(now - w.s)} ชั่วโมง`} className="px-1">
+            <div className="h-1.5 rounded-full bg-[#E6EDF8] overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${pct * 100}%` }}></div></div>
+            <div className="flex justify-between text-xs text-slate-500 mt-1"><span>ทำงานแล้ว {hmm(now - w.s)} ชม.</span><span>{now < w.e ? `เหลือ ${hmm(w.e - now)}` : 'ถึงเวลาเลิกกะแล้ว'}</span></div>
+          </div>}
+          <SlideClock key={main} out={main === 'out'} label={main === 'out' ? 'เลื่อนเพื่อลงเวลาออก' : 'เลื่อนเพื่อลงเวลาเข้า'} onDone={() => setType(main)} />
+          <div className="flex justify-center gap-5 text-[14px]">
+            <button type="button" onClick={() => setType(main === 'out' ? 'in' : 'out')} className="h-9 text-primary">{main === 'out' ? 'ลงเวลาเข้ากะอื่น' : 'ลงเวลาออก'}</button>
+            {canPic && <button type="button" onClick={() => setPicEdit(true)} className="h-9 text-primary">เปลี่ยนรูปโปรไฟล์</button>}
+          </div>
+          <section aria-label="เวรถัดไป">
+            <div className="flex items-center justify-between px-1 mt-2 mb-2"><h3 className="text-[18px] font-medium text-slate-800">เวรถัดไป</h3><button type="button" onClick={() => setTab('calendar')} className="h-10 px-1 text-[15px] text-primary inline-flex items-center gap-1">ดูทั้งหมด<i className="fa-solid fa-chevron-right text-[11px]" aria-hidden="true"></i></button></div>
+            {nxs.length ? <div className="space-y-2">{nxs.map(x => (
+              <button key={x.s.getTime()} type="button" onClick={() => setTab('calendar')} className="w-full flex items-center gap-3.5 rounded-[20px] border border-[#E6EDF8] bg-white px-4 py-3.5 text-left">
+                <span className={`w-11 h-11 shrink-0 rounded-[14px] flex items-center justify-center text-lg ${night(x.c) ? 'bg-orange-50 text-orange-700' : 'bg-primary/10 text-primary'}`}><i className={`fa-regular ${night(x.c) ? 'fa-moon' : 'fa-calendar'}`} aria-hidden="true"></i></span>
+                <span className="flex-1 min-w-0 leading-snug"><span className="block text-[16px] font-medium text-slate-800 truncate">{SW_WD[x.s.getDay()]}. {x.s.getDate()} {TH_MON_S[x.s.getMonth()]} · เวร {x.c}</span><span className="block text-[14px] text-slate-500 truncate">{shT(x.c)}{subTag(x.id) || ` · ${user.dept}`}</span></span>
+                <i className="fa-solid fa-chevron-right text-sm text-slate-400" aria-hidden="true"></i>
+              </button>))}</div>
+              : <p className="rounded-[20px] border border-[#E6EDF8] bg-white px-4 py-4 text-[15px] text-slate-500">ยังไม่มีเวรที่ประกาศล่วงหน้า</p>}
+          </section>
+          <p className="pt-2 text-center text-xs text-slate-500">อัปเดต {syncedAt ? formatTime24(syncedAt) + ' น.' : '-'} · {APP_BUILD}</p>
+        </div>
+      );
+    }
     return (
       <div className="rt-kan max-w-md mx-auto pb-4 space-y-3">
         {acctPicker}
