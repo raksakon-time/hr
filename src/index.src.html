@@ -67,6 +67,11 @@ html[data-theme="clean"] .rt-lg .rt-idbox{background:#fff;border-width:1px;borde
 html[data-theme="clean"] .rt-lg .rt-idbox.rt-pin-on{border-width:2px;border-color:#1565D8;box-shadow:0 0 0 4px rgba(21,101,216,.12)}
 html[data-theme="clean"] .rt-lg .rt-pill{border:0;background:transparent;color:#1565D8;height:36px;padding:0 6px}
 html[data-theme="clean"] .rt-lg .rt-lg-deco,html[data-theme="clean"] .rt-hide-clean{display:none}
+html[data-theme="clean"] .rt-v2 button[aria-pressed="false"]:is(.bg-pink-50,.bg-slate-100){background:#fff;border:1px solid #E6EDF8;color:#0F1E3D}
+html[data-theme="clean"] .rt-v2 :is(.rounded-2xl,.rounded-xl).border-slate-200{border-color:#E6EDF8}
+html[data-theme="clean"] .rt-v2 .rounded-2xl.border{border-radius:20px}
+html[data-theme="clean"] .rt-v2 button.bg-primary:is(.rounded-xl,.rounded-2xl){border-radius:16px;min-height:52px}
+html[data-theme="clean"] .rt-cweek > button:not(.bg-primary){background:transparent;box-shadow:none}
 /* 31/12/69-ก: Kanit ทั้งแอปแบบเบา (แบบ B) · ข้อความทั่วไป 300 · font-medium 400 · semibold / bold / หัวข้อ / ตัวหนา 500 · extrabold 600 · ตัวเล็ก ≤12px ไม่ต่ำกว่า 400 · นาฬิกา Prompt */
 body, [style*="Anuphan"], .swal2-popup, .swal2-html-container, .swal2-input, .swal2-textarea, .swal2-title, .swal2-confirm, .swal2-cancel, .swal2-deny { font-family: 'Kanit', sans-serif !important; }
 body { font-weight: 300; }
@@ -309,7 +314,7 @@ const THAI_DAYS = ['วันอาทิตย์','วันจันทร์
   document.addEventListener('pointerdown', e => pick(e.target), true);
   document.addEventListener('focusin', e => pick(e.target), true);
 })();
-const APP_BUILD = '02/01/70-ง';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
+const APP_BUILD = '02/01/70-จ';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ เพื่อเช็กว่าเครื่องไหนโหลดฉบับไหน
 // ================= ธีมสี (เก็บตามเครื่องใน localStorage) =================
 const THEMES = [
   { key: 'pink', name: 'ชมพู (แบบเดิม)', desc: 'โทนอบอุ่น ชมพูกุหลาบ', sw: ['#db2777', '#9d174d', '#fce7f3'] },
@@ -2514,7 +2519,7 @@ function App() {
               <p className="text-[13px] text-slate-500 truncate">{user.dept}{employees[user.id]?.level ? ` · ${employees[user.id].level}` : ''}</p>
             </div>
           </div> :
-          <div className="flex flex-col">{tab !== 'home' ? <span className="font-head font-semibold tracking-wider text-primary">รักษ์สกล Time</span> : fest && <div className="leading-tight rt-fgreet"><p className="font-bold tracking-wide">{fest.emoji} {fest.greet}</p>{fest.sub && <p className="text-xs font-semibold text-yellow-200">{fest.sub}</p>}</div>}</div>}
+          <div className="flex flex-col">{tab !== 'home' && theme === 'clean' ? <h1 className="text-[22px] font-semibold text-slate-800 leading-tight">{{ calendar: 'ตารางเวร', swap: 'เปลี่ยนเวร', leave: 'ลางาน', history: 'ประวัติลงเวลา', manager: 'จัดการ' }[tab] || ''}</h1> : tab !== 'home' ? <span className="font-head font-semibold tracking-wider text-primary">รักษ์สกล Time</span> : fest && <div className="leading-tight rt-fgreet"><p className="font-bold tracking-wide">{fest.emoji} {fest.greet}</p>{fest.sub && <p className="text-xs font-semibold text-yellow-200">{fest.sub}</p>}</div>}</div>}
           <div className="flex items-center gap-1">
             <button onClick={() => setNotifyOpen(true)} aria-label={pushOn === user.id ? 'การแจ้งเตือน (เปิดอยู่)' : 'ตั้งค่าการแจ้งเตือน'} className={`relative w-11 h-11 rounded-full transition-colors ${pl ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className={`fa-${pushOn === user.id ? 'solid' : 'regular'} fa-bell text-lg`}></i>{pushOn !== user.id && !pushSeen() && <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-amber-400" aria-hidden="true"></span>}</button>
             <button onClick={() => setThemeOpen(true)} aria-label="เลือกสีของแอป" className={`w-11 h-11 rounded-full transition-colors ${pl ? 'text-slate-600 hover:bg-pink-50 hover:text-primary' : 'text-white/90 hover:text-white hover:bg-white/10'}`}><i className="fa-solid fa-palette text-lg"></i></button>
@@ -2773,6 +2778,7 @@ function LeaveForm({ leave, onDone }) {
 function MyLeaveView({ user, leave, openFull, initForm }) {
   const [form, setForm] = useState(!!initForm), [busyId, setBusyId] = useState('');
   const u = leave.user, hist = leave.history || [];
+  const cln = document.documentElement.getAttribute('data-theme') === 'clean';   // 02/01/70-จ: แบบใหม่ (ทดลอง1)
   const canApprove = u && ['Admin', 'HR', 'HOD'].indexOf(u.role) > -1;
   // เลือกปี (26/12/69-ฎ): ปุ่มปีเปลี่ยนสีทันที + วงหมุนในปุ่ม · ปีที่เคยเปิด/โหลดล่วงหน้าแล้วขึ้นทันที · ปีที่ยังไม่มีข้อมูลแสดงโครงเทาระหว่างรอ
   const [yr, setYr] = useState(null), [yrSk, setYrSk] = useState(false), seq = useRef(0);
@@ -2813,6 +2819,16 @@ function MyLeaveView({ user, leave, openFull, initForm }) {
             {leave.years.map(y => { const on = (yr ?? u.year) === y; return <button key={y} onClick={() => y !== (yr ?? u.year) && pickYear(y)} aria-pressed={on} aria-busy={yr === y} className={`h-9 px-4 rounded-full text-sm font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${on ? 'bg-primary text-white' : 'bg-pink-50 text-primary'}`}>{yr === y && <i className="fa-solid fa-circle-notch fa-spin text-xs" aria-hidden="true"></i>}ปี {y + 543}</button>; })}
           </div>}
           {yrSk ? <div className="grid grid-cols-3 gap-2" role="status" aria-label="กำลังโหลดข้อมูลปีที่เลือก">{[0, 1, 2].map(i => <div key={i} className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2"><span className="rt-sk block h-3 w-14 rounded"></span><span className="rt-sk block h-7 w-16 rounded-lg"></span><span className="rt-sk block h-3 w-12 rounded"></span></div>)}</div> :
+          cln ? <><div className="flex items-center justify-between px-1 mb-2"><h3 className="text-[18px] font-medium text-slate-800">วันลาคงเหลือ ปี {(yr ?? u.year) + 543}</h3></div>
+          <div className="grid grid-cols-2 gap-2.5">
+            {LV_TYPES.filter(t => t[1]).map(([t, k, ico], i) => { const q = u.quotas[k], rem = q.total - q.used, pd = hist.filter(l => l.state === 'pending' && l.type === t).reduce((a, l) => a + (+l.days || 0), 0), pct = q.total ? Math.min(100, q.used / q.total * 100) : 0; return (
+              <div key={k} className="rounded-[20px] border border-[#E6EDF8] bg-white p-3.5">
+                <p className="text-[14px] text-slate-500 flex items-center gap-1.5"><i className={`fa-solid ${ico} text-primary`} aria-hidden="true"></i>{t}</p>
+                <p className="mt-1 text-[22px] font-semibold text-slate-800 leading-tight">{lvN(rem)} <span className="text-[14px] font-normal text-slate-500">/ {lvN(q.total)} วัน</span></p>
+                <div className="h-1.5 rounded-full bg-[#E6EDF8] mt-2 overflow-hidden" role="img" aria-label={`ใช้ไป ${lvN(q.used)} จาก ${lvN(q.total)} วัน`}><div className="h-full rounded-full" style={{ width: `${pct}%`, background: ['#16A34A', '#F59E0B', 'rgb(var(--primary))'][i] || 'rgb(var(--primary))' }}></div></div>
+                <p className="mt-1.5 text-[12.5px] text-slate-500">ใช้ไป {lvN(q.used)} วัน{pd ? ` · รอ ${lvN(pd)}` : ''}</p>
+              </div>); })}
+          </div></> :
           <div className="grid grid-cols-3 gap-2">
             {LV_TYPES.filter(t => t[1]).map(([t, k, ico]) => { const q = u.quotas[k], rem = q.total - q.used, pd = hist.filter(l => l.state === 'pending' && l.type === t).reduce((a, l) => a + (+l.days || 0), 0); return (
               <div key={k} className="rounded-2xl border border-slate-200 bg-white p-3">
@@ -2826,11 +2842,12 @@ function MyLeaveView({ user, leave, openFull, initForm }) {
             : <button onClick={() => setForm(true)} className="w-full h-12 rounded-xl bg-primary text-white font-bold flex items-center justify-center gap-2"><i className="fa-solid fa-circle-plus" aria-hidden="true"></i>ยื่นใบลา</button>}
           {form && <button onClick={() => setForm(false)} className="w-full h-10 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold">ปิดฟอร์ม</button>}
           <div>
-            <p className="text-[15px] font-bold text-slate-800 mb-2">ใบลาของฉัน ปี {(yr ?? u.year) + 543}</p>
+            <p className={cln ? 'text-[18px] font-medium text-slate-800 mb-2 px-1' : 'text-[15px] font-bold text-slate-800 mb-2'}>{cln ? 'ประวัติการลา' : 'ใบลาของฉัน'} ปี {(yr ?? u.year) + 543}</p>
             {yrSk ? <Skel rows={2} card={false} avatar={false} label="กำลังโหลดใบลา" /> : !hist.length ? <p className="text-sm text-slate-500 py-4 text-center">ยังไม่มีใบลาในปีนี้</p> : <div className="space-y-2">
               {hist.map(l => { const s = LV_STATE[l.state] || LV_STATE.pending; return (
-                <div key={l.id} className="rounded-2xl border border-slate-200 bg-white p-3">
-                  <div className="flex items-start gap-2">
+                <div key={l.id} className={cln ? 'rounded-[20px] border border-[#E6EDF8] bg-white px-4 py-3' : 'rounded-2xl border border-slate-200 bg-white p-3'}>
+                  <div className={`flex gap-2 ${cln ? 'items-center gap-3.5' : 'items-start'}`}>
+                    {cln && <span className="w-11 h-11 shrink-0 rounded-[14px] bg-primary/10 text-primary flex items-center justify-center text-lg"><i className={`fa-solid ${(LV_TYPES.find(x => x[0] === l.type) || [])[2] || 'fa-notes-medical'}`} aria-hidden="true"></i></span>}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-slate-800">{l.type} · {lvAmt(l)}</p>
                       <p className="text-sm text-slate-600">{lvWhen(l)}</p>
@@ -3485,7 +3502,7 @@ const Sheet = ({ children, wide, tight, flat }) => tight ? (
 ) : (
   <div className={`-mx-4 ${wide ? 'sm:-mx-6 lg:-mx-8' : 'sm:mx-auto sm:max-w-md'} bg-white rounded-t-[2rem] sm:rounded-b-[2rem] shadow-[0_-6px_18px_rgba(15,23,42,0.14)] group-[.plain]:shadow-none group-[.plain]:pt-3 px-4 sm:px-5 ${tight ? 'pt-4 pb-4' : 'pt-5 pb-8'} min-h-[calc(100dvh-15rem)] sm:min-h-0 sm:mb-8 space-y-3 print:shadow-none print:rounded-none print:p-0 print:min-h-0 print:mb-0`}>{children}</div>
 );
-const PageTitle = ({ sub, title, right }) => (
+const PageTitle = ({ sub, title, right }) => document.documentElement.getAttribute('data-theme') === 'clean' ? (right ? <div className="flex justify-end print-hide">{right}</div> : null) : (
   <div className="flex items-center justify-between gap-3 text-slate-800 print-hide">
     <div><p className="text-sm font-semibold text-slate-500">{sub}</p><h2 className="text-[22px] font-bold leading-tight">{title}</h2></div>
     {right}
@@ -3556,6 +3573,7 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
   const isLeave = s => NON_WORK.includes(s);
   const selSub = subSh(sel), selShifts = [...shiftsOf(schedules, sel, user.id), ...selSub.map(o => o.c)], selLeaveTime = schedules[sel]?.[user.id]?.leaveTime || '';
   const arrow = 'w-11 h-11 rounded-full bg-pink-50 text-pink-900 hover:bg-pink-100 flex items-center justify-center transition-colors';
+  const cln = document.documentElement.getAttribute('data-theme') === 'clean';   // 02/01/70-จ: แบบใหม่ (ทดลอง1)
   return (
     <div className="max-w-md mx-auto space-y-3">
       <PageTitle sub={`แผนก ${user.dept}${subs.length ? ` · เสริม ${subs.map(x => x.dept).join(", ")}` : ""}`} title="ตารางเวรของฉัน" />
@@ -3574,7 +3592,8 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
         <span className="rounded-full px-2.5 py-1 bg-slate-100 text-slate-700">เครดิต {f3s(credit)}</span>
         <span className={`rounded-full px-2.5 py-1 ${otM > 0 ? 'bg-pink-50 text-pink-800' : 'bg-slate-100 text-slate-700'}`}>OT {otM > 0 ? '+' : ''}{f3s(otM)}</span>
       </div>
-      {mode !== 'month' && <div className="rt-anu grid grid-cols-7 gap-1.5">
+      {mode !== 'month' && cln && <div className="rounded-t-[20px] border border-b-0 border-[#E6EDF8] bg-white px-3 pt-3 pb-1 text-center"><p className="text-[16px] font-medium text-slate-800">{THAI_MONTHS[week[3].getMonth()]} {week[3].getFullYear() + 543}</p><p className="text-[13px] text-slate-500">{mode === 'next' ? 'สัปดาห์หน้า' : 'สัปดาห์นี้'} · แตะวันเพื่อดูรายละเอียด</p></div>}
+      {mode !== 'month' && <div className={`rt-anu grid grid-cols-7 gap-1.5 ${cln ? 'rt-cweek !-mt-3 rounded-b-[20px] border border-t-0 border-[#E6EDF8] bg-white px-2 pb-3' : ''}`}>
         {week.map(dt => {
           const ds = fmtInput(dt), sh = allSh(ds), isT = ds === todayStr, isSel = ds === sel, wk = [0, 6].includes(dt.getDay());
           const main = sh.find(s => SHIFT_TYPES[s]) || sh[0] || '-';
@@ -3645,6 +3664,19 @@ function MyCalendarView({ user, schedules, employees = {}, records = [], setting
             </div>);
         })}
       </div>
+      {cln && mode !== 'month' && (() => { const items = week.flatMap(dt => { const ds = fmtInput(dt); return [...shiftsOf(schedules, ds, user.id).map(c => ({ c, dept: '' })), ...subSh(ds)].filter(o => o.c && o.c !== 'Off').map(o => ({ ...o, dt, ds })); });
+        const hrs = items.reduce((a, o) => a + (SHIFT_TYPES[o.c] ? (((+SHIFT_TYPES[o.c].end.slice(0, 2) + 24 - +SHIFT_TYPES[o.c].start.slice(0, 2)) % 24) || 24) : 0), 0);
+        return <section aria-label="เวรในสัปดาห์">
+          <div className="flex items-center justify-between px-1 mt-1 mb-2"><h3 className="text-[18px] font-medium text-slate-800">{mode === 'next' ? 'เวรสัปดาห์หน้า' : 'เวรสัปดาห์นี้'}</h3><span className="text-[14px] text-slate-500">{items.length} เวร{hrs ? ` · ${hrs} ชม.` : ''}</span></div>
+          {items.length ? <div className="space-y-2">{items.map((o, i) => { const lv = isLeave(o.c), T = SHIFT_TYPES[o.c]; return (
+            <button key={o.ds + o.c + i} type="button" onClick={() => setSel(o.ds)} className="w-full flex items-center gap-3.5 rounded-[20px] border border-[#E6EDF8] bg-white px-4 py-3 text-left">
+              <span className="w-12 text-center leading-tight shrink-0"><span className="block text-[13px] text-slate-500">{['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][o.dt.getDay()]}.</span><span className="block text-[22px] font-semibold text-slate-800">{o.dt.getDate()}</span></span>
+              <span className="w-px self-stretch bg-[#E6EDF8]" aria-hidden="true"></span>
+              <span className="flex-1 min-w-0 leading-snug"><span className="block text-[16px] font-medium text-slate-800 truncate">{lv ? o.c : `เวร ${o.c}`}</span><span className="block text-[14px] text-slate-500 truncate">{T ? `${hm(T.start)}–${hm(T.end)}` : (lv ? 'วันลา' : '')}{o.dept ? ` · ${o.dept}` : ` · ${user.dept}`}</span></span>
+              <span className={`shrink-0 h-7 px-2.5 rounded-full text-[13px] flex items-center ${lv ? 'bg-amber-50 text-amber-800' : 'bg-primary/10 text-primary'}`}>{lv ? 'ลา' : T ? `เครดิต ${T.credit}` : o.c}</span>
+            </button>); })}</div>
+            : <p className="rounded-[20px] border border-[#E6EDF8] bg-white px-4 py-4 text-[15px] text-slate-500">ไม่มีเวรใน{mode === 'next' ? 'สัปดาห์หน้า' : 'สัปดาห์นี้'}</p>}
+        </section>; })()}
       <p className="text-xs text-slate-500 pb-2">จุดใต้เวร = ลงเวลาแล้ว: <span className="text-emerald-700 font-bold">เขียว</span> ตรงเวลา · <span className="text-amber-700 font-bold">ส้ม</span> สาย · <span className="text-rose-700 font-bold">แดง</span> ลืมลงเวลาออก · แตะวันเพื่อดูเวลาเข้า-ออก · ขอเปลี่ยนเวรที่เมนู "เปลี่ยนเวร"</p>
       </Sheet>
     </div>
